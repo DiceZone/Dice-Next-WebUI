@@ -1,6 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applyDocumentTheme, nextTheme, themeIsDark } from '../../src/lib/document-theme';
 
+function mediaQuery(matches: boolean) {
+  return (query: string) => ({
+    matches: query.includes('prefers-reduced-motion: reduce') ? matches : false,
+    media: query,
+    onchange: null,
+    addEventListener() {},
+    removeEventListener() {},
+    addListener() {},
+    removeListener() {},
+    dispatchEvent() {
+      return false;
+    },
+  });
+}
+
 describe('document theme', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -24,9 +39,13 @@ describe('document theme', () => {
   });
 
   it('toggles the root dark class from the resolved preference', () => {
-    const classList = { tokens: new Set<string>(), toggle(name: string, force?: boolean) {
-      if (force) this.tokens.add(name); else this.tokens.delete(name);
-    } };
+    const classList = {
+      tokens: new Set<string>(),
+      toggle(name: string, force?: boolean) {
+        if (force) this.tokens.add(name);
+        else this.tokens.delete(name);
+      },
+    };
     const root = { classList };
     applyDocumentTheme('system', root, true);
     expect(classList.tokens.has('dark')).toBe(true);
@@ -40,14 +59,11 @@ describe('document theme', () => {
       return { finished: Promise.resolve() };
     });
     Object.defineProperty(document, 'startViewTransition', {
-      configurable: true, writable: true, value: startViewTransition,
+      configurable: true,
+      writable: true,
+      value: startViewTransition,
     });
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('prefers-reduced-motion: reduce') ? false : false,
-      media: query, onchange: null,
-      addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
-      dispatchEvent() { return false; },
-    }));
+    vi.stubGlobal('matchMedia', mediaQuery(false));
 
     applyDocumentTheme('light', document.documentElement, false);
     expect(startViewTransition).not.toHaveBeenCalled();
@@ -64,14 +80,11 @@ describe('document theme', () => {
   it('skips the cross-fade when the user prefers reduced motion', () => {
     const startViewTransition = vi.fn((update: () => void) => update());
     Object.defineProperty(document, 'startViewTransition', {
-      configurable: true, writable: true, value: startViewTransition,
+      configurable: true,
+      writable: true,
+      value: startViewTransition,
     });
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('prefers-reduced-motion: reduce'),
-      media: query, onchange: null,
-      addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {},
-      dispatchEvent() { return false; },
-    }));
+    vi.stubGlobal('matchMedia', mediaQuery(true));
 
     applyDocumentTheme('light', document.documentElement, false);
     applyDocumentTheme('dark', document.documentElement, false);
