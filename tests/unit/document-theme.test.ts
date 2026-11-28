@@ -77,6 +77,21 @@ describe('document theme', () => {
     expect(startViewTransition).toHaveBeenCalledTimes(1);
   });
 
+  it('applies the class even if startViewTransition defers the update', () => {
+    const startViewTransition = vi.fn(() => ({ ready: new Promise(() => {}) }));
+    Object.defineProperty(document, 'startViewTransition', {
+      configurable: true,
+      writable: true,
+      value: startViewTransition,
+    });
+    vi.stubGlobal('matchMedia', mediaQuery(false));
+
+    applyDocumentTheme('light', document.documentElement, false);
+    applyDocumentTheme('dark', document.documentElement, false);
+    expect(startViewTransition).toHaveBeenCalledTimes(1);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+
   it('skips the cross-fade when the user prefers reduced motion', () => {
     const startViewTransition = vi.fn((update: () => void) => update());
     Object.defineProperty(document, 'startViewTransition', {
