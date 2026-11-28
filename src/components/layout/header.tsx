@@ -6,7 +6,9 @@ import { GlobalSettingsSearch } from '@/components/layout/global-settings-search
 import { zustandAppStore } from '@/store/app-store';
 import { useSystemUpdateStore } from '@/store/system-update-store';
 import { formatVersion, isUpdateBusy } from '@/lib/system-update';
-import { CircleHelp, ChevronDown, Sun, Moon, MoreHorizontal, MonitorDown, LogOut, Loader2 } from 'lucide-react';
+import { CircleHelp, ChevronDown, MoreHorizontal, MonitorDown, LogOut, Loader2 } from 'lucide-react';
+import { nextTheme, prefersDarkScheme } from '@/lib/document-theme';
+import { ThemeIcon } from '@/components/theme-icon';
 import { usePanelLogout } from '@/hooks/use-panel-logout';
 import { useToast } from '@/hooks/use-toast';
 import { promptInstall, useCanInstall } from '@/lib/pwa-install';
@@ -61,26 +63,15 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
   }, []);
 
   const toggleTheme = () => {
-    setTheme(theme === 'dark' ? 'light' : 'dark');
+    setTheme(nextTheme(theme, prefersDarkScheme()));
   };
-
-  // Apply dark class to html element
-  React.useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else if (theme === 'light') {
-      root.classList.remove('dark');
-    } else {
-      // system — follow OS preference
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      if (mq.matches) {
-        root.classList.add('dark');
-      } else {
-        root.classList.remove('dark');
-      }
-    }
-  }, [theme]);
+  const themeLabel = t(`settings.theme_${theme}`);
+  const themeControl = () => (
+    <>
+      <ThemeIcon mode={theme} className="h-4 w-4" />
+      {themeLabel}
+    </>
+  );
 
   const versionButton = <button type="button" data-testid="header-version"
     className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
@@ -151,13 +142,8 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
           </Button>
         )}
 
-        {/* Theme toggle */}
-        <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-10 sm:w-10" onClick={toggleTheme} title={t('header.toggle_theme')}>
-          {theme === 'dark' ? (
-            <Sun className="h-5 w-5" />
-          ) : (
-            <Moon className="h-5 w-5" />
-          )}
+        <Button variant="ghost" className="h-8 gap-1.5 px-2 sm:h-10" data-testid="header-theme" onClick={toggleTheme} title={t('header.toggle_theme')} aria-label={themeLabel}>
+          {themeControl()}
         </Button>
         {!passwordless && <Button variant="ghost" size="icon" className="h-10 w-10" onClick={() => void logout()} disabled={loggingOut}
           title={t('settings.logout')} aria-label={t('settings.logout')}>
@@ -173,7 +159,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48">
             {canInstall && <DropdownMenuItem onSelect={() => void install()} data-testid="header-install-menu"><MonitorDown className="mr-2 h-4 w-4" />{t('pwa.install')}</DropdownMenuItem>}
-            <DropdownMenuItem onSelect={toggleTheme}>{theme === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}{t('header.toggle_theme')}</DropdownMenuItem>
+            <DropdownMenuItem data-testid="header-theme-menu" onSelect={toggleTheme} className="gap-2">{themeControl()}</DropdownMenuItem>
             {tourAvailable && <DropdownMenuItem onSelect={onReplayTour}><CircleHelp className="mr-2 h-4 w-4" />{t('onboarding.replay')}</DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{t('language.label')}</DropdownMenuLabel>

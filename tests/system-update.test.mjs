@@ -21,6 +21,24 @@ test('update hints explain managed Linux/macOS and the one-time manual migration
   assert.ok(page.includes('disabled={!updateStatus?.installSupported || !updateStatus.pending'));
 });
 
+test('android greys out unattended install and uses a manual install button', () => {
+  const page = read('src/pages/about-page.tsx');
+  assert.ok(page.includes('const autoInstallLocked = !updateStatus?.installSupported || isAndroid'));
+  assert.ok(page.includes('disabled={autoInstallLocked}'));
+  assert.ok(page.includes("about.update_install_android"));
+  const hans = JSON.parse(read('src/i18n/locales/zh-Hans.json')).about;
+  assert.equal(hans.update_android_hint, '手机端无法静默自动更新，下载后请手动确认安装更新。');
+  assert.equal(hans.update_install_android, '安装更新');
+  const hant = JSON.parse(read('src/i18n/locales/zh-Hant.json')).about;
+  assert.equal(hant.update_android_hint, '手機端無法靜默自動更新，下載後請手動確認安裝更新。');
+  assert.equal(hant.update_install_android, '安裝更新');
+  for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
+    const about = JSON.parse(read(`src/i18n/locales/${locale}.json`)).about;
+    assert.ok(about.update_install_android, `${locale}: update_install_android`);
+    assert.ok(about.update_android_hint, `${locale}: update_android_hint`);
+  }
+});
+
 test('scheduled updates display server time and use frontend time controls', () => {
   assert.equal(formatScheduledInstallAt(86400, 480), '1970-01-02 08:00 (UTC+08:00)');
   assert.equal(formatScheduledInstallAt(86400, -210), '1970-01-01 20:30 (UTC-03:30)');

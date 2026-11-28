@@ -78,6 +78,7 @@
     --input: 220 13% 84%;
     --ring: 239 84% 58%;
     --radius: 0.5rem;
+    color-scheme: light;
   }
 
   .dark {
@@ -100,6 +101,7 @@
     --border: 222 13% 22%;
     --input: 222 13% 28%;
     --ring: 239 84% 64%;
+    color-scheme: dark;
   }
 }
 
@@ -439,4 +441,23 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .login-orb-a, .login-orb-b { animation: none; }
+}
+
+/* Theme swap: Chromium/WebView/Safari use a root cross-fade; other browsers
+   interpolate surface colors for the same duration. First paint stays instant. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+html.theme-transitioning,
+html.theme-transitioning *:not(img, svg, video, canvas, iframe) {
+  transition:
+    background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    outline-color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    fill 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    stroke 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { zustandAppStore } from '@/store/app-store';
 import { AppRouter } from '@/routes';
 import { AuthGate } from '@/components/auth-gate';
+import { useDocumentTheme } from '@/hooks/use-document-theme';
 
 /**
  * Root application component.
@@ -17,6 +18,7 @@ import { AuthGate } from '@/components/auth-gate';
 export const App: React.FC = () => {
   const { initialized, initialize } = zustandAppStore();
   const { t } = useTranslation();
+  useDocumentTheme();
 
   // Initialize app state on mount
   React.useEffect(() => {

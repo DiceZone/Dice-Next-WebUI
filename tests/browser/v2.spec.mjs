@@ -541,7 +541,7 @@ test('mobile top bar keeps theme, languages and page tour in the more menu', asy
   await page.goto('/#/');
   await page.getByTestId('header-more').click();
   const wasDark = await page.locator('html').evaluate(el => el.classList.contains('dark'));
-  await page.getByRole('menuitem', { name: '切换主题' }).click();
+  await page.getByTestId('header-theme-menu').click();
   await expect(page.getByRole('menu')).toHaveCount(0);
   expect(await page.locator('html').evaluate(el => el.classList.contains('dark'))).toBe(!wasDark);
   await page.getByTestId('header-more').click();

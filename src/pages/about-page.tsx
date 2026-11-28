@@ -143,7 +143,9 @@ export const AboutPage: React.FC = () => {
           ? 'about.update_install_confirm_desc_android'
           : 'about.update_install_confirm_desc',
       ),
-      confirmText: t('about.update_install'),
+      confirmText: t(
+        updateStatus?.platform?.os === 'android' ? 'about.update_install_android' : 'about.update_install',
+      ),
       destructive: true,
     });
     if (!confirmed) return;
@@ -235,6 +237,8 @@ export const AboutPage: React.FC = () => {
 
   const phase = updateStatus?.phase ?? 'idle';
   const updateBusy = isUpdateBusy(phase);
+  const isAndroid = updateStatus?.platform?.os === 'android';
+  const autoInstallLocked = !updateStatus?.installSupported || isAndroid;
   const scheduleDisabled = !updateDraft?.autoCheck || updateDraft.autoAction !== 'install'
     || !updateStatus?.scheduledInstallSupported || !!working;
   const phaseVariant = phase === 'error'
@@ -478,7 +482,7 @@ export const AboutPage: React.FC = () => {
                   disabled={!updateStatus?.installSupported || !updateStatus.pending || updateBusy || !!working || statusUncertain}
                 >
                   <ShieldCheck className="mr-2 h-4 w-4" />
-                  {t('about.update_install')}
+                  {t(isAndroid ? 'about.update_install_android' : 'about.update_install')}
                 </Button>
                 {updateStatus?.cancelSupported && (updateStatus.canCancel || phase === 'cancelling') && (
                   <Button variant="outline" onClick={() => void runAction('cancel')}
@@ -558,9 +562,14 @@ export const AboutPage: React.FC = () => {
                       } />
                     </div>
                     <Select
-                      value={updateDraft?.autoAction ?? 'notify'}
+                      value={isAndroid && updateDraft?.autoAction === 'install'
+                        ? 'download'
+                        : (updateDraft?.autoAction ?? 'notify')}
                       disabled={!updateDraft || !updateDraft.autoCheck}
-                      onValueChange={(value) => updateSetting('autoAction', value as UpdateAction)}
+                      onValueChange={(value) => {
+                        if (isAndroid && value === 'install') return;
+                        updateSetting('autoAction', value as UpdateAction);
+                      }}
                     >
                       <SelectTrigger id="update-auto-action"><SelectValue /></SelectTrigger>
                       <SelectContent>
@@ -568,7 +577,7 @@ export const AboutPage: React.FC = () => {
                         <SelectItem value="download" disabled={updateStatus?.downloadSupported === false}>
                           {t('about.action_download')}
                         </SelectItem>
-                        <SelectItem value="install" disabled={!updateStatus?.installSupported}>
+                        <SelectItem value="install" disabled={autoInstallLocked}>
                           {t('about.action_install')}
                         </SelectItem>
                       </SelectContent>
