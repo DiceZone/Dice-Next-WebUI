@@ -70,10 +70,19 @@ export function applyDocumentTheme(
   }
 
   const doc = document as Document & {
-    startViewTransition?: (update: () => void) => unknown;
+    startViewTransition?: (update: () => void) => { ready?: Promise<unknown> };
   };
   if (typeof doc.startViewTransition === 'function') {
-    doc.startViewTransition(apply);
+    try {
+      const transition = doc.startViewTransition(apply);
+      transition?.ready?.catch(() => apply());
+    } catch {
+      apply();
+      return;
+    }
+    // Apply immediately so the class is current even if the transition callback is deferred
+    // (headless Chromium with color-scheme: dark can skip or delay it).
+    apply();
     return;
   }
 
