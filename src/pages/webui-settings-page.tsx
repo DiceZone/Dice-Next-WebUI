@@ -18,6 +18,7 @@ import { Monitor, Key, Eye, EyeOff, Copy, Palette, Terminal, Lock, Server, Refre
 import { PageHeader } from '@/components/ui/page-header';
 import { SsoSettingsCard } from '@/components/settings/sso-settings-card';
 import { InstallAppCard } from '@/components/settings/install-app-card';
+import { ThemeIcon } from '@/components/theme-icon';
 import { usePanelLogout } from '@/hooks/use-panel-logout';
 
 export const WebuiSettingsPage: React.FC = () => {
@@ -245,7 +246,8 @@ export const WebuiSettingsPage: React.FC = () => {
         <CardContent>
           <div className="flex items-center gap-3">
             {(['light', 'dark', 'system'] as const).map((tv) => (
-              <Button key={tv} variant={theme === tv ? 'default' : 'outline'} size="sm" onClick={() => setTheme(tv)}>
+              <Button key={tv} variant={theme === tv ? 'default' : 'outline'} size="sm" className="gap-1.5" onClick={() => setTheme(tv)}>
+                <ThemeIcon mode={tv} className="h-4 w-4" />
                 {t(`settings.theme_${tv}`)}
               </Button>
             ))}

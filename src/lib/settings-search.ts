@@ -336,7 +336,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   e('webui-logout', '/webui-settings', 'nav.webui', 'settings.logout', '退出登录 登出 退出登入 logout sign out 会话 會話 session', 'settings.logout_help'),
   e('webui-server', '/webui-settings', 'nav.webui', 'settings.server_title', 'ip host port 端口 端口号 監聽 listen address 18088 server', 'settings.server_desc'),
   e('webui-install', '/webui-settings', 'nav.webui', 'pwa.title', '安装为应用 安裝為應用 安装 安裝 应用 應用 桌面 主屏幕 主畫面 PWA install app desktop home screen standalone', 'pwa.desc'),
-  e('webui-theme', '/webui-settings', 'nav.webui', 'settings.theme_title', '主题 主題 theme dark light system 深色 浅色 淺色', 'settings.theme_desc'),
+  e('webui-theme', '/webui-settings', 'nav.webui', 'settings.theme_title', '主题 主題 theme dark light system auto 深色 浅色 淺色 暗黑 明亮 自动明暗 自動明暗', 'settings.theme_desc'),
   e('webui-log', '/webui-settings', 'nav.webui', 'settings.log_title', '控制台日志 控制台日誌 运行日志 程序日志 记录级别 展示级别 调试 TRACE DEBUG INFO SUCCESS WARN ERROR msgID 插件日志 raw log 日志来源', 'runtime_logs.help'),
 
   e('notice-windows', '/notice-settings', 'nav.notice', 'noticeset.tab_windows', '通知窗口 群通知 私聊通知 event window update 更新结果 更新結果', 'noticeset.win_hint', true, 'windows'),
