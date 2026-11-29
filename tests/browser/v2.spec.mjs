@@ -679,18 +679,20 @@ test('dashboard keeps separate metrics and server/actions left of internally scr
   })).toBe(true);
 });
 
-test('mobile menu is full-width, two-column and keyboard accessible with enter/exit animation', async ({ page }) => {
+test('mobile menu is a fixed-width drawer, two-column and keyboard accessible with enter/exit animation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#/settings');
   const trigger = page.locator('#mobile-navigation-trigger');
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-  await expect(trigger.locator('svg.lucide-chevron-down')).toBeVisible();
+  await expect(trigger.locator('svg.lucide-chevron-right')).toBeVisible();
   await page.locator('#mobile-navigation-trigger').click();
   const menu = page.getByRole('dialog');
   await expect(menu).toBeVisible();
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-  expect(await menu.evaluate(el => ({ width: el.getBoundingClientRect().width, animation: getComputedStyle(el).animationName })))
-    .toEqual({ width: 390, animation: 'v2-menu-enter' });
+  await expect.poll(() => menu.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return { width: Math.round(box.width), x: Math.round(box.x) };
+  })).toEqual({ width: 320, x: 0 });
   await expect(menu.getByRole('button', { name: '基础设置', exact: true })).toHaveAttribute('aria-current', 'page');
   expect(await menu.locator('section').first().locator('button').evaluateAll(buttons => {
     const a = buttons[0].getBoundingClientRect(), b = buttons[1].getBoundingClientRect();
@@ -703,9 +705,33 @@ test('mobile menu is full-width, two-column and keyboard accessible with enter/e
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('#mobile-navigation-trigger')).toBeFocused();
   await page.locator('#mobile-navigation-trigger').click();
-  await menu.getByRole('button', { name: '通知设置', exact: true }).click();
-  await expect(page).toHaveURL(/#\/notice-settings$/);
+  await expect(menu).toBeVisible();
+  await page.getByTestId('mobile-nav-dismiss').click();
   await expect(menu).toHaveCount(0);
+  await page.mouse.move(72, 420);
+  await page.mouse.down();
+  await page.mouse.move(280, 420, { steps: 12 });
+  await page.mouse.up();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect.poll(() => page.getByRole('dialog').evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return { width: Math.round(box.width), x: Math.round(box.x) };
+  })).toEqual({ width: 320, x: 0 });
+  await page.mouse.move(240, 520);
+  await page.mouse.down();
+  await page.mouse.move(20, 520, { steps: 12 });
+  await page.mouse.up();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.setViewportSize({ width: 768, height: 844 });
+  await page.locator('#mobile-navigation-trigger').click();
+  await expect.poll(() => page.getByRole('dialog').evaluate(el => Math.round(el.getBoundingClientRect().width))).toBe(320);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#mobile-navigation-trigger').click();
+  await page.getByRole('dialog').getByRole('button', { name: '通知设置', exact: true }).click();
+  await expect(page).toHaveURL(/#\/notice-settings$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('dialog enters from above without moving horizontally; reduced motion is honored', async ({ page }) => {
@@ -862,7 +888,7 @@ test('compact header keeps navigation, search and account controls separate', as
     const logo = header.getByTestId('header-logo');
     await expect(logo).toBeVisible();
     const trigger = header.locator('#mobile-navigation-trigger');
-    await expect(trigger.locator('svg.lucide-chevron-down')).toBeVisible();
+    await expect(trigger.locator('svg.lucide-chevron-right')).toBeVisible();
     expect(await trigger.evaluate(el => {
       const logo = document.querySelector('[data-testid="header-logo"]').getBoundingClientRect();
       return el.getBoundingClientRect().left >= logo.right;

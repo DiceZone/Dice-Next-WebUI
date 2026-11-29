@@ -39,6 +39,30 @@ afterEach(() => {
 });
 
 describe('panel logout', () => {
+  it('asks LAN visitors to set the first password on the phone', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          json({
+            code: 0,
+            data: { required: false, authed: false, need_setup: false, setup_on_device: true },
+          }),
+        ),
+      ),
+    );
+    render(
+      <AuthGate>
+        <p>panel</p>
+      </AuthGate>,
+    );
+    const card = await screen.findByTestId('auth-setup-on-device');
+    expect(card).toHaveTextContent('auth.setup_on_device_title');
+    expect(card).toHaveTextContent('auth.setup_on_device_hint');
+    expect(screen.queryByText('panel')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('auth.setup_password')).not.toBeInTheDocument();
+  });
+
   it('revokes the session, clears browser credentials/cache and returns to login without reloading', async () => {
     const fetcher = mockServer(async () => json({ code: 0 }));
     zustandAppStore.getState().setApiKey('test-key');

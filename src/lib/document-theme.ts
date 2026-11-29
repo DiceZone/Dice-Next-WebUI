@@ -42,6 +42,15 @@ function allowThemeMotion(): boolean {
 
 let cssTransitionTimer = 0;
 
+function beginThemeMotion(html: HTMLElement, apply: () => void): void {
+  html.classList.add(THEME_TRANSITION_CLASS);
+  apply();
+  window.clearTimeout(cssTransitionTimer);
+  cssTransitionTimer = window.setTimeout(() => {
+    html.classList.remove(THEME_TRANSITION_CLASS);
+  }, THEME_TRANSITION_MS + 50);
+}
+
 export function applyDocumentTheme(
   theme: ThemePreference,
   root: ThemeRoot = document.documentElement,
@@ -69,29 +78,7 @@ export function applyDocumentTheme(
     return;
   }
 
-  const doc = document as Document & {
-    startViewTransition?: (update: () => void) => { ready?: Promise<unknown> };
-  };
-  if (typeof doc.startViewTransition === 'function') {
-    try {
-      const transition = doc.startViewTransition(apply);
-      transition?.ready?.catch(() => apply());
-    } catch {
-      apply();
-      return;
-    }
-    // Apply immediately so the class is current even if the transition callback is deferred
-    // (headless Chromium with color-scheme: dark can skip or delay it).
-    apply();
-    return;
-  }
-
-  html.classList.add(THEME_TRANSITION_CLASS);
-  apply();
-  window.clearTimeout(cssTransitionTimer);
-  cssTransitionTimer = window.setTimeout(() => {
-    html.classList.remove(THEME_TRANSITION_CLASS);
-  }, THEME_TRANSITION_MS + 50);
+  beginThemeMotion(html, apply);
 }
 
 export function subscribePreferredColorScheme(onChange: () => void): () => void {

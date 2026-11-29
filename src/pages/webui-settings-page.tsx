@@ -161,17 +161,16 @@ export const WebuiSettingsPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* WebUI 登录口令（本机应用 WebView 免密，不展示设置口令） */}
-      {!passwordless && <Card data-setting-anchor="webui-password">
+      <Card data-setting-anchor="webui-password">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Lock className="h-4 w-4" />{t('settings.webpw_title')}
             <FeatureHelp title={t('settings.webpw_title')} description={<>
-              <p>{t('settings.webpw_desc')}</p>
+              <p>{t(passwordless ? 'settings.webpw_local_desc' : 'settings.webpw_desc')}</p>
               <p>{t('settings.webpw_hint')}</p>
             </>} />
           </CardTitle>
-          <CardDescription>{t('settings.webpw_desc')}</CardDescription>
+          <CardDescription>{t(passwordless ? 'settings.webpw_local_desc' : 'settings.webpw_desc')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-sm">
@@ -192,11 +191,11 @@ export const WebuiSettingsPage: React.FC = () => {
             <Button onClick={handleSavePassword} disabled={pwSaving || (pwInput.length > 0 && !isValidAdminPassword(pwInput))}>{pwSaving ? t('common.saving') : t('common.save')}</Button>
           </div>
           <p className="text-xs text-muted-foreground">{t('settings.webpw_hint')}</p>
-          {pwEnabled && (
+          {pwEnabled && !passwordless && (
             <Button id="webui-logout" variant="outline" size="sm" onClick={() => void logout()} disabled={loggingOut}>{t('settings.logout')}</Button>
           )}
         </CardContent>
-      </Card>}
+      </Card>
 
       {/* 第三方登录 */}
       <SsoSettingsCard />

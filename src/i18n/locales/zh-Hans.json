@@ -1216,6 +1216,10 @@
   "auth": {
     "setup_title": "设置管理口令",
     "setup_desc": "检测到尚未设置管理面板口令。出于安全考虑，首次使用前请先设置。",
+    "setup_on_device_title": "须在本机完成初始密码设置",
+    "setup_on_device_desc": "出于安全考虑，首次管理密码仅允许在运行 Dice!Next 的手机本机设置，局域网内其他设备无法代为完成，以免被他人抢先接管。",
+    "setup_on_device_hint": "请在手机上打开 Dice!Next（本机无需登录），进入「WebUI 设置」，在「管理面板登录密码」中完成设置。完成后返回此页即可登录。",
+    "setup_on_device_retry": "已在本机完成设置",
     "setup_password": "新口令（8–64 位，须含大小写字母、数字和特殊符号）",
     "setup_confirm": "确认口令",
     "setup_submit": "设置并进入",
@@ -1728,6 +1732,7 @@
     "subtitle": "管理核心配置、骰主、指令、审批与全局设定。",
     "webpw_title": "管理面板登录密码",
     "webpw_desc": "设置后，打开管理面板需先输入密码。留空保存即可关闭登录。",
+    "webpw_local_desc": "本机应用内无需登录。在这里设置口令后，局域网其它设备才能打开管理面板。",
     "webpw_status": "当前状态",
     "webpw_on": "已启用",
     "webpw_off": "未设置（无需登录）",

@@ -94,7 +94,7 @@ export const Layout: React.FC<LayoutProps> = ({
     <TourDataContext.Provider value={showingSamples}>
     <div ref={shellRef} className="v2-shell flex h-dvh overflow-hidden bg-background" data-tour-sample={showingSamples || undefined}>
       <Sidebar currentPath={currentPath} onNavigate={onNavigate} mobileMenuOpen={mobileMenuOpen} onMobileMenuChange={setMobileMenuOpen} />
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="v2-stage flex flex-1 flex-col overflow-hidden">
         <Header
           currentPath={currentPath}
           mobileMenuOpen={mobileMenuOpen}

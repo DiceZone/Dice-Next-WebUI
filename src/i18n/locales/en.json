@@ -1249,6 +1249,10 @@
   "auth": {
     "setup_title": "Set admin password",
     "setup_desc": "No admin password is set yet. For security, please set one before first use.",
+    "setup_on_device_title": "Complete initial password setup on the phone",
+    "setup_on_device_desc": "For security, the first admin password can only be set on the phone that is running Dice!Next. Other devices on the LAN cannot complete this step, so the panel cannot be taken over remotely.",
+    "setup_on_device_hint": "Open Dice!Next on the phone (no login required there), go to WebUI Settings, and set Admin panel password. Return to this page to sign in.",
+    "setup_on_device_retry": "Password is set on the phone",
     "setup_password": "New password (8–64 chars; upper, lower, digit and symbol required)",
     "setup_confirm": "Confirm password",
     "setup_submit": "Set and enter",
@@ -1761,6 +1765,7 @@
     "subtitle": "Manage API Key and app preferences",
     "webpw_title": "Admin panel password",
     "webpw_desc": "Once set, opening the admin panel requires this password. Save an empty value to disable login.",
+    "webpw_local_desc": "This app does not ask you to log in. Set a password here so other devices on the LAN can open the admin panel.",
     "webpw_status": "Status",
     "webpw_on": "Enabled",
     "webpw_off": "Not set (no login)",
