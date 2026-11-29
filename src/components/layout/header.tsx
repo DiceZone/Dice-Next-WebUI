@@ -6,7 +6,7 @@ import { GlobalSettingsSearch } from '@/components/layout/global-settings-search
 import { zustandAppStore } from '@/store/app-store';
 import { useSystemUpdateStore } from '@/store/system-update-store';
 import { formatVersion, isUpdateBusy } from '@/lib/system-update';
-import { CircleHelp, ChevronDown, MoreHorizontal, MonitorDown, LogOut, Loader2 } from 'lucide-react';
+import { CircleHelp, ChevronRight, MoreHorizontal, MonitorDown, LogOut, Loader2 } from 'lucide-react';
 import { nextTheme, prefersDarkScheme } from '@/lib/document-theme';
 import { ThemeIcon } from '@/components/theme-icon';
 import { usePanelLogout } from '@/hooks/use-panel-logout';
@@ -101,7 +101,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
           aria-expanded={mobileMenuOpen}
           onClick={() => onMobileMenuChange(!mobileMenuOpen)}
         >
-          <ChevronDown aria-hidden="true" className={`h-5 w-5 transition-transform motion-reduce:transition-none${mobileMenuOpen ? ' rotate-180' : ''}`} />
+          <ChevronRight aria-hidden="true" className={`h-5 w-5 transition-transform motion-reduce:transition-none${mobileMenuOpen ? ' rotate-180' : ''}`} />
         </Button>
 
         {/* Page title placeholder — can be overridden by children if needed */}

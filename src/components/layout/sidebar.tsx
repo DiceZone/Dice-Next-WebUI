@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { zustandAppStore } from '@/store/app-store';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { useMobileNavDrawer } from '@/hooks/use-mobile-nav-drawer';
 import { BrandWordmark } from './brand-wordmark';
 import {
   LayoutDashboard, PlugZap, MessageSquareReply, MessageSquareText, PanelsTopLeft, FolderKanban, FolderOpen, Boxes,
@@ -122,6 +123,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
     return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
   }, [mobile, mobileMenuOpen, currentPath]);
 
+  const drawer = useMobileNavDrawer(mobile && mobileMenuOpen, onMobileMenuChange, mobile);
+
   const go = (path: string) => {
     onNavigate(path);
     if (window.innerWidth < 1024) onMobileMenuChange(false);
@@ -141,16 +144,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
 
   return (
     <>
-      <DialogPrimitive.Root open={mobile && mobileMenuOpen} onOpenChange={onMobileMenuChange}>
+      <DialogPrimitive.Root open={drawer.mounted} onOpenChange={(next) => { if (!next) onMobileMenuChange(false); }}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/45 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0" />
+          <DialogPrimitive.Overlay ref={drawer.overlayRef} className="v2-mobile-overlay fixed inset-0 z-40 bg-black" />
           <DialogPrimitive.Content aria-describedby={undefined}
+            ref={drawer.panelRef}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              (event.currentTarget as HTMLElement).focus({ preventScroll: true });
+            }}
             onCloseAutoFocus={(event) => { event.preventDefault(); document.getElementById('mobile-navigation-trigger')?.focus(); }}
-            className="v2-mobile-menu fixed inset-0 z-50 flex h-dvh w-full flex-col bg-card outline-none">
-            <div className="flex shrink-0 items-center justify-between border-b px-5 py-3">
-              <DialogPrimitive.Title className="flex items-center gap-2"><img src="./favicon.svg" alt="" className="h-7 w-7" /><BrandWordmark /><span className="sr-only">{t('header.panel_title')}</span></DialogPrimitive.Title>
-              <DialogPrimitive.Close asChild><Button variant="ghost" size="icon" aria-label={t('common.close')}><X className="h-5 w-5" /></Button></DialogPrimitive.Close>
-            </div>
+            onClickCapture={(event) => {
+              if (drawer.suppressClickRef.current) { event.preventDefault(); event.stopPropagation(); }
+            }}
+            className="v2-mobile-menu fixed inset-y-0 left-0 z-50 flex h-dvh flex-col bg-card outline-none">
+            <DialogPrimitive.Title className="sr-only">{t('header.panel_title')}</DialogPrimitive.Title>
+            <button type="button" data-testid="mobile-nav-dismiss"
+              className="flex min-h-14 w-full shrink-0 select-none items-center justify-between border-b px-5 text-left outline-none [-webkit-tap-highlight-color:transparent]"
+              aria-label={t('common.close')}
+              onClick={() => onMobileMenuChange(false)}>
+              <span className="flex items-center gap-2">
+                <img src="./favicon.svg" alt="" className="h-7 w-7" />
+                <BrandWordmark />
+              </span>
+              <X className="h-5 w-5 shrink-0" aria-hidden="true" />
+            </button>
             <nav ref={mobileNavRef} aria-label={t('header.panel_title')} className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-5">
               {[
                 { labelKey: 'v2.navigation.workspace', children: NAV.filter((node): node is Leaf => !isGroup(node) && !['/roadmap', '/about'].includes(node.path)) },

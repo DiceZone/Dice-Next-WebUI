@@ -155,6 +155,7 @@
   @media (min-width: 1024px) { .v2-dashboard { flex: 1; } }
 }
 .v2-shell {
+  --drawer-progress: 0;
   padding-bottom: var(--app-inset-bottom);
   padding-left: var(--app-inset-left);
   padding-right: var(--app-inset-right);
@@ -167,10 +168,51 @@
   .v2-topbar { min-height: calc(4rem + var(--app-inset-top)); }
 }
 .v2-mobile-menu {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(20rem, calc(100vw - 3rem));
+  transform: translate3d(-100%, 0, 0);
   padding-top: var(--app-inset-top);
   padding-bottom: var(--app-inset-bottom);
   padding-left: var(--app-inset-left);
-  padding-right: var(--app-inset-right);
+  box-shadow: 12px 0 40px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  will-change: transform;
+}
+.v2-mobile-menu:focus,
+.v2-mobile-menu:focus-visible,
+.v2-mobile-menu *:focus,
+.v2-mobile-menu *:focus-visible {
+  outline: none;
+}
+.v2-mobile-overlay {
+  opacity: 0;
+  transform: translateZ(0);
+  will-change: opacity;
+}
+html.v2-drawer-swiping,
+html.v2-drawer-swiping * {
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+@media (max-width: 1023px) {
+  .v2-stage {
+    transform: translateZ(0);
+    transform-origin: 100% 50%;
+    backface-visibility: hidden;
+    transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .v2-shell[data-drawer-open] .v2-stage {
+    transform: translate3d(8px, 0, 0) scale(0.97);
+  }
+  .v2-shell[data-drawer-dragging] .v2-stage {
+    transition: none;
+  }
 }
 .v2-shell input:not([type="checkbox"]):not([type="radio"]), .v2-shell textarea { background-color: hsl(var(--card)); }
 /* Tailwind 4 centers via the individual translate property. Animate transform
@@ -181,10 +223,8 @@
 .v2-dialog { --background: var(--card); }
 .v2-dialog[data-state="open"] { animation: v2-dialog-enter 180ms ease-out both; }
 .v2-dialog[data-state="closed"] { animation: v2-dialog-exit 140ms ease-in both; }
-@keyframes v2-menu-enter { from { opacity: 0; transform: translateY(-24px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes v2-menu-exit { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-24px); } }
-.v2-mobile-menu[data-state="open"] { animation: v2-menu-enter 220ms ease-out both; }
-.v2-mobile-menu[data-state="closed"] { animation: v2-menu-exit 160ms ease-in both; }
+@keyframes v2-menu-enter { from { transform: translate3d(-100%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes v2-menu-exit { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-100%, 0, 0); } }
 .v2-shell table thead { background-color: hsl(var(--muted) / .55); }
 .v2-shell table { background-color: hsl(var(--card)); }
 /* Opacity only: data arriving must not move controls or change layout. */
