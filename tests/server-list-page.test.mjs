@@ -62,6 +62,7 @@ function harness() {
     } });
     return module.exports;
   };
+  modules['@/lib/app-bridge']=load('lib/app-bridge.ts');
   modules['@/hooks/use-server-list-page']=load('hooks/use-server-list-page.ts');
   const component=load('pages/logs-page.tsx');
   return {
