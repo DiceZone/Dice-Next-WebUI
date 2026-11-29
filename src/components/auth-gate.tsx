@@ -7,12 +7,13 @@ import { PANEL_LOGGED_OUT } from '@/lib/panel-session';
 /**
  * WebUI 登录门（C#34）。挂在 AppRouter 外层：
  * - 先查 /api/auth/status；未设口令或已登录 → 直接渲染应用。
+ * - 局域网访问且尚未设口令 → 提示先到手机上设置，不提供设密表单。
  * - 设了口令且未登录 → 显示登录框，登录成功后写入会话 Cookie（浏览器自动随后续请求带上）。
  * 探测失败（后端不可达）时放行，避免把用户锁在外面。
  */
 export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useTranslation();
-  const [state, setState] = useState<'loading' | 'login' | 'setup' | 'change' | 'ok'>('loading');
+  const [state, setState] = useState<'loading' | 'login' | 'setup' | 'wait_device' | 'change' | 'ok'>('loading');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [newPw, setNewPw] = useState('');
@@ -29,6 +30,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
       const d = j.data || {};
       setSsoProviders(Array.isArray(d.sso) ? d.sso : []);
       if (d.passwordless) setState('ok');
+      else if (d.setup_on_device) setState('wait_device');
       else if (d.need_setup) setState('setup');
       else if (d.required && !d.authed) setState('login');
       else setState('ok');
@@ -49,6 +51,12 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
     return () => window.removeEventListener(PANEL_LOGGED_OUT, loggedOut);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (state !== 'wait_device') return;
+    const timer = window.setInterval(() => { void check(); }, 4000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   const setup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,6 +117,32 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   };
   if (state === 'loading') return <div role="status" aria-label={t('common.loading')} className="flex min-h-screen items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-muted border-t-primary" /></div>;
   if (state === 'ok') return <>{children}</>;
+
+  if (state === 'wait_device') {
+    return (
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background text-foreground px-4">
+        <div aria-hidden className="login-orb login-orb-a" />
+        <div aria-hidden className="login-orb login-orb-b" />
+        <div data-testid="auth-setup-on-device" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
+          <div className="mb-7 text-center">
+            <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
+            <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
+            <p className="mt-0.5 text-sm font-medium text-muted-foreground">{t('auth.setup_on_device_title')}</p>
+          </div>
+          <p className="mb-3 text-sm text-muted-foreground">{t('auth.setup_on_device_desc')}</p>
+          <p className="mb-6 text-sm text-muted-foreground">{t('auth.setup_on_device_hint')}</p>
+          <button
+            type="button"
+            onClick={() => { void check(); }}
+            className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            {t('auth.setup_on_device_retry')}
+          </button>
+        </div>
+        <p className="relative mt-6 text-xs text-muted-foreground">Dice!Next © 2025-2026 DiceZone</p>
+      </div>
+    );
+  }
 
   if (state === 'setup') {
     return (

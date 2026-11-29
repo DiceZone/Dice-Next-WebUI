@@ -1249,6 +1249,10 @@
   "auth": {
     "setup_title": "設定管理口令",
     "setup_desc": "偵測到尚未設定管理面板口令。基於安全考量，首次使用前請先設定。",
+    "setup_on_device_title": "須在本機完成初始密碼設定",
+    "setup_on_device_desc": "基於安全考量，首次管理密碼僅允許在執行 Dice!Next 的手機本機設定，區網內其他裝置無法代為完成，以免被他人搶先接管。",
+    "setup_on_device_hint": "請在手機上開啟 Dice!Next（本機無需登入），進入「WebUI 設定」，在「管理面板登入密碼」中完成設定。完成後返回此頁即可登入。",
+    "setup_on_device_retry": "已在本機完成設定",
     "setup_password": "新口令（8–64 位，須含大小寫字母、數字和特殊符號）",
     "setup_confirm": "確認口令",
     "setup_submit": "設定並進入",
@@ -1761,6 +1765,7 @@
     "subtitle": "管理 API Key 與應用偏好",
     "webpw_title": "管理面板登入密碼",
     "webpw_desc": "設定後，開啟管理面板需先輸入密碼。留空儲存即可關閉登入。",
+    "webpw_local_desc": "本機應用內無需登入。在這裡設定口令後，區網其他裝置才能開啟管理面板。",
     "webpw_status": "目前狀態",
     "webpw_on": "已啟用",
     "webpw_off": "未設定（免登入）",
