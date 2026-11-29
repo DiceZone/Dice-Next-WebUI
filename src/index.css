@@ -5,25 +5,25 @@
 @source "./**/*.{ts,tsx}";
 
 @theme inline {
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
   --color-brand-50: #eef2ff;
   --color-brand-100: #e0e7ff;
   --color-brand-200: #c7d2fe;
@@ -49,6 +49,28 @@
   @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 }
 
+/* Registered colors so html.theme-transitioning can interpolate one value;
+   bg-card / bg-background then follow the same clock as the page canvas. */
+@property --background { syntax: "<color>"; inherits: true; initial-value: hsl(220 17% 97%); }
+@property --foreground { syntax: "<color>"; inherits: true; initial-value: hsl(222 20% 18%); }
+@property --card { syntax: "<color>"; inherits: true; initial-value: hsl(0 0% 100%); }
+@property --card-foreground { syntax: "<color>"; inherits: true; initial-value: hsl(222 20% 18%); }
+@property --popover { syntax: "<color>"; inherits: true; initial-value: hsl(0 0% 100%); }
+@property --popover-foreground { syntax: "<color>"; inherits: true; initial-value: hsl(222 20% 18%); }
+@property --primary { syntax: "<color>"; inherits: true; initial-value: hsl(239 84% 58%); }
+@property --primary-foreground { syntax: "<color>"; inherits: true; initial-value: hsl(210 40% 98%); }
+@property --secondary { syntax: "<color>"; inherits: true; initial-value: hsl(220 14% 95%); }
+@property --secondary-foreground { syntax: "<color>"; inherits: true; initial-value: hsl(222 20% 18%); }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: hsl(220 14% 95%); }
+@property --muted-foreground { syntax: "<color>"; inherits: true; initial-value: hsl(220 9% 46%); }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: hsl(220 14% 94%); }
+@property --accent-foreground { syntax: "<color>"; inherits: true; initial-value: hsl(222 20% 18%); }
+@property --destructive { syntax: "<color>"; inherits: true; initial-value: hsl(0 84.2% 60.2%); }
+@property --destructive-foreground { syntax: "<color>"; inherits: true; initial-value: hsl(210 40% 98%); }
+@property --border { syntax: "<color>"; inherits: true; initial-value: hsl(220 13% 89%); }
+@property --input { syntax: "<color>"; inherits: true; initial-value: hsl(220 13% 84%); }
+@property --ring { syntax: "<color>"; inherits: true; initial-value: hsl(239 84% 58%); }
+
 @layer base {
   /* Keep table headings readable; narrow tables should scroll, not stack letters. */
   th { white-space: nowrap; word-break: normal; overflow-wrap: normal; }
@@ -58,49 +80,49 @@
     --app-inset-bottom: env(safe-area-inset-bottom, 0px);
     --app-inset-left: env(safe-area-inset-left, 0px);
     /* ── shadcn/ui CSS Variables ──────────────────────── */
-    --background: 220 17% 97%;
-    --foreground: 222 20% 18%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 20% 18%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 20% 18%;
-    --primary: 239 84% 58%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 220 14% 95%;
-    --secondary-foreground: 222 20% 18%;
-    --muted: 220 14% 95%;
-    --muted-foreground: 220 9% 46%;
-    --accent: 220 14% 94%;
-    --accent-foreground: 222 20% 18%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 220 13% 89%;
-    --input: 220 13% 84%;
-    --ring: 239 84% 58%;
+    --background: hsl(220 17% 97%);
+    --foreground: hsl(222 20% 18%);
+    --card: hsl(0 0% 100%);
+    --card-foreground: hsl(222 20% 18%);
+    --popover: hsl(0 0% 100%);
+    --popover-foreground: hsl(222 20% 18%);
+    --primary: hsl(239 84% 58%);
+    --primary-foreground: hsl(210 40% 98%);
+    --secondary: hsl(220 14% 95%);
+    --secondary-foreground: hsl(222 20% 18%);
+    --muted: hsl(220 14% 95%);
+    --muted-foreground: hsl(220 9% 46%);
+    --accent: hsl(220 14% 94%);
+    --accent-foreground: hsl(222 20% 18%);
+    --destructive: hsl(0 84.2% 60.2%);
+    --destructive-foreground: hsl(210 40% 98%);
+    --border: hsl(220 13% 89%);
+    --input: hsl(220 13% 84%);
+    --ring: hsl(239 84% 58%);
     --radius: 0.5rem;
     color-scheme: light;
   }
 
   .dark {
-    --background: 222 16% 9%;
-    --foreground: 220 12% 93%;
-    --card: 222 15% 12%;
-    --card-foreground: 220 12% 93%;
-    --popover: 222 15% 14%;
-    --popover-foreground: 220 12% 93%;
-    --primary: 239 84% 64%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 222 14% 18%;
-    --secondary-foreground: 220 12% 93%;
-    --muted: 222 14% 18%;
-    --muted-foreground: 220 10% 65%;
-    --accent: 222 14% 20%;
-    --accent-foreground: 220 12% 93%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 222 13% 22%;
-    --input: 222 13% 28%;
-    --ring: 239 84% 64%;
+    --background: hsl(222 16% 9%);
+    --foreground: hsl(220 12% 93%);
+    --card: hsl(222 15% 12%);
+    --card-foreground: hsl(220 12% 93%);
+    --popover: hsl(222 15% 14%);
+    --popover-foreground: hsl(220 12% 93%);
+    --primary: hsl(239 84% 64%);
+    --primary-foreground: hsl(222.2 47.4% 11.2%);
+    --secondary: hsl(222 14% 18%);
+    --secondary-foreground: hsl(220 12% 93%);
+    --muted: hsl(222 14% 18%);
+    --muted-foreground: hsl(220 10% 65%);
+    --accent: hsl(222 14% 20%);
+    --accent-foreground: hsl(220 12% 93%);
+    --destructive: hsl(0 62.8% 30.6%);
+    --destructive-foreground: hsl(210 40% 98%);
+    --border: hsl(222 13% 22%);
+    --input: hsl(222 13% 28%);
+    --ring: hsl(239 84% 64%);
     color-scheme: dark;
   }
 }
@@ -145,10 +167,10 @@
   .v2-card-header + .v2-card-content { padding-top: 0; }
   .v2-card-footer { padding: 0 1.25rem 1.25rem; }
   .v2-workspace { width: 100%; max-width: 1480px; min-width: 0; margin-inline: auto; }
-  .v2-main { background: hsl(var(--background)); }
+  .v2-main { background-color: var(--background); }
   .v2-nav-item { min-height: 2.25rem; border-radius: .375rem; font-weight: 450; }
-  .v2-nav-item[aria-current="page"] { background: hsl(var(--primary) / .09); color: hsl(var(--primary)); font-weight: 600; }
-  .v2-section-label { padding: 1.25rem .75rem .5rem; font-size: .6875rem; font-weight: 600; letter-spacing: .04em; color: hsl(var(--muted-foreground)); }
+  .v2-nav-item[aria-current="page"] { background-color: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--primary); font-weight: 600; }
+  .v2-section-label { padding: 1.25rem .75rem .5rem; font-size: .6875rem; font-weight: 600; letter-spacing: .04em; color: var(--muted-foreground); }
   .v2-metric { min-width: 0; padding: .875rem; }
   .v2-metric-value { font-size: clamp(1.25rem, 2.6vw, 2rem); line-height: 1.25; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
   @media (min-width: 640px) { .v2-metric { padding: 1rem 1.25rem; } }
@@ -214,7 +236,7 @@ html.v2-drawer-swiping * {
     transition: none;
   }
 }
-.v2-shell input:not([type="checkbox"]):not([type="radio"]), .v2-shell textarea { background-color: hsl(var(--card)); }
+.v2-shell input:not([type="checkbox"]):not([type="radio"]), .v2-shell textarea { background-color: var(--card); }
 /* Tailwind 4 centers via the individual translate property. Animate transform
    separately so neither enter nor exit can overwrite the dialog's centering. */
 @keyframes v2-dialog-enter { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
@@ -225,8 +247,8 @@ html.v2-drawer-swiping * {
 .v2-dialog[data-state="closed"] { animation: v2-dialog-exit 140ms ease-in both; }
 @keyframes v2-menu-enter { from { transform: translate3d(-100%, 0, 0); } to { transform: translate3d(0, 0, 0); } }
 @keyframes v2-menu-exit { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-100%, 0, 0); } }
-.v2-shell table thead { background-color: hsl(var(--muted) / .55); }
-.v2-shell table { background-color: hsl(var(--card)); }
+.v2-shell table thead { background-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+.v2-shell table { background-color: var(--card); }
 /* Opacity only: data arriving must not move controls or change layout. */
 @keyframes panel-content-enter { from { opacity: 0; } to { opacity: 1; } }
 .v2-card, .v2-shell main > *, .v2-shell tbody tr { animation: panel-content-enter 180ms ease-out; }
@@ -263,9 +285,9 @@ html.v2-drawer-swiping * {
   table.rt tbody { display: block; }
   table.rt tr {
     display: block;
-    border: 1px solid hsl(var(--border));
+    border: 1px solid var(--border);
     border-radius: calc(var(--radius) - 2px);
-    background: hsl(var(--card));
+    background-color: var(--card);
     padding: 0.25rem 0;
     margin: 0 0 0.75rem;
   }
@@ -295,7 +317,7 @@ html.v2-drawer-swiping * {
     content: attr(data-label);
     flex-shrink: 0;
     font-weight: 500;
-    color: hsl(var(--muted-foreground));
+    color: var(--muted-foreground);
     max-width: 40%;
     overflow-wrap: anywhere;
   }
@@ -343,7 +365,7 @@ html.v2-drawer-swiping * {
   table.rt.rt-record .rt-avatar { grid-column: 1 / 3; grid-row: 1; align-self: center; }
   table.rt.rt-record .rt-status { grid-column: 9 / -1; grid-row: 1; justify-self: end; align-self: start; }
   table.rt.rt-record .rt-status > span { max-width: 100%; text-align: center; }
-  table.rt.rt-record .rt-rank { font-size: 1.125rem; font-weight: 600; color: hsl(var(--primary)); }
+  table.rt.rt-record .rt-rank { font-size: 1.125rem; font-weight: 600; color: var(--primary); }
   table.rt.rt-record .rt-check { grid-column: 11 / -1; grid-row: 1; justify-self: end; }
   table.rt.rt-record .rt-check input { width: 1.125rem; height: 1.125rem; margin: 0.25rem; }
   table.rt.rt-record .rt-body { grid-column: 1 / -1; white-space: pre-wrap; }
@@ -353,7 +375,7 @@ html.v2-drawer-swiping * {
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
-    border-top: 1px solid hsl(var(--border));
+    border-top: 1px solid var(--border);
     padding-top: 0.625rem;
     gap: 0.375rem;
   }
@@ -380,7 +402,7 @@ html.v2-drawer-swiping * {
     justify-self: end;
     align-self: start;
     border-radius: 0.375rem;
-    background: hsl(var(--muted));
+    background-color: var(--muted);
     padding: 0.125rem 0.5rem !important;
     font-size: 0.75rem;
   }
@@ -389,7 +411,7 @@ html.v2-drawer-swiping * {
   table.rt .command-actions {
     grid-area: 4 / 1 / auto / -1;
     justify-content: flex-end;
-    border-top: 1px solid hsl(var(--border));
+    border-top: 1px solid var(--border);
     padding-top: 0.625rem !important;
   }
   table.rt .command-actions button { min-height: 2.25rem; }
@@ -397,13 +419,13 @@ html.v2-drawer-swiping * {
   table.rt tr.command-reply-row {
     width: calc(100% - 0.75rem);
     margin-left: 0.75rem;
-    border-left: 2px solid hsl(var(--primary) / 0.3);
+    border-left: 2px solid color-mix(in srgb, var(--primary) 30%, transparent);
   }
   /* Key/value editors and import details belong to one enclosing entity.
      Preserve that entity's panel; do not draw another card for every field. */
   table.rt.rt-flat tr {
     border-width: 0;
-    border-top: 1px solid hsl(var(--border));
+    border-top: 1px solid var(--border);
     border-radius: 0;
     background: transparent;
     padding: 0.5rem 0;
@@ -427,14 +449,14 @@ html.v2-drawer-swiping * {
 }
 @keyframes settings-search-focus {
   0% {
-    outline: 2px solid hsl(var(--primary) / 0.85);
+    outline: 2px solid color-mix(in srgb, var(--primary) 85%, transparent);
     outline-offset: 2px;
-    box-shadow: 0 0 0 0 hsl(var(--primary) / 0.35);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 35%, transparent);
   }
   28% {
-    outline: 2px solid hsl(var(--primary) / 0.55);
+    outline: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
     outline-offset: 3px;
-    box-shadow: 0 0 0 10px hsl(var(--primary) / 0.08);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--primary) 8%, transparent);
   }
   100% {
     outline: 2px solid transparent;
@@ -445,7 +467,7 @@ html.v2-drawer-swiping * {
 @media (prefers-reduced-motion: reduce) {
   .settings-search-highlight {
     animation: none;
-    outline: 2px solid hsl(var(--primary) / 0.7);
+    outline: 2px solid color-mix(in srgb, var(--primary) 70%, transparent);
     outline-offset: 3px;
   }
 }
@@ -462,7 +484,7 @@ html.v2-drawer-swiping * {
   will-change: transform;
 }
 .login-orb-a {
-  background: radial-gradient(circle at center, hsl(var(--primary) / 0.16) 0%, transparent 62%);
+  background: radial-gradient(circle at center, color-mix(in srgb, var(--primary) 16%, transparent) 0%, transparent 62%);
   top: -18vmax; left: -12vmax;
   animation: login-drift-a 26s ease-in-out infinite alternate;
 }
@@ -483,21 +505,31 @@ html.v2-drawer-swiping * {
   .login-orb-a, .login-orb-b { animation: none; }
 }
 
-/* Theme swap: Chromium/WebView/Safari use a root cross-fade; other browsers
-   interpolate surface colors for the same duration. First paint stays instant. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.45s;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-html.theme-transitioning,
-html.theme-transitioning *:not(img, svg, video, canvas, iframe) {
+/* Theme swap: interpolate registered surface tokens only while swapping.
+   First paint must assign .dark without this clock, or color-scheme turns
+   the canvas dark while --card is still the light @property initial. */
+html.theme-transitioning {
   transition:
-    background-color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-    color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-    border-color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-    outline-color 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-    box-shadow 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-    fill 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-    stroke 0.45s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    --background 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --foreground 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --card 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --card-foreground 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --popover 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --popover-foreground 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --primary 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --primary-foreground 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --secondary 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --secondary-foreground 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --muted 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --muted-foreground 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --accent 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --accent-foreground 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --destructive 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --destructive-foreground 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --border 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --input 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    --ring 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+html.theme-transitioning *:not(img, svg, video, canvas, iframe) {
+  transition: none !important;
 }

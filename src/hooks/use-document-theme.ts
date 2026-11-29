@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { applyDocumentTheme, prefersDarkScheme, subscribePreferredColorScheme } from '@/lib/document-theme';
 import { zustandAppStore } from '@/store/app-store';
 
@@ -6,8 +6,18 @@ const NATIVE_UIMODE = 'dicenext-uimode';
 
 export function useDocumentTheme(): void {
   const theme = zustandAppStore((state) => state.theme);
+  const [hydrated, setHydrated] = useState(() => zustandAppStore.persist.hasHydrated());
 
   useEffect(() => {
+    if (zustandAppStore.persist.hasHydrated()) {
+      setHydrated(true);
+      return;
+    }
+    return zustandAppStore.persist.onFinishHydration(() => setHydrated(true));
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
     const apply = (prefersDark?: boolean) => {
       applyDocumentTheme(theme, document.documentElement, prefersDark ?? prefersDarkScheme());
     };
@@ -22,5 +32,5 @@ export function useDocumentTheme(): void {
       stopMedia();
       window.removeEventListener(NATIVE_UIMODE, onNative);
     };
-  }, [theme]);
+  }, [hydrated, theme]);
 }

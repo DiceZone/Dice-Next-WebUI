@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { applyDocumentTheme, nextTheme, themeIsDark } from '../../src/lib/document-theme';
+import {
+  applyDocumentTheme,
+  nextTheme,
+  THEME_TRANSITION_MS,
+  themeIsDark,
+} from '../../src/lib/document-theme';
 
 function mediaQuery(matches: boolean) {
   return (query: string) => ({
@@ -53,57 +58,31 @@ describe('document theme', () => {
     expect(classList.tokens.has('dark')).toBe(false);
   });
 
-  it('cross-fades after the first document paint', () => {
-    const startViewTransition = vi.fn((update: () => void) => {
-      update();
-      return { finished: Promise.resolve() };
-    });
-    Object.defineProperty(document, 'startViewTransition', {
-      configurable: true,
-      writable: true,
-      value: startViewTransition,
-    });
+  it('interpolates surface tokens after the first document paint', () => {
+    vi.useFakeTimers();
     vi.stubGlobal('matchMedia', mediaQuery(false));
+    try {
+      applyDocumentTheme('light', document.documentElement, false);
+      expect(document.documentElement.hasAttribute('data-theme-ready')).toBe(true);
+      expect(document.documentElement.classList.contains('theme-transitioning')).toBe(false);
 
-    applyDocumentTheme('light', document.documentElement, false);
-    expect(startViewTransition).not.toHaveBeenCalled();
-    expect(document.documentElement.hasAttribute('data-theme-ready')).toBe(true);
+      applyDocumentTheme('dark', document.documentElement, false);
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+      expect(document.documentElement.classList.contains('theme-transitioning')).toBe(true);
 
-    applyDocumentTheme('dark', document.documentElement, false);
-    expect(startViewTransition).toHaveBeenCalledTimes(1);
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-
-    applyDocumentTheme('dark', document.documentElement, false);
-    expect(startViewTransition).toHaveBeenCalledTimes(1);
+      applyDocumentTheme('dark', document.documentElement, false);
+      vi.advanceTimersByTime(THEME_TRANSITION_MS + 50);
+      expect(document.documentElement.classList.contains('theme-transitioning')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('applies the class even if startViewTransition defers the update', () => {
-    const startViewTransition = vi.fn(() => ({ ready: new Promise(() => {}) }));
-    Object.defineProperty(document, 'startViewTransition', {
-      configurable: true,
-      writable: true,
-      value: startViewTransition,
-    });
-    vi.stubGlobal('matchMedia', mediaQuery(false));
-
-    applyDocumentTheme('light', document.documentElement, false);
-    applyDocumentTheme('dark', document.documentElement, false);
-    expect(startViewTransition).toHaveBeenCalledTimes(1);
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-  });
-
-  it('skips the cross-fade when the user prefers reduced motion', () => {
-    const startViewTransition = vi.fn((update: () => void) => update());
-    Object.defineProperty(document, 'startViewTransition', {
-      configurable: true,
-      writable: true,
-      value: startViewTransition,
-    });
+  it('skips the motion class when the user prefers reduced motion', () => {
     vi.stubGlobal('matchMedia', mediaQuery(true));
-
     applyDocumentTheme('light', document.documentElement, false);
     applyDocumentTheme('dark', document.documentElement, false);
-    expect(startViewTransition).not.toHaveBeenCalled();
     expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.classList.contains('theme-transitioning')).toBe(false);
   });
 });
