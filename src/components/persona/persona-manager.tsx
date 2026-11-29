@@ -19,6 +19,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useDialogs } from '@/hooks/use-dialogs';
 import { Sparkles, Plus, Copy, Trash2, Edit3, Check, FileDown, Upload, Users, Globe2 } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { saveDownload } from '@/lib/app-bridge';
 import type { PersonaTemplate, PersonaExport, ActivePersonaInfo } from '@/types/persona';
 import { PersonaEditor } from './persona-editor';
 
@@ -115,10 +116,7 @@ export const PersonaManagerCard: React.FC<{ onChanged?: () => void }> = ({ onCha
     try {
       const res = await apiClient.get<PersonaExport>(`/personas/${p.id}/export`);
       const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = `persona-${p.name}.json`; a.click();
-      URL.revokeObjectURL(url);
+      await saveDownload(blob, `persona-${p.name}.json`);
     } catch (e) {
       toast({ title: (e as Error).message, variant: 'destructive' });
     }

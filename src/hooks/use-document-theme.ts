@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { applyDocumentTheme, prefersDarkScheme, subscribePreferredColorScheme } from '@/lib/document-theme';
+import { syncNativeTheme } from '@/lib/app-bridge';
+import { applyDocumentTheme, prefersDarkScheme, subscribePreferredColorScheme, themeIsDark } from '@/lib/document-theme';
 import { zustandAppStore } from '@/store/app-store';
 
 const NATIVE_UIMODE = 'dicenext-uimode';
@@ -19,7 +20,9 @@ export function useDocumentTheme(): void {
   useEffect(() => {
     if (!hydrated) return;
     const apply = (prefersDark?: boolean) => {
-      applyDocumentTheme(theme, document.documentElement, prefersDark ?? prefersDarkScheme());
+      const resolved = prefersDark ?? prefersDarkScheme();
+      applyDocumentTheme(theme, document.documentElement, resolved);
+      syncNativeTheme(theme, themeIsDark(theme, resolved));
     };
     apply();
     const stopMedia = subscribePreferredColorScheme(() => apply());

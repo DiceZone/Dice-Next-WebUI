@@ -37,6 +37,7 @@ import { HelpLabel } from '@/components/ui/help-label';
 import type { ActivePersonaInfo, PersonaTemplate } from '@/types/persona';
 import { groupLeaveTarget, groupRecordTarget, groupCommandTimeText, sortGroupActivity, submitGroupLeaves, submitGroupRecordRemovals, MAX_GROUP_LEAVE_BATCH,
   type GroupLeaveTarget, type GroupLeaveReport } from '@/lib/group-management';
+import { downloadHttpFile, downloadPanelPath, saveDownload } from '@/lib/app-bridge';
 
 interface GroupFeatures {
   log_enabled?: boolean; reply_enabled?: boolean; roll_enabled?: boolean; plugin_enabled?: boolean;
@@ -1370,9 +1371,7 @@ const LogsTab: React.FC<any> = ({ group, t, toast, dlg }) => {
 
   const [uploading, setUploading] = useState<number | null>(null);
   const exportLog = (id: number, format: 'txt' | 'csv' | 'html') => {
-    const a = document.createElement('a');
-    a.href = `/api/logs/${id}/export?format=${format}`;
-    a.click();
+    downloadPanelPath(`/api/logs/${id}/export?format=${format}`, `log-${id}.${format}`);
   };
   const upload = async (row: LogRow) => {
     setUploading(row.id);
@@ -1582,25 +1581,20 @@ const FilesTab: React.FC<any> = ({ base, t, toast }) => {
     finally { setUploading(false); }
   };
 
-  // 下载：优先「直连」——取 QQ 直链后前端 fetch 成 blob，用 <a download> 存盘。
-  // 文件字节走 QQ→浏览器、不经服务器（小水管无压力），且 blob 同源、download 生效，
-  // 文件名正确、强制下载（大 html 也不会被浏览器直接打开）。
-  // 仅当文件服务器禁止跨域读取（CORS）/ 混合内容 / 取直链失败时，自动回退服务器中转（同样保证文件名）。
+  // 下载：手机 WebView 不能用 blob:，走面板 /api 中转。桌面仍优先 QQ 直链。
   const download = async (f: GFile) => {
+    const proxy = `/api${base}/file-download?file_id=${encodeURIComponent(f.fileId)}&busid=${f.busid}&name=${encodeURIComponent(f.name)}`;
+    const filename = f.name || 'file';
+    if (downloadHttpFile(proxy, filename)) return;
     setDling((s) => new Set(s).add(f.fileId));
     try {
       const d = await jget<{ url: string }>(`${base}/file-url?file_id=${encodeURIComponent(f.fileId)}&busid=${f.busid}`);
       if (!d?.url) throw new Error('no url');
       const resp = await fetch(d.url);
       if (!resp.ok) throw new Error('http ' + resp.status);
-      const blob = await resp.blob();
-      const objUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = objUrl; a.download = f.name || 'file';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(objUrl), 10000);
+      await saveDownload(await resp.blob(), filename);
     } catch {
-      window.open(`/api${base}/file-download?file_id=${encodeURIComponent(f.fileId)}&busid=${f.busid}&name=${encodeURIComponent(f.name)}`, '_blank');
+      window.open(proxy, '_blank');
     } finally {
       setDling((s) => { const n = new Set(s); n.delete(f.fileId); return n; });
     }
@@ -1797,7 +1791,7 @@ export const ChatTab: React.FC<any> = ({ base, platform, t, toast, privateChat =
                   }, t('groups.chat_quoted'),
                   // C#99：聊天里的文件 → 本端下载代理（带真实文件名）
                   privateChat ? undefined : (fid, busid, name) => {
-                    window.open(`/api${base}/file-download?file_id=${encodeURIComponent(fid)}&busid=${encodeURIComponent(busid)}&name=${encodeURIComponent(name)}`, '_blank');
+                    downloadPanelPath(`/api${base}/file-download?file_id=${encodeURIComponent(fid)}&busid=${encodeURIComponent(busid)}&name=${encodeURIComponent(name)}`, name || 'file');
                   }, t('common.download'))}</div>
               </div>
             </div>

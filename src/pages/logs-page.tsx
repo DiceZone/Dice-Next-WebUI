@@ -15,6 +15,7 @@ import { PaginationBar } from '@/components/ui/pagination-bar';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { useServerListPage } from '@/hooks/use-server-list-page';
 import { serverListUrl } from '@/lib/server-list-page';
+import { downloadPanelPath, saveDownload } from '@/lib/app-bridge';
 
 interface GameLog {
   id: number;
@@ -125,9 +126,7 @@ export const LogsPage: React.FC = () => {
   };
 
   const exportLog = (id: number, format: 'txt' | 'csv' | 'html') => {
-    const anchor = document.createElement('a');
-    anchor.href = `/api/logs/${id}/export?format=${format}`;
-    anchor.click();
+    downloadPanelPath(`/api/logs/${id}/export?format=${format}`, `log-${id}.${format}`);
   };
 
   const deleteLog = async (log: GameLog) => {
@@ -179,10 +178,7 @@ export const LogsPage: React.FC = () => {
       });
       if (!response.ok) throw new Error();
       const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url; anchor.download = `cross_game_${session.code}.${format === 'csv' ? 'csv' : format}`; anchor.click();
-      URL.revokeObjectURL(url);
+      await saveDownload(blob, `cross_game_${session.code}.${format === 'csv' ? 'csv' : format}`);
     } catch {
       toast({ title: t('logs.cross_export_fail'), variant: 'destructive' });
     }

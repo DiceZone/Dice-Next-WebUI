@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useDialogs } from '@/hooks/use-dialogs';
 import { DECK_METADATA, deckFileKey, isReadonlyDeck, parseDeckDocument, canCopyDeckGroup, deckCopyFilename, type DeckFileIdentity } from '@/lib/deck-document';
 import { sendDeckPackage, fetchDeckPackage } from '@/lib/deck-package';
-import { downloadResourceBlob } from '@/lib/image-resources';
+import { downloadHttpFile, saveDownload } from '@/lib/app-bridge';
 import { ApiError } from '@/lib/api-client';
 
 interface DeckFile extends DeckFileIdentity { id: number; title: string; author?: string | null; version?: string | null; date?: string | null; description?: string | null; entries: string[]; hidden_entries?: string[] }
@@ -144,8 +144,12 @@ export const DecksPage: React.FC = () => {
   const download = async () => {
     if (!current || currentContent === undefined || busy) return;
     setBusy(true);
-    try { const result = await fetchDeckPackage(current.filename, source); downloadResourceBlob(result.blob, result.name); }
-    catch (error) { notifyError(error, t('common.operation_fail')); }
+    try {
+      const href = `/api/decks/export?${new URLSearchParams({ name: current.filename, ...(source ? { source } : {}) })}`;
+      if (downloadHttpFile(href, current.filename)) return;
+      const result = await fetchDeckPackage(current.filename, source);
+      await saveDownload(result.blob, result.name);
+    } catch (error) { notifyError(error, t('common.operation_fail')); }
     finally { setBusy(false); }
   };
   const remove = async () => {

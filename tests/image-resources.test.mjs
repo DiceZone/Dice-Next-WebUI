@@ -17,7 +17,7 @@ function load(name,modules={},globals={}) {
   return module.exports;
 }
 function library(globals={},apiClient={}) {
-  return load('lib/image-resources.ts',{'./api-client':{ApiError,apiClient}},{localStorage:{getItem:()=>null},...globals});
+  return load('lib/image-resources.ts',{'./api-client':{ApiError,apiClient},'./app-bridge':{saveDownload:async()=>{},downloadHttpFile:()=>false}},{localStorage:{getItem:()=>null},...globals});
 }
 test('image codes escape CQ delimiters and managed paths become authenticated same-origin URLs',()=>{
   const lib=library();
@@ -63,7 +63,7 @@ function browserHarness({ uploadError, operation }={}) {
   const modules={react,'react/jsx-runtime':{jsx:(type,props)=>({type,props}),jsxs:(type,props)=>({type,props})},'lucide-react':components,
     'react-i18next':{useTranslation:()=>({t:key=>key})},'@/hooks/use-toast':{useToast:()=>value=>toasts.push(value)},'@/hooks/use-dialogs':{useDialogs:()=>({node:null,confirm:async()=>false,prompt:async()=>null})},
     '@/hooks/use-server-list-page':{useServerListPage:url=>{listUrls.push(url);return {data:{items:[entry],total:47,page:1,size:20},loading:false,error:false,load:async()=>{}};}},
-    '@/lib/api-client':{ApiError,apiClient:{}},'@/lib/image-resources':{...lib,resourceOperation:operation,uploadResource:async()=>{if(uploadError)throw uploadError;return entry;},resourceBlob:async(id,signal)=>{blobs.push({id,signal});return new Blob(['image'],{type:'image/png'});}},
+    '@/lib/api-client':{ApiError,apiClient:{}},'@/lib/app-bridge':{downloadHttpFile:()=>false,saveDownload:async()=>{}},'@/lib/image-resources':{...lib,resourceOperation:operation,uploadResource:async()=>{if(uploadError)throw uploadError;return entry;},resourceBlob:async(id,signal)=>{blobs.push({id,signal});return new Blob(['image'],{type:'image/png'});}},
   };
   for(const name of ['button','input','pagination-bar','select','dropdown-menu','dialog'])modules[`@/components/ui/${name}`]=components;
   const component=load('components/image-resource-browser.tsx',modules,{navigator:{clipboard:{writeText:async()=>{}}},URL:{createObjectURL:()=> 'blob:fixture',revokeObjectURL:value=>revoked.push(value)},window:{setTimeout:()=>1,clearTimeout:()=>{},setInterval:()=>2,clearInterval:()=>{}}});

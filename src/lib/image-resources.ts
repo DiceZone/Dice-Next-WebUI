@@ -1,4 +1,5 @@
 import { apiClient, ApiError } from './api-client';
+import { saveDownload } from './app-bridge';
 
 export interface ImageResource {
   id: string; path: string; name: string; isDirectory: boolean; size: number; modified: number;
@@ -9,7 +10,7 @@ export interface ResourceListing { items: ImageResource[]; total: number; page: 
 export interface ResourceUsage { path: string; id: string; label: string; type: string; }
 export interface ResourceOperation { completed: number | string[]; referencesUpdated?: number; warnings?: string[]; recoverable?: boolean; }
 export type ResourceSort = 'name' | 'path' | 'size' | 'modified';
-export const IMAGE_ACCEPT = '.png,.jpg,.jpeg,.gif,.webp,.bmp,.ico,.avif,.svg';
+export const IMAGE_ACCEPT = 'image/*,image/svg+xml,.svg';
 export const imageResourceCode = (path: string) => `[img,file=data/images/${path.replace(/&/g,'&amp;').replace(/,/g,'&#44;').replace(/\[/g,'&#91;').replace(/\]/g,'&#93;')}]`;
 export function managedImageSource(value: string): string {
   const reference = value.replace(/&#44;/g,',').replace(/&#91;/g,'[').replace(/&#93;/g,']').replace(/&amp;/g,'&').replace(/\\/g,'/');
@@ -49,10 +50,8 @@ export async function resourceBlob(id: string, signal?: AbortSignal): Promise<Bl
   if (!type.startsWith('image/')) throw new Error('Invalid image response');
   return response.blob();
 }
-export function downloadResourceBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob), link = document.createElement('a');
-  link.href = url; link.download = name; document.body.appendChild(link); link.click(); link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+export function downloadResourceBlob(blob: Blob, name: string, sourceUrl?: string) {
+  return saveDownload(blob, name, sourceUrl);
 }
 /** Raw bytes, not a base64 JSON copy of every image. Progress is opt-in and bounded. */
 export function uploadResource(file: File, directory: string, overwrite = false, progress?: (percent: number) => void): Promise<ImageResource> {
