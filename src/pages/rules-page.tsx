@@ -16,6 +16,7 @@ import { PaginationBar } from '@/components/ui/pagination-bar';
 import { PageHeader } from '@/components/ui/page-header';
 import { FeatureHelp } from '@/components/ui/feature-help';
 import { ResponsiveActions } from '@/components/ui/responsive-actions';
+import { saveDownload } from '@/lib/app-bridge';
 
 // C#27：规则包 bundle（data/rulepacks/<包>/，含 pack.json + rules/helpdoc/lua/js）。
 interface RuleBundle {
@@ -83,7 +84,7 @@ export const RulesPage: React.FC = () => {
     } if (fileRef.current) fileRef.current.value = '';
   };
   const exportPack = async (file: string) => {
-    try { const d = await jsend('GET', `/rules/file?file=${encodeURIComponent(file)}`); const blob = new Blob([d.content], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = file.replace(/\.disabled$/, ''); a.click(); URL.revokeObjectURL(url); }
+    try { const d = await jsend('GET', `/rules/file?file=${encodeURIComponent(file)}`); const blob = new Blob([d.content], { type: 'application/json' }); await saveDownload(blob, file.replace(/\.disabled$/, '')); }
     catch (e) { toast({ title: (e as Error).message, variant: 'destructive' }); }
   };
   const toggle = async (p: RulePack) => {

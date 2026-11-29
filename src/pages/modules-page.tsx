@@ -26,6 +26,7 @@ import { PaginationBar } from '@/components/ui/pagination-bar';
 import { PageHeader } from '@/components/ui/page-header';
 import { FeatureHelp } from '@/components/ui/feature-help';
 import { ResponsiveActions } from '@/components/ui/responsive-actions';
+import { saveDownload } from '@/lib/app-bridge';
 
 interface PluginConfig {
   ext: string; key: string; type: string;
@@ -129,7 +130,7 @@ const StoragePanel: React.FC<{ name: string; file: string }> = ({ name, file }) 
   const exportJson = () => {
     const obj: Record<string, string> = {}; (entries || []).forEach((e) => { obj[e.fullKey] = e.value; });
     const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `${name}-storage.json`; a.click(); URL.revokeObjectURL(url);
+    void saveDownload(blob, `${name}-storage.json`);
   };
   const clear = async () => {
     try { const d = await jsend('POST', '/plugins/js/storage/clear', { file }); toast({ title: t('modules.storage_cleared', { n: d.removed }) }); setEntries([]); setConfirmClear(false); }

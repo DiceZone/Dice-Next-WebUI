@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useDialogs } from '@/hooks/use-dialogs';
 import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import { parseHelpArchive, helpArchive, validHelpName, canEditHelp as canEdit, HELP_KINDS, type HelpEntry, type HelpKind } from '@/lib/help-document';
+import { saveDownload } from '@/lib/app-bridge';
 import { HelpCircle, Plus, Pencil, RotateCcw, Trash2, RefreshCw, Search, Download, Upload, FileText, Lock } from 'lucide-react';
 
 interface EditState { mode: 'new' | 'file' | 'builtin' | 'custom'; name: string; content: string; initial: string;
@@ -30,9 +31,7 @@ async function request(path: string, method = 'GET', body?: unknown, signal?: Ab
   return json.data;
 }
 function download(name: string, content: string, type = 'text/markdown;charset=utf-8') {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void saveDownload(new Blob([content], { type }), name);
 }
 
 export const HelpDocsPage: React.FC = () => {

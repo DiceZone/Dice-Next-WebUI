@@ -11,6 +11,7 @@ import { useDialogs } from '@/hooks/use-dialogs';
 import { useToast } from '@/hooks/use-toast';
 import { useServerListPage } from '@/hooks/use-server-list-page';
 import { apiClient, ApiError } from '@/lib/api-client';
+import { downloadHttpFile } from '@/lib/app-bridge';
 import { IMAGE_ACCEPT, downloadResourceBlob, imageResourceCode, joinResourcePath, resourceBlob, resourceOperation, resourceUrl, resourceUsages, uploadResource, resourceArchive, importResourceArchive, type ImageResource, type ResourceListing, type ResourceSort, type ResourceUsage } from '@/lib/image-resources';
 
 function formatSize(bytes: number) { return bytes < 1024 ? `${bytes} B` : bytes < 1024*1024 ? `${(bytes/1024).toFixed(1)} KB` : `${(bytes/1024/1024).toFixed(1)} MB`; }
@@ -204,7 +205,11 @@ export function ImageResourceBrowser({ initialDirectory = '', onSelect }: Props)
                 {!entry.isDirectory && <>{iconButton(t('image_resources.preview'), <Eye className="h-4 w-4" />, () => setPreview(entry))}{iconButton(t('image_resources.copyCode'), <Code2 className="h-4 w-4" />, () => void copyText(entry.code || imageResourceCode(entry.path)))}{onSelect && iconButton(t('image_resources.select'), <Check className="h-4 w-4" />, () => onSelect(entry))}</>}
                 <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`${t('image_resources.more')} ${entry.name}`} disabled={blocked}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => void copyText(`data/images/${entry.path}`)}>{t('image_resources.copyPath')}</DropdownMenuItem>
-                  {!entry.isDirectory && <DropdownMenuItem onSelect={() => void run(async () => downloadResourceBlob(await resourceBlob(entry.id),entry.name))}>{t('image_resources.download')}</DropdownMenuItem>}
+                  {!entry.isDirectory && <DropdownMenuItem onSelect={() => void run(async () => {
+                    const href = `/api/resources/images/content?${new URLSearchParams({ id: entry.id })}`;
+                    if (downloadHttpFile(href, entry.name)) return;
+                    await downloadResourceBlob(await resourceBlob(entry.id), entry.name);
+                  })}>{t('image_resources.download')}</DropdownMenuItem>}
                   {entry.isDirectory && <DropdownMenuItem onSelect={() => void downloadZip([entry.path])}>{t('resource_transfer.archive')}</DropdownMenuItem>}
                   <DropdownMenuItem onSelect={() => void showUsages(entry)}>{t('image_resources.usages')}</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setClipboard({ action:'copy',paths:[entry.path] })}>{t('image_resources.copy')}</DropdownMenuItem>

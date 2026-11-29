@@ -16,6 +16,7 @@ import { LegacyTextReport } from '@/components/persona/legacy-text-report';
 import { readLegacyTextReport, type LegacyTextReport as TextReport } from '@/lib/legacy-templates';
 import { readMigrationView } from '@/lib/legacy-import';
 import { Switch } from '@/components/ui/switch';
+import { downloadHttpFile, saveDownload } from '@/lib/app-bridge';
 
 type StoredBackup = { name: string; size: number; createdAt: number; automatic: boolean };
 type ReplyReferenceReport = {
@@ -178,10 +179,7 @@ export const BackupPage: React.FC = () => {
   }, []);
 
   const saveBlob = (blob: Blob, name: string) => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    // Edge may start the file stream after click returns; immediate revoke can produce a corrupt archive.
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    void saveDownload(blob, name);
   };
 
   const runImport = async () => {
@@ -226,10 +224,12 @@ export const BackupPage: React.FC = () => {
   };
 
   const downloadStored = async (name: string, automatic: boolean) => {
+    const href = `/api/backup/download?name=${encodeURIComponent(name)}&automatic=${automatic ? '1' : '0'}`;
     try {
-      const r = await fetch(`/api/backup/download?name=${encodeURIComponent(name)}&automatic=${automatic ? '1' : '0'}`);
+      if (downloadHttpFile(href, name)) return;
+      const r = await fetch(href);
       if (!r.ok) throw new Error(await r.text());
-      saveBlob(await r.blob(), name);
+      await saveDownload(await r.blob(), name);
     } catch (e) { toast({ title: t('backup.backup_fail'), description: String(e), variant: 'destructive' }); }
   };
 

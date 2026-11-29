@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { IdentityEmailSettings } from '@/components/identity-email-settings';
 import { TraySettingsCard } from '@/components/tray-settings';
+import { KeepAliveSettingsCard } from '@/components/keep-alive-toggles';
 import { PlatformIcon, platformLabel } from '@/components/platform-icon';
 import { SettingsWorkspace, SettingsPanel } from '@/components/settings-workspace';
 import { DEFAULT_BOT_MESSAGE, readBotMessageSettings, botMessageValues, validBotMessage } from '@/lib/bot-message';
@@ -1762,6 +1763,7 @@ export const SettingsPage: React.FC = () => {
       <SectionHeading>{t('settings.sec_maintenance')}</SectionHeading>
 
       <TraySettingsCard />
+      <KeepAliveSettingsCard />
       <SettingGroup searchId="settings-maintenance">
         <SettingSwitch searchId="settings-autostart" title={t('settings.autostart')} desc={t('settings.autostart_desc')} note={t('settings.autostart_desc')} checked={autostart} onToggle={toggleAutostart} />
       </SettingGroup>

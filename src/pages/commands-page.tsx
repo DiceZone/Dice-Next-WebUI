@@ -28,6 +28,7 @@ import { useWideWorkspace } from '@/hooks/use-wide-workspace';
 import { FeatureHelp } from '@/components/ui/feature-help';
 import { HelpLabel } from '@/components/ui/help-label';
 import { ResponsiveActions } from '@/components/ui/responsive-actions';
+import { saveDownload } from '@/lib/app-bridge';
 import { MarkdownToolbar, useMarkdownEditing } from '@/components/reply/markdown-toolbar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { PREVIEW_PLATFORMS, readReplyPreview, previewMessages, isFormFeedVariable, type PreviewPlatform, type ReplyPreview } from '@/lib/reply-preview';
@@ -260,9 +261,7 @@ export const CommandsPage: React.FC = () => {
       const r = await fetch('/api/templates/export'); const j = await r.json();
       if (j.code !== 0) throw new Error(j.message);
       const blob = new Blob([JSON.stringify(j.data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = 'dice-replies.json'; a.click();
-      URL.revokeObjectURL(url);
+      await saveDownload(blob, 'dice-replies.json');
     } catch (e) { toast({ title: t('common.operation_fail'), description: String(e), variant: 'destructive' }); }
   };
   const doImport = async (file: File) => {
