@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { canOpenKeepAliveSettings, downloadHttpFile, downloadPanelPath, getKeepAliveState, openKeepAliveItem, openKeepAliveSettings, saveDownload, syncNativeTheme } from '../../src/lib/app-bridge';
+import {
+  canOpenKeepAliveSettings,
+  downloadHttpFile,
+  downloadPanelPath,
+  getKeepAliveState,
+  openKeepAliveItem,
+  openKeepAliveSettings,
+  saveDownload,
+  syncNativeTheme,
+} from '../../src/lib/app-bridge';
 
 describe('native file download', () => {
   afterEach(() => {
@@ -17,7 +26,9 @@ describe('native file download', () => {
 
   it('calls downloadUrl as a method on the injected object', () => {
     const holders: unknown[] = [];
-    const downloadUrl = vi.fn(function (this: unknown) { holders.push(this); });
+    const downloadUrl = vi.fn(function (this: unknown) {
+      holders.push(this);
+    });
     const bridge = { downloadUrl };
     Object.defineProperty(window, 'DiceNext', { configurable: true, value: bridge });
     expect(downloadHttpFile('/api/backup/download?name=a.zip', 'a.zip')).toBe(true);
@@ -55,7 +66,9 @@ describe('native file download', () => {
 
   it('calls openKeepAliveSettings as a method on the injected object', () => {
     const holders: unknown[] = [];
-    const open = vi.fn(function (this: unknown) { holders.push(this); });
+    const open = vi.fn(function (this: unknown) {
+      holders.push(this);
+    });
     const bridge = { openKeepAliveSettings: open };
     Object.defineProperty(window, 'DiceNext', { configurable: true, value: bridge });
     expect(openKeepAliveSettings()).toBe(true);
@@ -74,7 +87,9 @@ describe('native file download', () => {
         backgroundDetectable: false,
       });
     });
-    const openKeepAliveItemFn = vi.fn(function (this: unknown) { holders.push(this); });
+    const openKeepAliveItemFn = vi.fn(function (this: unknown) {
+      holders.push(this);
+    });
     const bridge = { getKeepAliveState: getKeepAliveStateFn, openKeepAliveItem: openKeepAliveItemFn };
     Object.defineProperty(window, 'DiceNext', { configurable: true, value: bridge });
     expect(canOpenKeepAliveSettings()).toBe(true);
@@ -103,8 +118,12 @@ describe('native file download', () => {
 
   it('writes theme preference onto the injected object', () => {
     const holders: unknown[] = [];
-    const setThemePref = vi.fn(function (this: unknown) { holders.push(this); });
-    const setDark = vi.fn(function (this: unknown) { holders.push(this); });
+    const setThemePref = vi.fn(function (this: unknown) {
+      holders.push(this);
+    });
+    const setDark = vi.fn(function (this: unknown) {
+      holders.push(this);
+    });
     const bridge = { setThemePref, setDark };
     Object.defineProperty(window, 'DiceNext', { configurable: true, value: bridge });
     syncNativeTheme('light', false);
