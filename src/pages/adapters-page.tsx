@@ -83,15 +83,16 @@ export const AdaptersPage: React.FC = () => {
     const r = await testConnection(id);
     toast({ title: r.success ? t('common.test_success') : t('common.test_fail'), description: r.success ? undefined : r.message, variant: r.success ? undefined : 'destructive' });
   };
+  const addButton = (
+    <Button data-tour="adapters-add" onClick={() => { setEditingAdapter(null); setFormOpen(true); }}>
+      <Plus className="mr-2 h-4 w-4" />{t('adapters.add')}
+    </Button>
+  );
 
   return (
     <div className="space-y-6">
       <PageHeader icon={PlugZap} title={t('adapters.title')} description={t('adapters.subtitle')} help={t('page_help.adapters')}
-        actions={
-          <Button data-tour="adapters-add" onClick={() => { setEditingAdapter(null); setFormOpen(true); }}>
-            <Plus className="mr-2 h-4 w-4" />{t('adapters.add')}
-          </Button>
-        } />
+        actions={adapters.length > 0 ? addButton : undefined} />
       {error && (
         <div className="rounded-md bg-destructive/10 border border-destructive/20 p-3">
           <p className="text-sm text-destructive">{error}</p>
@@ -107,9 +108,7 @@ export const AdaptersPage: React.FC = () => {
           <div className="mb-4 rounded-full bg-muted p-4"><Plus className="h-8 w-8 text-muted-foreground" /></div>
           <h3 className="text-lg font-semibold mb-1">{t('adapters.no_adapters')}</h3>
           <p className="text-sm text-muted-foreground mb-4">{t('adapters.no_adapters_hint')}</p>
-          <Button onClick={() => { setEditingAdapter(null); setFormOpen(true); }}>
-            <Plus className="mr-2 h-4 w-4" />{t('adapters.add')}
-          </Button>
+          {addButton}
         </div>
       ) : (
         <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(min(360px,100%),1fr))]">

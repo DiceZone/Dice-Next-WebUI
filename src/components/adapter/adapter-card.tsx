@@ -73,7 +73,7 @@ export const AdapterCard: React.FC<AdapterCardProps> = ({
   const isConnected = effectiveStatus === 'connected';
   const isConnecting = effectiveStatus === 'connecting';
   const isTimeout = effectiveStatus === 'timeout';
-  const displayName = isConnected && adapter.loginName ? adapter.loginName : adapter.name;
+  const displayName = adapter.name || adapter.loginName || adapter.loginId || `${platformLabel(adapter.type)} #${adapter.id}`;
   const builtin = adapter.type === 'openopq';
   const avatarQQ = adapter.type === 'qq_official' ? (adapter.qqNumber || '')
     : adapter.type === 'onebot_v11' ? (adapter.loginId || '')
@@ -123,7 +123,7 @@ export const AdapterCard: React.FC<AdapterCardProps> = ({
             <div className="min-w-0 flex-1">
               <h3 className="truncate font-semibold" title={displayName}>{displayName}</h3>
               <p className={cn('mb-1 text-xs', isConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground')}>{t(STATUS_LABEL_KEYS[effectiveStatus])}</p>
-              {displayName !== adapter.name && <p className="truncate text-xs text-muted-foreground" title={adapter.name}>{adapter.name}</p>}
+              {adapter.loginName && adapter.loginName !== displayName && <p className="truncate text-xs text-muted-foreground" title={adapter.loginName}>{adapter.loginName}</p>}
             </div>
           </div>
 
@@ -216,7 +216,7 @@ export const AdapterCard: React.FC<AdapterCardProps> = ({
             <DetailRow label={t('adapters.detail_platform')}>
               <span className="inline-flex items-center gap-2"><PlatformIcon platform={adapter.type} />{platformLabel(adapter.type)}</span>
             </DetailRow>
-            <DetailRow label={t('adapters.name')}>{adapter.name}</DetailRow>
+            <DetailRow label={t('adapters.name')}>{displayName}</DetailRow>
             {adapter.loginName && adapter.loginName !== adapter.name && <DetailRow label={t('adapters.detail_bot_name')}>{adapter.loginName}</DetailRow>}
             <DetailRow label={identityLabel} mono>{identityValue || '—'}</DetailRow>
             {(adapter.type === 'qq_official' || builtin) && <DetailRow label={builtin ? t('adapters.openopq_qq') : t('adapters.detail_real_qq')} mono>{adapter.qqNumber || '—'}</DetailRow>}

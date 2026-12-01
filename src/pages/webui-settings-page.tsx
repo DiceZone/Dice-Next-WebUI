@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useTourState } from '@/components/onboarding/tour-data';
+import { useTourState, useTourValue } from '@/components/onboarding/tour-data';
 import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,10 @@ export const WebuiSettingsPage: React.FC = () => {
   const { apiKey, setApiKey, theme, setTheme } = zustandAppStore();
   const toast = useToast();
   const { logout, busy: loggingOut } = usePanelLogout();
-  const [localApiKey, setLocalApiKey] = useTourState(apiKey ?? '', 'demo-api-key');
+  const [apiKeyDraft, setLocalApiKey] = useTourState<string | null>(null, 'demo-api-key');
+  const localApiKey = apiKeyDraft ?? apiKey ?? '';
+  // Credential managers must not turn a background autofill into a settings edit.
+  const [focusedCredential, setFocusedCredential] = useState<'key' | 'password' | null>(null);
   const [showKey, setShowKey] = useTourState(false, false);
   const [saving, setSaving] = useState(false);
   const [rawLog, setRawLog] = useTourState(false, false);
@@ -38,10 +41,11 @@ export const WebuiSettingsPage: React.FC = () => {
   const [pwSaving, setPwSaving] = useState(false);
   const [showPw, setShowPw] = useTourState(false, false);
   // 运行 IP / 端口
-  const [host, setHost] = useTourState('0.0.0.0', '127.0.0.1');
-  const [port, setPort] = useTourState(18088, 18088);
-  const [srvSaving, setSrvSaving] = useState(false);
   const [savedServer, setSavedServer] = useState({ host: '0.0.0.0', port: 18088 });
+  const [serverDraft, setServerDraft] = useState<Partial<typeof savedServer>>({});
+  const host = useTourValue(serverDraft.host ?? savedServer.host, '127.0.0.1');
+  const port = useTourValue(serverDraft.port ?? savedServer.port, 18088);
+  const [srvSaving, setSrvSaving] = useState(false);
   const guard = useFormLeaveGuard(!!pwInput || localApiKey !== (apiKey ?? '') ||
     host !== savedServer.host || port !== savedServer.port, saving || pwSaving || srvSaving);
   const [restartNeeded, setRestartNeeded] = useTourState(false, false);
@@ -54,7 +58,7 @@ export const WebuiSettingsPage: React.FC = () => {
       try { const r = await fetch('/api/system/webui-auth'); const j = await r.json(); if (j.code === 0) setPwEnabled(!!j.data.enabled); } catch { /* ignore */ }
       try { const r = await fetch('/api/system/server-config'); const j = await r.json(); if (j.code === 0) {
         const loaded = { host: j.data.host || '0.0.0.0', port: Number(j.data.port) || 18088 };
-        setHost(loaded.host); setPort(loaded.port); setSavedServer(loaded);
+        setSavedServer(loaded);
       } } catch { /* ignore */ }
     })();
   }, []);
@@ -81,6 +85,7 @@ export const WebuiSettingsPage: React.FC = () => {
       if (j.code !== 0) throw new Error(j.message);
       setRestartNeeded(!!j.data.restart_required);
       setSavedServer({ host, port });
+      setServerDraft({});
       toast({ title: t('common.save_success') });
     } catch { toast({ title: t('common.save_fail'), variant: 'destructive' }); }
     finally { setSrvSaving(false); }
@@ -100,7 +105,7 @@ export const WebuiSettingsPage: React.FC = () => {
 
   const handleSaveApiKey = async () => {
     setSaving(true);
-    try { setApiKey(localApiKey || null); toast({ title: t('settings.key_saved') }); }
+    try { setApiKey(localApiKey || null); setLocalApiKey(null); toast({ title: t('settings.key_saved') }); }
     catch { toast({ title: t('common.save_fail'), variant: 'destructive' }); }
     finally { setSaving(false); }
   };
@@ -149,7 +154,10 @@ export const WebuiSettingsPage: React.FC = () => {
             <Label htmlFor="api-key">{t('settings.api_key_label')}</Label>
             <div className="flex gap-2">
               <div className="relative flex-1">
-                <Input id="api-key" type={showKey ? 'text' : 'password'} placeholder={t('settings.api_key_placeholder')} value={localApiKey} onChange={(e) => setLocalApiKey(e.target.value)} />
+                <Input id="api-key" type={showKey ? 'text' : 'password'} placeholder={t('settings.api_key_placeholder')} value={localApiKey}
+                  autoComplete="off" readOnly={focusedCredential !== 'key'}
+                  onFocus={() => setFocusedCredential('key')} onBlur={() => setFocusedCredential(null)}
+                  onChange={(e) => { if (!e.currentTarget.readOnly) setLocalApiKey(e.target.value); }} />
                 <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full" onClick={() => setShowKey(!showKey)}>
                   {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </Button>
@@ -183,7 +191,9 @@ export const WebuiSettingsPage: React.FC = () => {
             <div className="relative flex-1">
               <Input type={showPw ? 'text' : 'password'} placeholder={t('settings.webpw_placeholder')} value={pwInput}
                 autoCapitalize="none" spellCheck={false} inputMode="text" pattern="[!-~]*" maxLength={ADMIN_PASSWORD_MAX_LENGTH}
-                onChange={(e) => setPwInput(sanitizeAdminPassword(e.target.value))} />
+                autoComplete="new-password" readOnly={focusedCredential !== 'password'}
+                onFocus={() => setFocusedCredential('password')} onBlur={() => setFocusedCredential(null)}
+                onChange={(e) => { if (!e.currentTarget.readOnly) setPwInput(sanitizeAdminPassword(e.target.value)); }} />
               <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full" onClick={() => setShowPw(!showPw)}>
                 {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </Button>
@@ -216,11 +226,11 @@ export const WebuiSettingsPage: React.FC = () => {
           <div className="flex flex-wrap items-end gap-3">
             <div className="space-y-1">
               <Label htmlFor="srv-host" className="text-xs">{t('settings.server_host')}</Label>
-              <Input id="srv-host" className="h-9 w-44 text-sm" value={host} onChange={(e) => setHost(e.target.value)} placeholder="0.0.0.0" />
+              <Input id="srv-host" className="h-9 w-44 text-sm" value={host} disabled={srvSaving} onChange={(e) => setServerDraft(draft => ({ ...draft, host: e.target.value }))} placeholder="0.0.0.0" />
             </div>
             <div className="space-y-1">
               <Label htmlFor="srv-port" className="text-xs">{t('settings.server_port')}</Label>
-              <Input id="srv-port" type="number" min={1} max={65535} className="h-9 w-28 text-sm" value={port} onChange={(e) => setPort(Number(e.target.value))} />
+              <Input id="srv-port" type="number" min={1} max={65535} className="h-9 w-28 text-sm" value={port} disabled={srvSaving} onChange={(e) => setServerDraft(draft => ({ ...draft, port: Number(e.target.value) }))} />
             </div>
             <Button size="sm" onClick={handleSaveServer} disabled={srvSaving}>{srvSaving ? t('common.saving') : t('common.save')}</Button>
           </div>

@@ -37,7 +37,7 @@ function normalizeUrl(raw: string): string {
 }
 
 const adapterFormSchema = z.object({
-  name: z.string().min(1).max(50),
+  name: z.string().trim().max(50).default(''),
   type: z.enum(['onebot_v11', 'milky', 'qq_official', 'discord', 'kook', 'openopq'] as const),
   // OneBot uses forward/reverse WebSocket; Milky currently uses forward WebSocket.
   connectionMode: z.enum(['forward_ws', 'reverse_ws', 'http'] as const).optional(),
@@ -282,9 +282,7 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
         if (result.data.status === 'completed' && result.data.appId && result.data.appSecret) {
           setValue('appId', result.data.appId); setValue('appSecret', result.data.appSecret); qrPollingRef.current = false; setQr(null); setQrSaving(true);
           const current = getValues();
-          const name = current.name.trim() || `QQ 官方机器人 ${result.data.appId}`;
-          setValue('name', name);
-          await handleFormSubmit(adapterFormSchema.parse({ ...current, name, type: 'qq_official', appId: result.data.appId, appSecret: result.data.appSecret }));
+          await handleFormSubmit(adapterFormSchema.parse({ ...current, type: 'qq_official', appId: result.data.appId, appSecret: result.data.appSecret }));
           setQrSaving(false); setQrBusy(false);
           toast({ title: t('adapters.qr_saved') }); onOpenChange(false); return;
         }

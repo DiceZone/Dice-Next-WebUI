@@ -584,6 +584,49 @@ test('wordmark matches V1 at 18px with only a purple exclamation mark', async ({
   })).toBe(true);
 });
 
+test('adapter list has one add action in the empty state or page header', async ({ page }) => {
+  const list = page.locator('[data-tour="adapters-list"]');
+  const add = page.getByRole('button', { name: '添加连接', exact: true });
+  await page.goto('/#/adapters');
+  await expect(page.getByTestId('adapter-card').first()).toBeVisible();
+  await expect(add).toHaveCount(1);
+  await expect(list.getByRole('button', { name: '添加连接', exact: true })).toHaveCount(0);
+
+  await page.route('**/api/adapters', route => route.fulfill({ json: { code: 0, data: [] } }));
+  await page.reload();
+  await expect(list.getByRole('button', { name: '添加连接', exact: true })).toBeVisible();
+  await expect(add).toHaveCount(1);
+  await add.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+});
+
+test('adapter creation accepts an omitted name and cards respect the account name fallback', async ({ page }) => {
+  const adapters = [];
+  let submitted;
+  await page.route('**/api/adapters', route => {
+    if (route.request().method() === 'POST') {
+      submitted = route.request().postDataJSON();
+      const adapter = { ...submitted, id: '7', status: 'connected', loginId: '123456', loginName: '账号昵称' };
+      adapters.push(adapter, { ...adapter, id: '8', loginName: '' }, { ...adapter, id: '9', name: '自定义名称' });
+      return route.fulfill({ json: { code: 0, data: adapter } });
+    }
+    return route.fulfill({ json: { code: 0, data: adapters } });
+  });
+  await page.goto('/#/adapters');
+  await page.getByRole('button', { name: '添加连接', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('#type').click();
+  await page.getByRole('option', { name: /Discord/ }).click();
+  await dialog.locator('#botToken').fill('test-token');
+  await dialog.getByRole('button', { name: '添加连接', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(submitted).toMatchObject({ type: 'discord', name: '' });
+  await page.reload();
+  for (const [id, title] of [['7', '账号昵称'], ['8', '123456'], ['9', '自定义名称']]) {
+    await expect(page.locator(`[data-adapter-id="${id}"] h3`)).toHaveText(title);
+  }
+});
+
 test('adapter cards flow into multiple columns while preserving details and edit actions', async ({ page }) => {
   for (const [width, columns] of [[1600, 3], [1100, 2], [390, 1]]) {
     await page.setViewportSize({ width, height: 900 });
@@ -914,6 +957,28 @@ test('hash search links keep literal query values and Back works', async ({ page
   await expect(page.locator('[data-setting-anchor="webui-api-key"]')).toBeVisible();
   await page.goBack(); await expect(page).toHaveURL(/#\/cloud-services/);
 });
+test('opening WebUI settings with saved credentials does not create an unsaved draft', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('dice-api-key', 'stored-test-key'));
+  await page.route('**/api/system/server-config', route => route.fulfill({
+    json: { code: 0, data: { host: '127.0.0.1', port: 19876 } },
+  }));
+  await page.goto('/#/webui-settings');
+  await expect(page.locator('#srv-port')).toHaveValue('19876');
+  await expect(page.locator('#api-key')).toHaveValue('stored-test-key');
+  // Simulate a credential manager dispatching input without the user editing either field.
+  for (const selector of ['#api-key', '[data-setting-anchor="webui-password"] input']) {
+    await page.locator(selector).evaluate(input => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'autofilled-test-value');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+  await expect(page.locator('#api-key')).toHaveValue('stored-test-key');
+  await expect(page.locator('[data-setting-anchor="webui-password"] input')).toHaveValue('');
+  await page.evaluate(async () => (await import('/src/lib/panel-navigation.ts')).navigatePanel('/help'));
+  await expect(page).toHaveURL(/#\/help$/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('server address draft prompts on navigation but reverting the edit clears the guard', async ({ page }) => {
   await page.goto('/#/webui-settings');
   const host = page.locator('#srv-host');
@@ -930,6 +995,27 @@ test('server address draft prompts on navigation but reverting the edit clears t
   await openHelp();
   await expect(page).toHaveURL(/#\/help$/);
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('an intentional credential edit still prompts until reverted or saved', async ({ page }) => {
+  await page.goto('/#/webui-settings');
+  const password = page.locator('[data-setting-anchor="webui-password"] input');
+  const key = page.locator('#api-key');
+  const openHelp = () => page.evaluate(async () => (await import('/src/lib/panel-navigation.ts')).navigatePanel('/help'));
+  await password.click();
+  await password.fill('only-a-test-password');
+  await openHelp();
+  await page.getByRole('dialog').getByRole('button', { name: '继续编辑' }).click();
+  await password.click();
+  await password.fill('');
+  await key.click();
+  await key.fill('edited-test-key');
+  await openHelp();
+  await page.getByRole('dialog').getByRole('button', { name: '继续编辑' }).click();
+  await page.locator('[data-setting-anchor="webui-api-key"]').getByRole('button', { name: /保存/ }).click();
+  await openHelp();
+  await expect(page).toHaveURL(/#\/help$/);
+  expect(await page.evaluate(() => localStorage.getItem('dice-api-key'))).toBe('edited-test-key');
 });
 
 test('browser Back does not discard a draft until its async guard approves', async ({ page }) => {
