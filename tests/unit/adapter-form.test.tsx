@@ -112,10 +112,19 @@ describe('Adapter editor', () => {
     expect(submit.mock.calls[0][0]).not.toHaveProperty('heartApiKey');
     expect(close).toHaveBeenCalledWith(false);
   });
-  it('links schema validation to the field and never sends an invalid name', async () => {
+  it('saves an empty adapter name', async () => {
+    const { user, save, submit, close } = await editor();
+    await user.clear(screen.getByRole('textbox', { name: english.adapters.name }));
+    await user.click(save);
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(submit.mock.calls[0][0]).toMatchObject({ name: '' });
+    expect(close).toHaveBeenCalledWith(false);
+  });
+  it('links schema validation to the field and rejects a name longer than 50 characters', async () => {
     const { user, save, submit } = await editor();
     const name = screen.getByRole('textbox', { name: english.adapters.name });
     await user.clear(name);
+    await user.type(name, 'a'.repeat(51));
     await user.click(save);
     await waitFor(() => expect(name).toHaveAttribute('aria-invalid', 'true'));
     expect(submit).not.toHaveBeenCalled();
