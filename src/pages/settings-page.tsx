@@ -408,6 +408,7 @@ const ImageSendCard: React.FC<ScopedCardProps> = (scopeProps) => {
 interface MessageFormatAdapter { id: string; type: string; name: string; loginId?: string; loginName?: string; appId?: string; mode?: string; }
 const APPROVAL_SCOPE_KEYS = [
   'friend_policy', 'friend_keyword', 'group_invite_policy',
+  'group_license_command', 'group_license_inviter', 'group_license_admin',
   'group_invite_reject_blacklist', 'group_invite_reject_nonfriend', 'group_name_keyword_leave',
 ];
 const EXPRESSION_SCOPE_KEYS = ['expression_mode', 'expression_order'];
@@ -825,6 +826,8 @@ export const SettingsPage: React.FC = () => {
   const [groupInvitePolicy, setGroupInvitePolicy, acceptGroupInvitePolicy, groupInvitePolicyDirty] = useSettingsDraft('manual', 'manual');
   const [groupRejectBlacklist, setGroupRejectBlacklist, acceptGroupRejectBlacklist, groupRejectBlacklistDirty] = useSettingsDraft(true, true);
   const [groupRejectNonfriend, setGroupRejectNonfriend, acceptGroupRejectNonfriend, groupRejectNonfriendDirty] = useSettingsDraft(false, false);
+  const [licenses, setLicenses, acceptLicenses, licensesDirty] = useSettingsDraft(
+    { command: false, inviter: false, admin: false }, { command: false, inviter: false, admin: false });
   const [groupNameKeywordLeave, setGroupNameKeywordLeave, acceptGroupNameKeywordLeave, groupNameKeywordLeaveDirty] = useSettingsDraft('', '');   // 群名关键词自动退群
   const [savingEvents, setSavingEvents] = useTourState(false, false);
   const [welcomeMinDelay, setWelcomeMinDelay, acceptWelcomeMinDelay, welcomeMinDelayDirty] = useSettingsDraft(0, 0);
@@ -892,6 +895,7 @@ export const SettingsPage: React.FC = () => {
       acceptGroupInvitePolicy(data.group_invite_policy || 'manual');
       acceptGroupRejectBlacklist(data.group_invite_reject_blacklist !== false);
       acceptGroupRejectNonfriend(data.group_invite_reject_nonfriend === true);
+      acceptLicenses({ command: data.group_license_command === true, inviter: data.group_license_inviter === true, admin: data.group_license_admin === true });
       acceptGroupNameKeywordLeave(data.group_name_keyword_leave || '');
     }
     if (section !== 'approval') {
@@ -1064,7 +1068,7 @@ export const SettingsPage: React.FC = () => {
   };
   const configuredPlatforms = PLATFORMS.filter((p) => masterAccounts.some((a) => a.type === p.value));
   const scopedDirty = friendPolicyDirty || friendKeywordDirty || groupInvitePolicyDirty || groupRejectBlacklistDirty ||
-    groupRejectNonfriendDirty || groupNameKeywordLeaveDirty || welcomeMinDelayDirty || welcomeMinCooldownDirty ||
+    licensesDirty || groupRejectNonfriendDirty || groupNameKeywordLeaveDirty || welcomeMinDelayDirty || welcomeMinCooldownDirty ||
     expressionModeDirty || expressionOrderDirty;
   const maySwitchScope = async () => !savingEvents && !savingExpression && (!scopedDirty || await guard.confirmDiscard());
   const changeTarget = async (target: string) => {
@@ -1096,6 +1100,7 @@ export const SettingsPage: React.FC = () => {
           group_invite_policy: groupInvitePolicy,
           group_invite_reject_blacklist: groupRejectBlacklist,
           group_invite_reject_nonfriend: groupRejectNonfriend,
+          group_license_command: licenses.command, group_license_inviter: licenses.inviter, group_license_admin: licenses.admin,
           group_name_keyword_leave: groupNameKeywordLeave.trim(),
         })) });
       const j = await r.json(); if (j.code !== 0) throw new Error(j.message);
@@ -1607,6 +1612,13 @@ export const SettingsPage: React.FC = () => {
               <HelpLabel htmlFor="grn" title={t('settings.approval_group_reject_nonfriend')} description={<p>{t('settings.approval_group_reject_nonfriend_hint')}</p>} labelClassName="text-sm font-normal" />
             </div>
             {groupRejectNonfriend && <p className="text-xs text-muted-foreground">{t('settings.approval_group_reject_nonfriend_hint')}</p>}
+            <fieldset className="space-y-2 pt-2">
+              <legend className="text-sm font-medium">{t('settings.group_license')}</legend>
+              {(['command', 'inviter', 'admin'] as const).map(key => <div key={key} className="flex items-center gap-2">
+                <Switch id={`group-license-${key}`} checked={licenses[key]} onCheckedChange={v => setLicenses(prev => ({ ...prev, [key]: v }))} />
+                <Label htmlFor={`group-license-${key}`} className="text-sm font-normal">{t(`settings.group_license_${key}`)}</Label>
+              </div>)}
+            </fieldset>
             <div className="space-y-1 pt-1">
               <HelpLabel title={t('settings.approval_group_name_keyword')} description={<p>{t('settings.approval_group_name_keyword_hint')}</p>} labelClassName="text-sm font-normal" />
               <Input value={groupNameKeywordLeave} onChange={(e) => setGroupNameKeywordLeave(e.target.value)}

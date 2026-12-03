@@ -1015,7 +1015,7 @@
     "title": "权限设置",
     "desc": "管理用户信任等级、白名单、骰娘识别与黑名单。",
     "whitelist_only": "仅白名单模式",
-    "whitelist_only_desc": "开启后，只有白名单内的群才会响应（其余群忽略）。",
+    "whitelist_only_desc": "仅响应白名单群或已获本骰号许可的群。可在「审批与事件响应」设置许可。",
     "add": "新增名单",
     "target": "目标",
     "list": "名单",
@@ -1603,6 +1603,10 @@
     "vision_timeout": "识图超时（秒）"
   },
   "settings": {
+    "group_license": "群使用许可（仅白名单模式）",
+    "group_license_command": "允许 .authorize 授权或向骰主申请",
+    "group_license_inviter": "确认入群后，由受信任的邀请人授予许可",
+    "group_license_admin": "确认入群后，群主或管理员受信任时授予许可",
     "js_fetch_title": "JS 插件网络访问",
     "js_fetch_desc": "默认放行（对齐海豹裸 fetch）；可开启严格模式恢复外置API开关与 SSRF/白名单拦截。",
     "js_fetch_strict_title": "严格模式",

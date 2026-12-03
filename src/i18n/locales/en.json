@@ -1048,7 +1048,7 @@
     "title": "Permissions",
     "desc": "Manage user trust levels, the whitelist, dice-bot detection and the blacklist.",
     "whitelist_only": "Whitelist-only mode",
-    "whitelist_only_desc": "When on, only groups on the allow list will respond (others are ignored).",
+    "whitelist_only_desc": "Respond only in allowlisted groups or groups licensed for this bot account. Configure grants under Approvals & Event Responses.",
     "add": "Add entry",
     "target": "Target",
     "list": "List",
@@ -1636,6 +1636,10 @@
     "vision_timeout": "Vision timeout (seconds)"
   },
   "settings": {
+    "group_license": "Group access (whitelist-only mode)",
+    "group_license_command": "Allow .authorize to grant or request access",
+    "group_license_inviter": "Grant access after joining if the inviter is trusted",
+    "group_license_admin": "Grant access after joining if a verified owner or admin is trusted",
     "js_fetch_title": "JS plugin network access",
     "js_fetch_desc": "Open by default (matching SealDice raw fetch); strict mode restores the API switch and SSRF/whitelist checks.",
     "js_fetch_strict_title": "Strict mode",

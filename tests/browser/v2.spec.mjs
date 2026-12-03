@@ -979,6 +979,28 @@ test('opening WebUI settings with saved credentials does not create an unsaved d
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('group license switches are independently opt-in and saved with approval settings', async ({ page }) => {
+  const policy = { group_invite_policy: 'manual' };
+  let saved;
+  await page.route('**/api/system/events*', async route => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON();
+      saved = body.values ?? body;
+      Object.assign(policy, saved);
+    }
+    await route.fulfill({ json: { code: 0, data: policy } });
+  });
+  await page.goto('/#/settings?focus=settings-approval');
+  const card = page.locator('[data-setting-anchor="settings-approval"]');
+  await expect(card.locator('#group-license-command')).toBeEnabled();
+  for (const key of ['command', 'admin', 'inviter']) await expect(card.locator('#group-license-' + key)).not.toBeChecked();
+  await card.locator('#group-license-inviter').click();
+  await card.getByRole('button', { name: '保存', exact: true }).click();
+  await expect.poll(() => saved).toMatchObject({ group_license_command: false, group_license_admin: false, group_license_inviter: true, group_invite_policy: 'manual' });
+  await page.reload();
+  await expect(card.locator('#group-license-inviter')).toBeChecked();
+});
+
 test('server address draft prompts on navigation but reverting the edit clears the guard', async ({ page }) => {
   await page.goto('/#/webui-settings');
   const host = page.locator('#srv-host');

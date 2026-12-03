@@ -1048,7 +1048,7 @@
     "title": "権限設定",
     "desc": "ユーザー信頼レベル、ホワイトリスト、ダイスボット識別、ブラックリストを管理。",
     "whitelist_only": "ホワイトリスト専用モード",
-    "whitelist_only_desc": "ONにすると、許可リストのグループのみ応答します（その他は無視）。",
+    "whitelist_only_desc": "許可リストまたはこのボットの利用許可があるグループで応答します。「承認とイベント対応」で設定できます。",
     "add": "項目を追加",
     "target": "対象",
     "list": "リスト",
@@ -1636,6 +1636,10 @@
     "vision_timeout": "画像認識タイムアウト（秒）"
   },
   "settings": {
+    "group_license": "グループの利用許可（ホワイトリスト限定モード）",
+    "group_license_command": ".authorize で利用を許可・申請する",
+    "group_license_inviter": "参加確認後、招待者が信頼済みなら利用を許可する",
+    "group_license_admin": "参加確認後、確認済みの所有者または管理者が信頼済みなら利用を許可する",
     "js_fetch_title": "JSプラグインのネットワークアクセス",
     "js_fetch_desc": "デフォルトで許可（シールドの素のfetchに合わせる）。厳格モードで外部APIスイッチとSSRF/ホワイトリストを復元。",
     "js_fetch_strict_title": "厳格モード",
