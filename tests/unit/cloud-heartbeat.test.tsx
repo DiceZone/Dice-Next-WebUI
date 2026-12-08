@@ -14,28 +14,37 @@ it('follows adapter keys until the operator explicitly saves a heartbeat prefere
   const heartbeat = { automatic: true, enabled: false, configured_adapters: 0 };
   const saved: Record<string, unknown>[] = [];
   const user = userEvent.setup();
-  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-    let data: unknown = {};
-    if (url === '/api/adapters') data = [adapter];
-    if (url === '/api/system/heartbeat') {
-      if (init?.method === 'PUT') {
-        const patch = JSON.parse(String(init.body));
-        saved.push(patch);
-        if ('enabled' in patch) Object.assign(heartbeat, { automatic: false, enabled: patch.enabled });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      let data: unknown = {};
+      if (url === '/api/adapters') data = [adapter];
+      if (url === '/api/system/heartbeat') {
+        if (init?.method === 'PUT') {
+          const patch = JSON.parse(String(init.body));
+          saved.push(patch);
+          if ('enabled' in patch) Object.assign(heartbeat, { automatic: false, enabled: patch.enabled });
+        }
+        data = heartbeat;
       }
-      data = heartbeat;
-    }
-    return Response.json({ code: 0, data });
-  }));
+      return Response.json({ code: 0, data });
+    }),
+  );
   try {
-    render(<I18nextProvider i18n={i18n}><CloudSettingsPage /></I18nextProvider>);
+    render(
+      <I18nextProvider i18n={i18n}>
+        <CloudSettingsPage />
+      </I18nextProvider>,
+    );
     const toggle = screen.getByRole('switch', { name: english.settings.heartbeat_enable });
     const card = within(toggle.closest('[data-setting-anchor="settings-heartbeat"]')! as HTMLElement);
     await waitFor(() => expect(zustandAdapterStore.getState().adapters).toHaveLength(1));
     function setKey(configured: boolean) {
-      act(() => zustandAdapterStore.setState(({ adapters }) => ({
-        adapters: adapters.map((a) => ({ ...a, heartApiKeyConfigured: configured })),
-      })));
+      act(() =>
+        zustandAdapterStore.setState(({ adapters }) => ({
+          adapters: adapters.map((a) => ({ ...a, heartApiKeyConfigured: configured })),
+        })),
+      );
     }
     setKey(true);
     await waitFor(() => expect(toggle).toBeChecked());
