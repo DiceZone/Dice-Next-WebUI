@@ -120,7 +120,7 @@ const LogsiteCard: React.FC = () => {
 
 // ── 心跳上报（向 heart.dice.zone 上报骰娘在线状态）────────────────
 interface HeartbeatConf {
-  enabled: boolean; url: string; configured_adapters: number;
+  enabled: boolean; automatic?: boolean; url: string; configured_adapters: number;
   public_show: boolean; interval: number;
   master_qq: string; master_nickname: string;
   effective_master_qq: string; effective_master_nickname: string; master_source: string;
@@ -128,8 +128,8 @@ interface HeartbeatConf {
 }
 
 const HeartbeatCard: React.FC<{ timezoneMinutes: number }> = ({ timezoneMinutes }) => {
-  const liveConfiguredAdapters = zustandAdapterStore((state) => state.adapters.filter((adapter) => adapter.heartApiKeyConfigured).length);
-  const configuredAdapters = useTourValue(liveConfiguredAdapters, 0);
+  const liveConfiguredAdapters = zustandAdapterStore((state) => state.adapters.length
+    ? state.adapters.filter((adapter) => adapter.heartApiKeyConfigured).length : undefined);
   const { t } = useTranslation();
   const toast = useToast();
   const [c, setC] = useTourState<HeartbeatConf>({
@@ -145,6 +145,9 @@ const HeartbeatCard: React.FC<{ timezoneMinutes: number }> = ({ timezoneMinutes 
   });
   const [saving, setSaving] = useTourState(false, false);
   const [testing, setTesting] = useTourState(false, false);
+  const [enabledDraft, setEnabledDraft] = useTourState<boolean | null>(null, null);
+  const configuredAdapters = useTourValue(liveConfiguredAdapters ?? c.configured_adapters, 0);
+  const savedEnabled = c.automatic ? configuredAdapters > 0 : c.enabled;
 
   const load = useCallback(async () => {
     try {
@@ -158,12 +161,13 @@ const HeartbeatCard: React.FC<{ timezoneMinutes: number }> = ({ timezoneMinutes 
     setSaving(true);
     try {
       const interval = Math.min(480, Math.max(180, Number(c.interval) || 300));
-      await putJson('/system/heartbeat', {
-        enabled: c.enabled, url: c.url.trim(),
+      const saved = await putJson('/system/heartbeat', {
+        ...(enabledDraft === null ? {} : { enabled: enabledDraft }), url: c.url.trim(),
         public_show: c.public_show, interval,
         master_qq: c.master_qq.trim(), master_nickname: c.master_nickname.trim(),
       });
-      await load();
+      setC((prev) => ({ ...prev, ...saved }));
+      setEnabledDraft(null);
       toast({ title: t('common.save_success') });
     } catch (e) { toast({ title: (e as Error).message, variant: 'destructive' }); }
     finally { setSaving(false); }
@@ -230,7 +234,8 @@ const HeartbeatCard: React.FC<{ timezoneMinutes: number }> = ({ timezoneMinutes 
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between">
           <Label className="text-sm">{t('settings.heartbeat_enable')}</Label>
-          <Switch checked={c.enabled} onCheckedChange={(v) => setC({ ...c, enabled: v })} />
+          <Switch aria-label={t('settings.heartbeat_enable')} checked={enabledDraft ?? savedEnabled}
+            disabled={saving} onCheckedChange={(v) => setEnabledDraft(v === savedEnabled ? null : v)} />
         </div>
         <div className="space-y-1">
           <Label className="text-xs">{t('settings.heartbeat_url')}</Label>
