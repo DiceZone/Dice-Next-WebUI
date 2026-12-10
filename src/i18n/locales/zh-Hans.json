@@ -445,7 +445,12 @@
     "phase_downloaded": "已下载",
     "phase_installing": "正在安装",
     "phase_error": "更新失败",
-    "phase_up_to_date": "已是最新"
+    "phase_up_to_date": "已是最新",
+    "package_staged": "已准备的安装包",
+    "package_outdated_hint": "已准备的安装包不是最新版本，请重新下载最新版后再安装，或删除此旧安装包。",
+    "package_delete": "删除安装包",
+    "package_delete_confirm_title": "删除已准备的安装包？",
+    "package_delete_confirm_desc": "将清理本地暂存的更新安装包，之后可以随时重新下载。"
   },
   "common": {
     "unsaved_leave_hint": "离开后，本页尚未保存的修改将丢失。",
@@ -1763,6 +1768,13 @@
     "server_hint": "HTTP 监听在程序启动时绑定，修改后需重启程序才生效（无法热切换监听端口）。",
     "server_restart_note": "已保存，重启后生效。",
     "restart_now": "立即重启",
+    "restart_core": "重启核心",
+    "restart_core_desc": "手动重启核心服务，重启期间连接会短暂中断，页面将自动等待恢复。",
+    "restart_confirm_title": "确认重启核心",
+    "restart_confirm_desc": "核心将立即重新启动，期间机器人连接和面板请求会短暂中断，完成后页面会自动恢复连接。",
+    "restarting_short": "正在重启…",
+    "restarting_wait": "正在重启核心，等待服务恢复…",
+    "restart_done": "核心已重启并恢复连接",
     "restart_update_hint": "若开启自动安装且更新包已准备好，点击“立即重启”会同时安装新版本，不必等待定时窗口；仅下载模式不会自动安装。",
     "restarting": "正在重启，请稍候用新地址重新打开面板…",
     "api_key_title": "API Key",

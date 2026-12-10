@@ -445,7 +445,12 @@
     "phase_downloaded": "ダウンロード済み",
     "phase_installing": "インストール中",
     "phase_error": "更新失敗",
-    "phase_up_to_date": "最新版"
+    "phase_up_to_date": "最新版",
+    "package_staged": "準備済みパッケージ",
+    "package_outdated_hint": "準備済みのパッケージは最新バージョンではありません。最新版を再ダウンロードしてからインストールするか、この古いパッケージを削除してください。",
+    "package_delete": "パッケージを削除",
+    "package_delete_confirm_title": "準備済みのパッケージを削除しますか？",
+    "package_delete_confirm_desc": "ローカルに保存された更新パッケージを削除します。いつでも再ダウンロードできます。"
   },
   "common": {
     "unsaved_leave_hint": "このページを離れると、未保存の変更は失われます。",
@@ -1796,6 +1801,13 @@
     "server_hint": "HTTPリスナーは起動時にバインドします；変更にはプログラムの再起動が必要です（ポートはホットスワップ不可）。",
     "server_restart_note": "保存しました。再起動後に反映されます。",
     "restart_now": "今すぐ再起動",
+    "restart_core": "コアを再起動",
+    "restart_core_desc": "コアサービスを手動で再起動します。再起動中は接続が一時中断され、ページは復旧を自動で待機します。",
+    "restart_confirm_title": "コアを再起動しますか？",
+    "restart_confirm_desc": "コアを今すぐ再起動します。Bot 接続やパネル操作は一時中断され、起動完了後に自動で再接続されます。",
+    "restarting_short": "再起動中…",
+    "restarting_wait": "コアを再起動しています。サービスの復旧を待機中…",
+    "restart_done": "コアが再起動され再接続しました",
     "restart_update_hint": "自動インストールが有効で更新の準備が完了している場合、手動再起動時に予約を待たず更新を適用します。ダウンロードのみの場合は適用しません。",
     "restarting": "再起動中 — まもなく新しいアドレスでパネルを開き直してください…",
     "api_key_title": "API Key",

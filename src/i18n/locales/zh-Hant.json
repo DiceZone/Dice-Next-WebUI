@@ -445,7 +445,12 @@
     "phase_downloaded": "已下載",
     "phase_installing": "正在安裝",
     "phase_error": "更新失敗",
-    "phase_up_to_date": "已是最新"
+    "phase_up_to_date": "已是最新",
+    "package_staged": "已準備的安裝包",
+    "package_outdated_hint": "已準備的安裝包不是最新版本，請重新下載最新版後再安裝，或刪除此舊安裝包。",
+    "package_delete": "刪除安裝包",
+    "package_delete_confirm_title": "刪除已準備的安裝包？",
+    "package_delete_confirm_desc": "將清理本機暫存的更新安裝包，之後可以隨時重新下載。"
   },
   "common": {
     "unsaved_leave_hint": "離開後，本頁尚未儲存的修改將遺失。",
@@ -1796,6 +1801,13 @@
     "server_hint": "HTTP 監聽在程式啟動時綁定，修改後需重啟程式才生效（無法熱切換監聽連接埠）。",
     "server_restart_note": "已儲存，重啟後生效。",
     "restart_now": "立即重啟",
+    "restart_core": "重啟核心",
+    "restart_core_desc": "手動重啟核心服務，重啟期間連線會短暫中斷，頁面將自動等待恢復。",
+    "restart_confirm_title": "確認重啟核心",
+    "restart_confirm_desc": "核心將立即重新啟動，期間機器人連線與面板請求會短暫中斷，完成後頁面會自動恢復連線。",
+    "restarting_short": "正在重啟…",
+    "restarting_wait": "正在重啟核心，等待服務恢復…",
+    "restart_done": "核心已重啟並恢復連線",
     "restart_update_hint": "若開啟自動安裝且更新套件已準備好，點擊「立即重啟」會同時安裝新版本，不必等待定時時段；僅下載模式不會自動安裝。",
     "restarting": "正在重啟，請稍候用新位址重新開啟面板…",
     "api_key_title": "API Key",

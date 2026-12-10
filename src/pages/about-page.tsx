@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Check, Copy, Download, Info, RefreshCw, Save, ShieldCheck, X } from 'lucide-react';
+import { Check, Copy, Download, Info, RefreshCw, Save, ShieldCheck, Trash2, X } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +13,7 @@ import { FeatureHelp } from '@/components/ui/feature-help';
 import { HelpLabel } from '@/components/ui/help-label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { apiClient, ApiTimeoutError } from '@/lib/api-client';
-import { formatVersion, formatScheduledInstallAt, updateTimezoneLabel, isUpdateBusy, type UpdateAction, type UpdateSource, type UpdateSettings, type UpdateStatus } from '@/lib/system-update';
+import { canInstallPendingUpdate, formatVersion, formatScheduledInstallAt, isPendingUpdateMatchesLatest, isPendingUpdateOutdated, updateTimezoneLabel, isUpdateBusy, type UpdateAction, type UpdateSource, type UpdateSettings, type UpdateStatus } from '@/lib/system-update';
 import { useSystemUpdateStore } from '@/store/system-update-store';
 import { formatBuildTimeUtc8 } from '@/lib/build-time';
 import { loadReleaseNotes, type ReleaseNote } from '@/lib/release-changelog';
@@ -174,6 +174,40 @@ export const AboutPage: React.FC = () => {
     }
   };
 
+  const deletePendingUpdate = async () => {
+    if (operationRef.current) return;
+    const confirmed = await dialogs.confirm({
+      title: t('about.package_delete_confirm_title'),
+      description: t('about.package_delete_confirm_desc'),
+      confirmText: t('about.package_delete'),
+      destructive: true,
+    });
+    if (!confirmed) return;
+
+    if (operationRef.current) return;
+    operationRef.current = true;
+    invalidateStatus();
+    setWorking('delete');
+    dispatchErrorNotice({ type: 'operation-started' });
+    setSaved(false);
+    try {
+      const response = await apiClient.delete<UpdateStatus>('/system/update/pending', { timeoutMs: 15000 });
+      setUpdateStatus(response.data);
+      dispatchErrorNotice({ type: 'operation-finished', error: response.data.error });
+    } catch (error) {
+      dispatchErrorNotice({
+        type: 'operation-finished',
+        error: operationError(error),
+      });
+      setStatusUncertain(true);
+      invalidateStatus();
+      await loadUpdateStatus();
+    } finally {
+      operationRef.current = false;
+      setWorking('');
+    }
+  };
+
   const saveUpdateSettings = async () => {
     if (!updateDraft || operationRef.current) return;
     operationRef.current = true;
@@ -238,6 +272,9 @@ export const AboutPage: React.FC = () => {
   const phase = updateStatus?.phase ?? 'idle';
   const updateBusy = isUpdateBusy(phase);
   const isAndroid = updateStatus?.platform?.os === 'android';
+  const pendingMatchesLatest = isPendingUpdateMatchesLatest(updateStatus);
+  const canInstallPending = canInstallPendingUpdate(updateStatus);
+  const pendingOutdated = isPendingUpdateOutdated(updateStatus);
   const autoInstallLocked = !updateStatus?.installSupported || isAndroid;
   const scheduleDisabled = !updateDraft?.autoCheck || updateDraft.autoAction !== 'install'
     || !updateStatus?.scheduledInstallSupported || !!working;
@@ -409,6 +446,38 @@ export const AboutPage: React.FC = () => {
                     </div>
                   </div>
                 )}
+                {updateStatus?.pending && (
+                  <div className="mt-1 space-y-2 rounded-md border bg-muted/30 p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="text-xs font-medium text-muted-foreground">
+                          {t('about.package_staged')}
+                          {updateStatus.pendingTag ? ` (${updateStatus.pendingTag})` : ''}
+                        </div>
+                        <div className="break-all font-mono text-xs text-foreground select-all">
+                          {updateStatus.pendingAssetName || updateStatus.pendingTag || '—'}
+                          {updateStatus.pendingAssetSize ? ` (${formatBytes(updateStatus.pendingAssetSize)})` : ''}
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 shrink-0 gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        disabled={updateBusy || !!working || statusUncertain}
+                        onClick={() => void deletePendingUpdate()}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {t('about.package_delete')}
+                      </Button>
+                    </div>
+                    {pendingOutdated && (
+                      <p className="text-xs text-amber-700 dark:text-amber-300">
+                        {t('about.package_outdated_hint')}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {visibleUpdateError && (
@@ -472,14 +541,14 @@ export const AboutPage: React.FC = () => {
                 <Button
                   variant="outline"
                   onClick={() => void runAction('download')}
-                  disabled={updateStatus?.downloadSupported === false || !updateStatus?.updateAvailable || !updateStatus.latest?.asset || (updateStatus.pending && updateStatus.pendingTag === updateStatus.latest.tag) || updateBusy || !!working || statusUncertain}
+                  disabled={updateStatus?.downloadSupported === false || !updateStatus?.updateAvailable || !updateStatus.latest?.asset || pendingMatchesLatest || updateBusy || !!working || statusUncertain}
                 >
                   <Download className="mr-2 h-4 w-4" />
                   {t('about.update_download')}
                 </Button>
                 <Button
                   onClick={() => void installUpdate()}
-                  disabled={!updateStatus?.installSupported || !updateStatus.pending || updateBusy || !!working || statusUncertain}
+                  disabled={!canInstallPending || updateBusy || !!working || statusUncertain}
                 >
                   <ShieldCheck className="mr-2 h-4 w-4" />
                   {t(isAndroid ? 'about.update_install_android' : 'about.update_install')}
@@ -498,7 +567,7 @@ export const AboutPage: React.FC = () => {
                 )}
               </div>
               {statusUncertain && <p className="text-sm text-muted-foreground">{t('about.update_status_uncertain')}</p>}
-              {!!updateStatus?.scheduledInstallAt && (
+              {!!updateStatus?.scheduledInstallAt && pendingMatchesLatest && (
                 <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm" role="status">
                   {t('about.update_scheduled_pending', {
                     tag: updateStatus.pendingTag || updateStatus.latest?.tag || '',

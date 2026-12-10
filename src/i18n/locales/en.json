@@ -445,7 +445,12 @@
     "phase_downloaded": "Downloaded",
     "phase_installing": "Installing",
     "phase_error": "Update failed",
-    "phase_up_to_date": "Up to date"
+    "phase_up_to_date": "Up to date",
+    "package_staged": "Staged package",
+    "package_outdated_hint": "The staged package is not the latest version. Download the latest release before installing, or delete this older package.",
+    "package_delete": "Delete package",
+    "package_delete_confirm_title": "Delete staged update package?",
+    "package_delete_confirm_desc": "This removes the locally staged update package. You can download it again anytime."
   },
   "common": {
     "unsaved_leave_hint": "Leaving will discard your changes on this page.",
@@ -1796,6 +1801,13 @@
     "server_hint": "The HTTP listener binds at startup; changes require a program restart (the listen port can't be hot-swapped).",
     "server_restart_note": "Saved. Takes effect after restart.",
     "restart_now": "Restart now",
+    "restart_core": "Restart core",
+    "restart_core_desc": "Manually restart the core service. Connections pause briefly while this page waits for recovery.",
+    "restart_confirm_title": "Restart core?",
+    "restart_confirm_desc": "The core will restart now. Bot connections and panel requests will briefly interrupt and reconnect automatically once ready.",
+    "restarting_short": "Restarting…",
+    "restarting_wait": "Restarting core, waiting for service to recover…",
+    "restart_done": "Core restarted and reconnected",
     "restart_update_hint": "If automatic installation is enabled and an update is ready, Restart now also installs it without waiting for the scheduled time. Download-only mode does not install automatically.",
     "restarting": "Restarting — reopen the panel at the new address shortly…",
     "api_key_title": "API Key",

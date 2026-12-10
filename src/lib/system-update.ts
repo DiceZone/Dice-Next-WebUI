@@ -41,6 +41,9 @@ export interface UpdateStatus {
   scheduledInstallSupported?: boolean;
   scheduledInstallAt?: number;
   pendingTag?: string;
+  pendingAssetName?: string;
+  pendingAssetSize?: number;
+  pendingMatchesLatest?: boolean;
   timezoneMinutes?: number;
   cancelSupported?: boolean;
   canCancel?: boolean;
@@ -48,6 +51,28 @@ export interface UpdateStatus {
   runtime?: { container: boolean; containerType: string; containerDetection: string };
   pending: boolean;
   settings: UpdateSettings;
+}
+
+export function isPendingUpdateMatchesLatest(status: UpdateStatus | null): boolean {
+  if (!status?.pending) return false;
+  if (status.pendingTag && status.current?.tag && status.pendingTag === status.current.tag) {
+    return false;
+  }
+  if (typeof status.pendingMatchesLatest === 'boolean') {
+    return status.pendingMatchesLatest;
+  }
+  if (status.updateAvailable && status.latest?.tag) {
+    return Boolean(status.pendingTag && status.pendingTag === status.latest.tag);
+  }
+  return true;
+}
+
+export function canInstallPendingUpdate(status: UpdateStatus | null): boolean {
+  return Boolean(status?.installSupported && status.pending && isPendingUpdateMatchesLatest(status));
+}
+
+export function isPendingUpdateOutdated(status: UpdateStatus | null): boolean {
+  return Boolean(status?.pending && !isPendingUpdateMatchesLatest(status));
 }
 
 // Older servers omit channel metadata; existing builds were all beta releases.

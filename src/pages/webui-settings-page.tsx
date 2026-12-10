@@ -1,8 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTourState, useTourValue } from '@/components/onboarding/tour-data';
 import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FeatureHelp } from '@/components/ui/feature-help';
@@ -49,7 +57,17 @@ export const WebuiSettingsPage: React.FC = () => {
   const guard = useFormLeaveGuard(!!pwInput || localApiKey !== (apiKey ?? '') ||
     host !== savedServer.host || port !== savedServer.port, saving || pwSaving || srvSaving);
   const [restartNeeded, setRestartNeeded] = useTourState(false, false);
+  const [restarting, setRestarting] = useState(false);
+  const [restartConfirmOpen, setRestartConfirmOpen] = useState(false);
+  const mountedRef = useRef(true);
   const [passwordless, setPasswordless] = useState(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -92,15 +110,55 @@ export const WebuiSettingsPage: React.FC = () => {
   };
 
   const handleRestart = async () => {
+    if (restarting) return;
+    setRestartConfirmOpen(false);
+    setRestarting(true);
     try {
       const response = await fetch('/api/system/restart', { method: 'POST' });
       const result = await response.json();
       if (!response.ok || result.code !== 0) {
+        if (mountedRef.current) setRestarting(false);
         toast({ title: result.message || t('common.error'), variant: 'destructive' });
         return;
       }
+    } catch {
+      /* 连接会断开属正常，继续等待核心恢复 */
+    }
+
+    const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+    await wait(900);
+    const deadline = Date.now() + 30_000;
+    let recovered = false;
+    while (mountedRef.current && Date.now() < deadline) {
+      try {
+        const probe = await fetch('/api/system/status', { cache: 'no-store' });
+        if (probe.ok) {
+          const payload = await probe.json();
+          if (payload?.code === 0) {
+            recovered = true;
+            break;
+          }
+        }
+      } catch {
+        /* 核心仍在重启中 */
+      }
+      await wait(800);
+    }
+    if (!mountedRef.current) return;
+    setRestarting(false);
+    if (recovered) {
+      setRestartNeeded(false);
+      try {
+        const r = await fetch('/api/system/server-config');
+        const j = await r.json();
+        if (j.code === 0) {
+          setSavedServer({ host: j.data.host || '0.0.0.0', port: Number(j.data.port) || 18088 });
+        }
+      } catch { /* ignore */ }
+      toast({ title: t('settings.restart_done') });
+    } else {
       toast({ title: t('settings.restarting') });
-    } catch { /* 连接会断开属正常 */ toast({ title: t('settings.restarting') }); }
+    }
   };
 
   const handleSaveApiKey = async () => {
@@ -236,12 +294,48 @@ export const WebuiSettingsPage: React.FC = () => {
           </div>
           <p className="text-xs text-muted-foreground">{t('settings.server_hint')}</p>
           <p className="text-xs text-muted-foreground">{t('settings.restart_update_hint')}</p>
-          {restartNeeded && (
-            <div className="flex items-center gap-3 rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-sm">
-              <span className="text-amber-700 dark:text-amber-400">{t('settings.server_restart_note')}</span>
-              <Button size="sm" variant="outline" onClick={handleRestart}><RefreshCw className="mr-1.5 h-3.5 w-3.5" />{t('settings.restart_now')}</Button>
+          {restarting && (
+            <div className="flex items-center gap-2.5 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm text-foreground">
+              <RefreshCw className="h-4 w-4 animate-spin text-primary shrink-0" />
+              <span>{t('settings.restarting_wait')}</span>
             </div>
           )}
+          {restartNeeded && !restarting && (
+            <div className="flex items-center gap-3 rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-sm">
+              <span className="text-amber-700 dark:text-amber-400">{t('settings.server_restart_note')}</span>
+              <Button size="sm" variant="outline" disabled={restarting} onClick={() => void handleRestart()}>
+                <RefreshCw className="mr-1.5 h-3.5 w-3.5" />{t('settings.restart_now')}
+              </Button>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+            <p className="text-xs text-muted-foreground">{t('settings.restart_core_desc')}</p>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={restarting}
+              onClick={() => setRestartConfirmOpen(true)}
+            >
+              <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${restarting ? 'animate-spin' : ''}`} />
+              {restarting ? t('settings.restarting_short') : t('settings.restart_core')}
+            </Button>
+          </div>
+          <Dialog open={restartConfirmOpen} onOpenChange={setRestartConfirmOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{t('settings.restart_confirm_title')}</DialogTitle>
+                <DialogDescription>{t('settings.restart_confirm_desc')}</DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setRestartConfirmOpen(false)}>
+                  {t('common.cancel')}
+                </Button>
+                <Button onClick={() => void handleRestart()}>
+                  {t('settings.restart_core')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </CardContent>
       </Card>
 
