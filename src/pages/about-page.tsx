@@ -548,7 +548,7 @@ export const AboutPage: React.FC = () => {
                 </Button>
                 <Button
                   onClick={() => void installUpdate()}
-                  disabled={!canInstallPending || updateBusy || !!working || statusUncertain}
+                  disabled={!updateStatus?.installSupported || !updateStatus.pending || !canInstallPending || updateBusy || !!working || statusUncertain}
                 >
                   <ShieldCheck className="mr-2 h-4 w-4" />
                   {t(isAndroid ? 'about.update_install_android' : 'about.update_install')}
