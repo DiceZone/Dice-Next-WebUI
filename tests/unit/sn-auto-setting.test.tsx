@@ -12,14 +12,23 @@ vi.mock('../../src/hooks/use-toast', () => ({ useToast: () => toast }));
 async function mount() {
   const i18n = createInstance();
   await i18n.init({ lng: 'en', resources: { en: { translation: english } } });
-  return render(<I18nextProvider i18n={i18n}><SnAutoSetting /></I18nextProvider>);
+  return render(
+    <I18nextProvider i18n={i18n}>
+      <SnAutoSetting />
+    </I18nextProvider>,
+  );
 }
 
 describe('default automatic group-card sync', () => {
   it('loads the saved value and prevents repeated writes while saving', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { enabled: false } } as any);
     let complete!: (value: any) => void;
-    const put = vi.spyOn(apiClient, 'put').mockImplementation(() => new Promise((resolve) => { complete = resolve; }));
+    const put = vi.spyOn(apiClient, 'put').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        }),
+    );
     await mount();
     const control = screen.getByRole('switch', { name: english.settings.sn_auto });
     await waitFor(() => expect(control).toBeEnabled());
@@ -42,7 +51,9 @@ describe('default automatic group-card sync', () => {
     const control = screen.getByRole('switch');
     await waitFor(() => expect(control).toBeEnabled());
     fireEvent.click(control);
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: english.common.save_fail })));
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: english.common.save_fail })),
+    );
     expect(control).toBeChecked();
     expect(control).toBeEnabled();
   });
