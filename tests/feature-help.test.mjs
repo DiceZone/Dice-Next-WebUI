@@ -224,7 +224,7 @@ test('password, restart, timezone, public sharing and notification requirements 
   for (const language of languages) {
     const locale = messages[language];
     for (const [page, hash, keys] of [
-      ['settings', '#/settings', ['settings.prefix_hint', 'settings.timezone_hint', 'settings.seg_enabled_desc', 'feature_help.segment_limits', 'feature_help.forward_scope', 'feature_help.auto_card_scope']],
+      ['settings', '#/settings', ['settings.prefix_hint', 'settings.timezone_hint', 'settings.seg_enabled_desc', 'feature_help.segment_limits', 'feature_help.forward_scope', 'feature_help.auto_card_scope', 'settings.sn_auto_desc']],
       ['webui', '#/webui-settings', ['settings.webpw_desc', 'settings.webpw_hint', 'settings.server_hint', 'settings.restart_update_hint']],
       ['cloud', '#/cloud-services', ['cloud.keys_desc', 'cloud.key_warning', 'cloud.cards_privacy', 'settings.heartbeat_public_desc']],
       ['notice', '#/notice-settings', ['notice_manager.hint']],

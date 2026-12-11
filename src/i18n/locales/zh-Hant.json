@@ -1641,6 +1641,9 @@
     "vision_timeout": "識圖逾時（秒）"
   },
   "settings": {
+    "sn_auto": "預設自動同步群名片（.sn auto）",
+    "sn_auto_desc": "預設關閉。開啟後，未單獨設定的玩家在 .st 修改屬性時自動同步群名片；個人 .sn auto on/off 的選擇優先。",
+    "sn_auto_help": "全域生效，儲存後無需重啟。使用個人範本或所選屬性，否則使用群預設屬性（預設 hp san dex）；沒有可展示屬性時略過，數值 0 仍會顯示。QQ 官方使用回覆頂部狀態行，並遵循其顯示開關；.sn off 可停用個人狀態名片。舊版手動關閉的設定也會保留。",
     "group_license": "群組使用許可（僅白名單模式）",
     "group_license_command": "允許 .authorize 授權或向骰主申請",
     "group_license_inviter": "確認入群後，由受信任的邀請人授予許可",

@@ -1641,6 +1641,9 @@
     "vision_timeout": "Vision timeout (seconds)"
   },
   "settings": {
+    "sn_auto": "Automatic group card sync by default (.sn auto)",
+    "sn_auto_desc": "Off by default. Enable to sync group cards after .st attribute changes for players without a personal preference. Personal .sn auto on/off takes priority.",
+    "sn_auto_help": "Applies globally without a restart. Uses personal templates or selected attributes, then group defaults (hp san dex if unset). Skips updates with no recorded display attributes; zero is still displayed. Official QQ shows current status above replies and respects the status-line display setting. Use .sn off to disable personal status. Opt-outs saved by older versions are retained.",
     "group_license": "Group access (whitelist-only mode)",
     "group_license_command": "Allow .authorize to grant or request access",
     "group_license_inviter": "Grant access after joining if the inviter is trusted",

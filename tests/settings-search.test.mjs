@@ -9,6 +9,17 @@ import {
 const updateEntry = SETTINGS_SEARCH_ENTRIES.find((entry) => entry.id === 'about-update');
 assert.ok(updateEntry);
 
+test('SN automatic sync is searchable in every locale', () => {
+  const entry = SETTINGS_SEARCH_ENTRIES.find((item) => item.id === 'settings-sn-auto');
+  assert.ok(entry);
+  for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
+    const messages = JSON.parse(fs.readFileSync(new URL(`../src/i18n/locales/${locale}.json`, import.meta.url), 'utf8'));
+    const document = { title: messages.settings.sn_auto, description: messages.settings.sn_auto_desc, page: messages.nav.settings, keywords: entry.keywords };
+    for (const query of ['sn auto', '自动同步群名片', 'group nickname sync']) assert.ok(matchSettingsSearch(query, document), `${locale}: ${query}`);
+    assert.ok(messages.settings.sn_auto_help.includes('.sn off'));
+  }
+});
+
 const updateDocument = {
   title: '检测与自动更新',
   description: '从 GitHub Release 检测新版本，并自动选择可用镜像下载。',

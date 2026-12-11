@@ -86,6 +86,7 @@ const state = {
   '/dashboard/stats': { uptime_seconds: 3600, active_connections: 0, total_adapters: 2, total_commands: 0, total_rules: 0, active_sessions: 0, recent_logs: [] },
   '/system/sysinfo': tourSamples.system,
   '/system/random-source': { source: 'system' },
+  '/system/sn-auto': { enabled: false },
   '/adapters': [{ id: 'preview-qq', name: '星灯 · 预览', type: 'qq_official', appId: 'preview', status: 'connected', enabled: false }, { id: 'preview-qq-two', name: '月海官方 · 预览', type: 'qq_official', appId: 'preview-two', status: 'connected', enabled: false }, { id: 'preview-onebot', name: '月海 · 预览', type: 'onebot_v11', loginId: '10000', enabled: false }],
   '/personas': [{ id: 1, name: '星灯', description: '本地预览人格', isBuiltin: false }, { id: 2, name: '月海', description: '本地预览人格', isBuiltin: false }],
   '/personas/active': { activeId: 0, globalId: 0, pool: [] },
@@ -98,7 +99,7 @@ const state = {
   '/system/identity-email': { enabled: false, host: '', port: 465, ssl: true, user: '', from: '', password_configured: false },
   '/system/nick-wrap': { prefix: '<', suffix: '>' }, '/system/reply-segment': { enabled: true, len: 600 },
 };
-const writable = new Set(['/system/friend-clean', '/system/random-source', '/system/prefixes', '/system/timezone', '/system/plugin-verify', '/system/js-fetch', '/system/autostart', '/system/quote-reply', '/system/auto-card', '/system/respond-self', '/system/roll-reason', '/system/ai', '/knowledge/settings', '/system/forward-long', '/system/reply-segment', '/system/nick-wrap', '/system/censor', '/system/friend-clean', '/system/identity-email']);
+const writable = new Set(['/system/friend-clean', '/system/random-source', '/system/prefixes', '/system/timezone', '/system/plugin-verify', '/system/js-fetch', '/system/autostart', '/system/quote-reply', '/system/auto-card', '/system/sn-auto', '/system/respond-self', '/system/roll-reason', '/system/ai', '/knowledge/settings', '/system/forward-long', '/system/reply-segment', '/system/nick-wrap', '/system/censor', '/system/friend-clean', '/system/identity-email']);
 const overrides = new Map();
 const requests = [];
 const helpDefaults = [

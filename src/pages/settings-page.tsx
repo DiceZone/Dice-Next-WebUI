@@ -3,6 +3,7 @@ import { VariableTextarea, templateVariables, tokens } from '@/components/reply/
 import { useFormLeaveGuard, useSettingsDraft } from '@/hooks/use-form-leave-guard';
 import { ExpressionEngineOrder } from '@/components/settings/expression-engine-order';
 import { CleanupSettingsCard } from '@/components/settings/cleanup-settings-card';
+import { SnAutoSetting } from '@/components/settings/sn-auto-setting';
 import { SnBannerPreview, snBannerStyles, normalizeSnStyle, validSnTemplate, SN_FORMULA_EXAMPLE, SN_DEFAULT_COLOR, SN_COLOR_SWATCHES, normalizeSnColor, validSnColor, eyeDropperAvailable, pickScreenColor, type SnBannerStyle } from '@/components/settings/sn-banner-preview';
 import { useTourState, useTourActive } from '@/components/onboarding/tour-data';
 import { useRequestGate } from '@/hooks/use-request-gate';
@@ -1683,6 +1684,7 @@ export const SettingsPage: React.FC = () => {
       <SettingGroup searchId="settings-reply">
         <SettingSwitch help searchId="settings-quote-reply" title={t('settings.quote_reply')} desc={t('settings.quote_reply_desc')} checked={quoteReply} onToggle={toggleQuoteReply} />
         <SettingSwitch searchId="settings-auto-card" title={t('settings.auto_card')} desc={t('settings.auto_card_desc')} note={t('feature_help.auto_card_scope')} checked={autoCard} onToggle={toggleAutoCard} />
+        <SnAutoSetting />
         <SettingSwitch help searchId="settings-respond-self" title={t('settings.respond_self')} desc={t('settings.respond_self_desc')} checked={respondSelf} onToggle={toggleRespondSelf} />
         <SettingSwitch searchId="settings-roll-reason" title={t('settings.roll_reason_off')} desc={t('settings.roll_reason_off_desc')} checked={rollReasonOff} onToggle={toggleRollReasonOff} />
         <SettingSwitch searchId="settings-forward-long" title={t('settings.forward_long')} desc={t('settings.forward_long_desc')} note={t('feature_help.forward_scope')} checked={forwardLong} onToggle={toggleForwardLong} />

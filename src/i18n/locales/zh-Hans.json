@@ -1608,6 +1608,9 @@
     "vision_timeout": "识图超时（秒）"
   },
   "settings": {
+    "sn_auto": "默认自动同步群名片（.sn auto）",
+    "sn_auto_desc": "默认关闭。开启后，未单独设置的玩家在 .st 修改属性时自动同步群名片；个人 .sn auto on/off 的选择优先。",
+    "sn_auto_help": "全局生效，保存后无需重启。使用个人模板或所选属性，否则使用群默认属性（默认 hp san dex）；没有可展示属性时跳过，数值 0 仍会显示。QQ 官方使用回复顶部状态行，并遵循其显示开关；.sn off 可停用个人状态名片。旧版手动关闭的设置也会保留。",
     "group_license": "群使用许可（仅白名单模式）",
     "group_license_command": "允许 .authorize 授权或向骰主申请",
     "group_license_inviter": "确认入群后，由受信任的邀请人授予许可",
