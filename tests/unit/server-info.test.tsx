@@ -22,6 +22,25 @@ async function setup() {
     );
 }
 describe('Server information history', () => {
+  it('pairs live counters in display order without substituting swap or footprint for virtual memory', async () => {
+    panelQueryClient.clear();
+    const mount = await setup();
+    const info = { ...sample, proc_rss_mb: 15, proc_virtual_mb: 2048, proc_swap_mb: 1,
+      disk_write_bps: 1024, disk_read_bps: 2048, net_tx_bps: 0, net_rx_bps: 1048576 };
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: info, code: 0, message: 'ok' });
+    const view = mount();
+    await screen.findByText(sample.os);
+    const readings = () => Array.from(view.container.querySelectorAll('dd [aria-hidden]'), el => el.textContent);
+    expect(readings()).toEqual(['15M', '2G', '1K/s', '2K/s', '0B/s', '1M/s']);
+    await act(async () => {
+      panelQueryClient.setQueryData(['panel', 'server-info-history'],
+        appendServerInfo(undefined, { ...info, proc_virtual_mb: undefined, disk_write_bps: null }));
+    });
+    await waitFor(() => expect(readings()).toEqual(['15M', '—', '—', '2K/s', '0B/s', '1M/s']));
+    view.unmount();
+    panelQueryClient.clear();
+  });
+
   it('older servers: keeps only real browser samples, caps history and expires stale history', () => {
     const values = (points: { v: number }[]) => points.map((p) => p.v);
     let history = appendServerInfo(undefined, sample, 1);

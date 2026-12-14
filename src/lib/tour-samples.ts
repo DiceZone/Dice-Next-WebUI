@@ -49,6 +49,8 @@ const system: SystemInfo = {
   os: 'Linux · 示例服务器', os_id: 'server', cpu_model: 'Virtual CPU', cpu_cores: 4,
   cpu_physical: 2, cpu_mhz: 2400, cpu_load: 18, mem_total_mb: 4096, mem_used_mb: 1024,
   mem_load: 25, mem_speed_mhz: 0, proc_mem_mb: 128,
+  proc_rss_mb: 128, proc_virtual_mb: 512, disk_write_bps: 524288, disk_read_bps: 1048576,
+  net_tx_bps: 4096, net_rx_bps: 65536,
   disks: [{ path: '/opt/dice-next/data/dice.db', mount: '/', label: '示例磁盘', fs: 'ext4', model: '', total_gb: 80, used_gb: 16, load: 20 }],
 };
 const dashboard: DashboardStats = {

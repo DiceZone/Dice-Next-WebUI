@@ -5,7 +5,7 @@ export interface SettingsSearchEntry {
   titleKey: string;
   descriptionKey?: string;
   keywords?: string;
-  tab?: 'windows' | 'push' | 'audit' | 'official';
+  tab?: 'windows' | 'push' | 'audit' | 'official' | 'hardware';
   featured?: boolean;
 }
 
@@ -350,12 +350,14 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   e('page-dashboard', '/', 'nav.dashboard', 'dashboard.title', '运行概览 運行概覽 dashboard overview status uptime 在线 在線 连接状态 連線狀態', 'dashboard.subtitle', true),
   e('dashboard-live-logs', '/', 'nav.dashboard', 'dashboard.recent_logs', '实时日志 實時日誌 即時日誌 增量轮询 SSE CDN live logs polling リアルタイムログ', 'runtime_logs.help'),
   e('dashboard-shortcuts', '/', 'nav.dashboard', 'dashboard_shortcuts.customize', '常用操作 快捷入口 排序 自定义 自訂 quick actions shortcuts', 'dashboard_shortcuts.description'),
+  e('dashboard-resources', '/', 'nav.dashboard', 'dashboard.server_info', '核心内存 常驻内存 虚拟内存 硬盘 网络流量 上传 下载 常駐記憶體 虛擬記憶體 網路流量 上傳 下載 仮想メモリ 転送速度 rss vsz virtual memory disk io network upload download', 'dashboard.resources_hint'),
   e('page-statistics', '/statistics', 'nav.statistics', 'statistics.title', '数据统计 數據統計 statistics analytics metrics report trend 活跃用户 活躍使用者 活跃群组 活躍群組 骰点分布 骰點分佈 在线粒度 在線粒度', 'statistics.subtitle', true),
   e('page-playground', '/playground', 'nav.playground', 'nav.playground', '指令测试 指令測試 测试台 測試台 playground sandbox debug message 调试 調試'),
   e('page-help', '/help', 'nav.help', 'helpdoc.title', '帮助文档 幫助文件 help docs documentation topic 规则速查 規則速查', 'helpdoc.desc'),
   e('page-logs', '/logs', 'nav.logs', 'logs.title', '跑团记录 跑團記錄 日志 日誌 log record game export 导出 匯出', 'logs.subtitle'),
   e('page-roadmap', '/roadmap', 'nav.roadmap', 'roadmap.title', '开发计划 開發計畫 roadmap progress todo changelog 更新日志 更新日誌', 'roadmap.subtitle'),
   e('page-settings', '/settings', 'nav.settings', 'settings.title', '系统设置 系統設定 settings configuration preferences 全局 全域', 'settings.subtitle'),
+  e('performance-hardware', '/performance', 'performance.title', 'hardware.title', '硬件信息 硬體資訊 處理器 处理器 型号 型號 主频 記憶體 文件系统 挂载点 ハードウェア情報 周波数 hardware cpu model frequency cores filesystem screen', 'hardware.subtitle', false, 'hardware'),
   e('page-performance', '/performance', 'performance.title', 'performance.title', '性能统计 效能統計 パフォーマンス 内存 記憶體 交换空间 交換空間 压缩 核心 硬盘 磁盘 硬碟 读写 平均负载 平均負載 网络流量 網路流量 メモリ ディスク ネットワーク 平均負荷 memory ram swap rss cpu disk io i/o network traffic load average performance history trend', 'performance.subtitle', true),
   e('page-webui', '/webui-settings', 'nav.webui', 'webui.title', 'webui 设置 設定 panel server login auth password port theme', 'webui.desc'),
   e('page-notice', '/notice-settings', 'nav.notice', 'noticeset.title', '通知设置 通知設定 notice notification smtp webhook audit window', 'noticeset.desc'),

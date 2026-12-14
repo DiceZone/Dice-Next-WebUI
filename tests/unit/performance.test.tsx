@@ -3,6 +3,7 @@ import { createInstance } from 'i18next';
 import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PerformancePage } from '../../src/pages/performance-page';
+import { HardwareInfo } from '../../src/components/performance/hardware-info';
 import apiClient from '../../src/lib/api-client';
 import { panelQueryClient } from '../../src/lib/query-client';
 import {
@@ -15,6 +16,7 @@ import {
 import english from '../../src/i18n/locales/en.json';
 
 vi.mock('@/components/onboarding/tour-data', () => ({ useTourActive: () => false }));
+vi.mock('@tanstack/react-router', () => ({ useLocation: () => false }));
 const linux = { os: 'Linux', os_id: 'linux' };
 const sample = (t: number, proc_rss_mb: number | null = 20) => ({ t, proc_rss_mb });
 const snapshot = (first_ts: number, ...times: number[]) => ({
@@ -55,6 +57,24 @@ describe('performance history', () => {
     expect(old.legacy).toBe(true);
     expect(old.snapshot.proc_rss_mb).toBeUndefined();
     expect(mergePerformance(old, { ...linux, proc_mem_mb: 123 }).snapshot.proc_rss_mb).toBe(123);
+  });
+
+  it('shows precise data volume readings and hides absent hardware details without hiding zero', async () => {
+    const i18n = createInstance();
+    await i18n.init({ lng: 'en', resources: { en: { translation: english } } });
+    render(<I18nextProvider i18n={i18n}>
+      <HardwareInfo info={{ ...linux, cpu_model: 'Test CPU', cpu_physical: 0, cpu_mhz: 0,
+        swap_used_mb: 0, disk_total_mb: 4096, disk_used_mb: 1536, disks: [
+          { mount: '/data', label: '', fs: 'ext4', model: 'unknown', used_gb: 1, total_gb: 4, load: 38 },
+        ] }} />
+    </I18nextProvider>);
+    expect(screen.getByText('Test CPU')).toBeVisible();
+    expect(screen.getByText('ext4')).toBeVisible();
+    expect(screen.getByText('2.50 GiB')).toBeVisible();
+    expect(screen.getByText('0 MiB')).toBeVisible();
+    expect(screen.queryByText('unknown')).toBeNull();
+    expect(screen.queryByText(english.hardware.frequency)).toBeNull();
+    expect(screen.queryByText(english.hardware.physical)).toBeNull();
   });
 
   it('shows core values and updates peaks for the selected interval', async () => {

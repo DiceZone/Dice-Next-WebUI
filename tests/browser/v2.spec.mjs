@@ -12,6 +12,9 @@ test('performance charts support range changes and incremental updates', async (
   await page.goto('/#/performance');
   await expect(page.getByRole('heading', { name: '性能统计', exact: true })).toBeVisible();
   await expect(page.locator('main svg[role="img"][tabindex]')).toHaveCount(7);
+  const titles = await page.locator('main svg[role="img"][tabindex]').evaluateAll(
+    charts => charts.map(chart => chart.getAttribute('aria-label').split(' · ')[0]));
+  expect(titles).toEqual(['平均负载', 'CPU 使用率', '系统物理内存', '硬盘占用', '硬盘 I/O', '网络流量', '核心常驻内存']);
   const memory = page.getByRole('img', { name: /系统物理内存.*系统交换空间/ });
   await expect(memory.locator('[data-series]')).toHaveCount(2);
   const swap = page.getByRole('button', { name: '系统交换空间' });
@@ -32,6 +35,14 @@ test('performance charts support range changes and incremental updates', async (
   await page.locator('main').getByRole('button', { name: '刷新', exact: true }).click();
   await expect.poll(() => cursors[1]).toBeGreaterThan(0);
   expect(cursors[0]).toBe(0);
+  await page.getByRole('link', { name: '硬件信息' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: '硬件信息' })).toBeVisible();
+  await expect(page.locator('main')).toContainText('Virtual CPU');
+  await expect(page.locator('main')).toContainText('ext4');
+  await expect(page.getByRole('heading', { name: '本机浏览器' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('link', { name: '性能统计' }).click();
+  await expect(range).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -737,6 +748,34 @@ test('settings pages use the full modern workspace width', async ({ page }) => {
     expect(await page.locator('.v2-workspace').evaluate(el =>
       Math.abs(el.getBoundingClientRect().width - el.firstElementChild.getBoundingClientRect().width))).toBeLessThan(2);
   }
+});
+
+test('global search opens hardware details and the live dashboard readings', async ({ page }) => {
+  await page.goto('/#/');
+  const search = async (query, label) => {
+    await page.getByRole('button', { name: '打开全局搜索' }).click();
+    await page.getByRole('dialog').locator('input').fill(query);
+    await page.getByRole('option').filter({ hasText: label }).first().click();
+  };
+  await search('硬件信息', '硬件信息');
+  await expect(page.getByRole('heading', { level: 1, name: '硬件信息' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('main')).toContainText('Virtual CPU');
+  await search('虚拟内存', '服务器信息');
+  await expect(page.locator('[data-setting-anchor="dashboard-resources"]')).toBeVisible();
+});
+
+test('dashboard keeps three two-line readings together above the data volume', async ({ page }) => {
+  await page.goto('/#/');
+  const strip = page.locator('[data-setting-anchor="dashboard-resources"]');
+  await expect(strip.locator('dl')).toHaveCount(3);
+  await expect(strip.locator('dd')).toHaveCount(6);
+  expect(await strip.evaluate(el => {
+    const rows = [...el.querySelectorAll('dl')].map(group => group.getBoundingClientRect());
+    const volume = el.parentElement.querySelector('[data-disk-path]').getBoundingClientRect();
+    return rows.every((row, i) => row.top === rows[0].top && row.bottom < volume.top &&
+      (!i || row.left > rows[i - 1].right)) && el.scrollWidth <= el.clientWidth + 1;
+  })).toBe(true);
 });
 
 test('dashboard keeps separate metrics and server/actions left of internally scrolling logs', async ({ page }) => {

@@ -1,3 +1,5 @@
+import type { DiskInfo, SystemInfo } from '@/types/dashboard';
+
 export interface ResourcePoint {
   t: number;
   cpu_load?: number | null;
@@ -15,13 +17,14 @@ export interface ResourcePoint {
   load_5?: number | null;
   load_15?: number | null;
 }
-export interface PerformanceSnapshot extends Omit<ResourcePoint, 't'> {
+export interface PerformanceSnapshot extends Omit<ResourcePoint, 't'>,
+  Partial<Pick<SystemInfo, 'cpu_model' | 'cpu_cores' | 'cpu_physical' | 'cpu_mhz' | 'mem_speed_mhz'>> {
   os: string;
   os_id: string;
   mem_total_mb?: number;
   swap_total_mb?: number | null;
   disk_total_mb?: number | null;
-  disks?: { mount: string; used_gb: number; total_gb: number }[];
+  disks?: DiskInfo[];
   proc_mem_mb?: number;
   history?: { first_ts?: number; resources?: ResourcePoint[] };
 }

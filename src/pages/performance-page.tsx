@@ -1,7 +1,8 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Activity, Cpu, MemoryStick, HardDrive, Server, Box, RefreshCw, ArrowLeftRight, Network, Gauge } from 'lucide-react';
+import { Activity, Cpu, MemoryStick, HardDrive, Server, Box, RefreshCw, ArrowLeftRight, Network, Gauge, ArrowLeft, CircuitBoard } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useTourActive } from '@/components/onboarding/tour-data';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import { loadColor } from '@/lib/server-info-history';
 import { available, chartSegments, chartSpan, formatReading, mergePerformance,
   type Metric, type PerformanceHistory, type PerformanceSnapshot, type ResourcePoint } from '@/lib/performance-history';
 import { cn } from '@/lib/utils';
+import { HardwareInfo } from '@/components/performance/hardware-info';
 
 const queryKey = ['panel', 'performance'];
 const clock = (t: number) => new Date(t * 1000).toTimeString().slice(0, 8);
@@ -141,6 +143,7 @@ function PerformanceRow({ rows, info, end, span, lines, icon: Icon, title }: Row
 export function PerformancePage() {
   const { t } = useTranslation();
   const tour = useTourActive();
+  const hardware = useLocation({ select: location => location.search.tab === 'hardware' }) && !tour;
   const [minutes, setMinutes] = React.useState(60);
   const demo = React.useMemo(() => tour ? preview() : undefined, [tour]);
   const query = useQuery({
@@ -159,40 +162,59 @@ export function PerformancePage() {
     ({ metric, label: t('performance.' + key), total });
   const row = (icon: LucideIcon, lines: Line[], title?: string) => info &&
     <PerformanceRow key={lines[0].metric + minutes} {...{ icon, lines, rows, span, end, title, info }} />;
-  return <div className="space-y-4" data-setting-anchor="page-performance">
-    <PageHeader title={t('performance.title')} icon={Activity} description={t('performance.subtitle')} help={[t('performance.isolate'), t('performance.scope'), t('performance.help')].join('\n\n')}
+  const refresh = <Button variant="outline" size="sm" disabled={tour || query.isFetching} onClick={() => void query.refetch()}>
+    <RefreshCw className={cn('h-4 w-4', !tour && query.isFetching && 'animate-spin')} />{t('common.refresh')}
+  </Button>;
+  return <div className="space-y-4" data-setting-anchor={hardware ? 'performance-hardware' : 'page-performance'}>
+    {hardware ? <PageHeader title={t('hardware.title')} icon={CircuitBoard} description={t('hardware.subtitle')} help={t('hardware.help')}
+      actions={<div className="flex flex-wrap items-center gap-2">
+        <Button asChild variant="outline" size="sm"><a href="#/performance">
+          <ArrowLeft className="h-4 w-4" />{t('performance.title')}
+        </a></Button>{refresh}
+      </div>} /> :
+    <PageHeader title={t('performance.title')} icon={Activity} description={t('performance.subtitle')} help={[t('performance.isolate'), t('performance.scope'), t('performance.help'), t('hardware.subtitle')].join('\n\n')}
       actions={<div className="flex flex-wrap items-center gap-2" data-tour="performance-range">
         <div role="group" aria-label={t('performance.range')} className="flex rounded-lg bg-muted p-1">
           {[10, 30, 60].map(m => <button key={m} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)}
             className={cn('rounded-md px-3 py-1.5 text-xs font-medium tabular-nums', m === minutes ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
             {m} {t('performance.min')}</button>)}
         </div>
-        <Button variant="outline" size="sm" disabled={tour || query.isFetching} onClick={() => void query.refetch()}>
-          <RefreshCw className={cn('mr-2 h-4 w-4', !tour && query.isFetching && 'animate-spin')} />{t('common.refresh')}
-        </Button>
-      </div>} />
+        <Button asChild variant="outline" size="sm"><a href="#/performance?tab=hardware" data-tour="performance-hardware">
+          <CircuitBoard className="h-4 w-4" />{t('hardware.title')}
+        </a></Button>{refresh}
+      </div>} />}
     {!tour && query.isError && <div role="alert" className="rounded-lg border px-4 py-3 text-sm text-destructive">
       {t('common.load_fail')}{data && ' · ' + t('dashboard.cached_snapshot')}
     </div>}
     {!data && query.isPending && <Skeleton className="h-64" role="status" aria-label={t('common.loading')} />}
-    {data && info && <>
+    {hardware && info && <HardwareInfo info={info} />}
+    {!hardware && data && info && <>
       {data.legacy && <p className="text-sm text-muted-foreground">{t('performance.legacy')}</p>}
-      <Card className="px-4 py-3 sm:px-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-3 text-xs text-muted-foreground">
-          <span className="flex items-center gap-2"><Server className="h-4 w-4" />{info.os}</span>
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <h2 className="flex items-center gap-2 font-medium"><Server className="h-4 w-4" />{t('performance.system')} · {info.os}</h2>
           <span className="tabular-nums">{t('performance.range')} · {clock(end - span)} – {clock(end)}</span>
         </div>
-        <div className="divide-y">
-          {row(Box, [line('proc_rss_mb', 'core_rss'), line('proc_swap_mb', 'core_swap'),
-            ...(info.os_id === 'macos' ? [line('proc_compressed_mb', 'core_compressed')] : [])])}
-          {row(MemoryStick, [line('mem_used_mb', 'ram', info.mem_total_mb || null), line('swap_used_mb', 'swap', info.swap_total_mb)])}
-          {row(Cpu, [line('cpu_load', 'cpu')])}
+        <Card className="px-4 py-3">
           {row(Gauge, ([1, 5, 15] as const).map(n => ({metric: ('load_' + n) as Metric, label: n + ' ' + t('performance.min')})), t('performance.load'))}
+        </Card>
+        <Card className="px-4 py-3">{row(Cpu, [line('cpu_load', 'cpu')])}</Card>
+        <Card className="px-4 py-3">
+          {row(MemoryStick, [line('mem_used_mb', 'ram', info.mem_total_mb || null), line('swap_used_mb', 'swap', info.swap_total_mb)])}
+        </Card>
+        <Card className="divide-y px-4 py-3">
           {row(HardDrive, [line('disk_used_mb', 'disk', info.disk_total_mb)])}
           {row(ArrowLeftRight, [line('disk_read_bps', 'read'), line('disk_write_bps', 'write')], t('performance.io'))}
+        </Card>
+        <Card className="px-4 py-3">
           {row(Network, [line('net_rx_bps', 'rx'), line('net_tx_bps', 'tx')], t('performance.network'))}
-        </div>
-      </Card>
+        </Card>
+        <h2 className="pt-1 text-xs font-medium text-muted-foreground">{t('performance.core')}</h2>
+        <Card className="px-4 py-3">
+          {row(Box, [line('proc_rss_mb', 'core_rss'), line('proc_swap_mb', 'core_swap'),
+            ...(info.os_id === 'macos' ? [line('proc_compressed_mb', 'core_compressed')] : [])])}
+        </Card>
+      </div>
       <p className="text-xs leading-relaxed text-muted-foreground">{t('performance.isolate')} {t('performance.note')}</p>
     </>}
   </div>;

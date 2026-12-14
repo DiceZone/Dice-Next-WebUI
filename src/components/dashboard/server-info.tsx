@@ -2,6 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTourActive, useTourValue } from '@/components/onboarding/tour-data';
 import { panelQueryClient } from '@/lib/query-client';
+import { available, formatMetric, formatReading } from '@/lib/performance-history';
 import { appendServerInfo, loadColor, spacedPoints, visibleServerHistory, SERVER_CHART_WINDOW_SECONDS, type BackendHistory, type HistoryPoint, type ServerInfoHistory } from '@/lib/server-info-history';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ const ResourceMeter: React.FC<{ icon: LucideIcon; label: string; pct: number; de
   const clamped = known ? Math.min(100, pct) : 0;
   const color = known ? loadColor(clamped) : 'text-muted-foreground';
   return (
-    <div className={cn('min-w-0 space-y-2', tall && 'flex h-full flex-col')}>
+    <div className={cn('min-w-0 space-y-2 short-desktop:space-y-1', tall && 'flex h-full flex-col')}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-sm font-medium"><Icon className="h-4 w-4 text-muted-foreground" />{label}</div>
         <div className="text-sm font-semibold tabular-nums">{known ? `${Math.round(clamped)}%` : '—'}</div>
@@ -71,6 +72,50 @@ const ResourceMeter: React.FC<{ icon: LucideIcon; label: string; pct: number; de
     </div>
   );
 };
+
+// Keep two rows legible even in the narrow desktop sidebar. The full units
+// and unabridged labels remain available on hover and to assistive technology.
+function compactBytes(bytes: number, rate: boolean) {
+  const units = ['B', 'K', 'M', 'G', 'T'];
+  let i = 0;
+  // Promote a four-digit rounded reading to the next binary unit.
+  while (bytes >= 999.5 && i < units.length - 1) { bytes /= 1024; i++; }
+  return Number(bytes.toFixed(bytes < 10 ? 1 : 0)) + units[i] + (rate ? '/s' : '');
+}
+
+function SnapshotStrip({ info }: { info: SystemInfo }) {
+  const { t } = useTranslation();
+  const reading = (label: string, short: string, metric: 'proc_rss_mb' | 'proc_virtual_mb' |
+    'disk_write_bps' | 'disk_read_bps' | 'net_tx_bps' | 'net_rx_bps') => {
+    const value = info[metric];
+    const rate = metric.endsWith('_bps');
+    const full = metric === 'proc_virtual_mb' ? formatMetric(value) : formatReading(metric, value);
+    return <div className="flex items-center justify-between gap-0.5" title={label + ' · ' + full}>
+      <dt className="text-muted-foreground"><span className="sr-only">{label}</span><span aria-hidden>{short}</span></dt>
+      <dd className="font-medium tabular-nums"><span className="sr-only">{full}</span>
+        <span aria-hidden>{available(value) ? compactBytes(rate ? value : value * 1024 ** 2, rate) : '—'}</span>
+      </dd>
+    </div>;
+  };
+  const group = (name: string, top: React.ReactNode, bottom: React.ReactNode) =>
+    <div className="flex items-center gap-1 px-1 first:pl-0 last:pr-0 @[320px]:gap-1.5 @[320px]:px-2">
+      <h3 className="whitespace-pre text-center font-medium">{name}</h3>
+      <dl className="flex-1 whitespace-nowrap">{top}{bottom}</dl>
+    </div>;
+  return <div className="@container" data-setting-anchor="dashboard-resources">
+    <div className="grid grid-cols-[1.1fr_1.05fr_1fr] divide-x text-[10px] leading-[1.65] tracking-tight @[300px]:text-[11px] @[340px]:text-xs @[340px]:tracking-normal">
+      {group(t('dashboard.core_memory'),
+        reading(t('performance.core_rss'), t('dashboard.resident'), 'proc_rss_mb'),
+        reading(t('dashboard.core_virtual'), t('dashboard.virtual'), 'proc_virtual_mb'))}
+      {group(t('dashboard.disk_io'),
+        reading(t('performance.write'), t('dashboard.write_short'), 'disk_write_bps'),
+        reading(t('performance.read'), t('dashboard.read_short'), 'disk_read_bps'))}
+      {group(t('dashboard.network_io'),
+        reading(t('dashboard.upload'), '↑', 'net_tx_bps'),
+        reading(t('dashboard.download'), '↓', 'net_rx_bps'))}
+    </div>
+  </div>;
+}
 
 export const ServerInfo: React.FC = () => {
   const { t } = useTranslation();
@@ -110,9 +155,11 @@ export const ServerInfo: React.FC = () => {
 
   return (
     <Card className="flex h-full min-h-0 flex-col">
-      <CardHeader className="flex shrink-0 flex-row flex-wrap items-center justify-between gap-3 p-4 pb-3">
+      <CardHeader className="flex shrink-0 flex-row flex-wrap items-center justify-between gap-3 p-4 pb-3 short-desktop:pt-3 short-desktop:pb-2">
         <CardTitle className="text-sm flex items-center gap-2"><Server className="h-4 w-4 text-muted-foreground" />{t('dashboard.server_info')}
-          <FeatureHelp title={t('dashboard.server_info')} description={<p data-testid="server-history-window">{historyNote}</p>} />
+          <FeatureHelp title={t('dashboard.server_info')} description={<div className="space-y-2">
+            <p data-testid="server-history-window">{historyNote}</p><p>{t('dashboard.resources_hint')}</p>
+          </div>} />
         </CardTitle>
         <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
           <img src={logoSrc} alt="" className="h-4 w-4 shrink-0 object-contain"
@@ -120,7 +167,7 @@ export const ServerInfo: React.FC = () => {
           <span className="truncate">{info.os}</span>
         </div>
       </CardHeader>
-      <CardContent className="grid min-h-0 flex-1 grid-cols-2 gap-3 p-4 pt-0 lg:grid-rows-[minmax(0,1fr)_auto]">
+      <CardContent className="grid min-h-0 flex-1 grid-cols-2 gap-3 p-4 pt-0 lg:grid-rows-[minmax(0,1fr)_auto] short-desktop:gap-y-1.5 short-desktop:pb-3">
         {!touring && query.isError && <p role="status" className="col-span-2 text-xs text-amber-600">{t('common.load_fail')} · {t('dashboard.cached_snapshot')}</p>}
         <ResourceMeter tall icon={Cpu} label={t('dashboard.cpu')} pct={info.cpu_load}
           detail={cpuDetail} history={visibleServerHistory(cpuHistory, historyEnd)} window={historyWindow} end={historyEnd} note={historyNote} />
@@ -128,7 +175,8 @@ export const ServerInfo: React.FC = () => {
           detail={`${fmtMB(info.mem_used_mb)} / ${fmtMB(info.mem_total_mb)}${info.mem_speed_mhz ? ` · ${info.mem_speed_mhz} MHz` : ''}`}
           history={visibleServerHistory(memHistory, historyEnd)} window={historyWindow} end={historyEnd} note={historyNote} />
 
-        <div className="col-span-2 min-w-0 space-y-3">
+        <div className="col-span-2 min-w-0 space-y-3 short-desktop:space-y-1.5">
+          <SnapshotStrip info={info} />
           <div className="flex items-center gap-2 text-sm font-medium"><HardDrive className="h-4 w-4 text-muted-foreground" />{t('dashboard.disk')}
             <FeatureHelp title={t('dashboard.disk')} description={<p>{t('dashboard.disk_hint')}</p>} />
           </div>

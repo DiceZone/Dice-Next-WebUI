@@ -62,6 +62,12 @@ export interface SystemInfo {
   mem_load: number;
   mem_speed_mhz: number;  // module speed (0 = unknown)
   proc_mem_mb: number;
+  proc_rss_mb?: number | null;
+  proc_virtual_mb?: number | null;
+  disk_write_bps?: number | null;
+  disk_read_bps?: number | null;
+  net_tx_bps?: number | null;
+  net_rx_bps?: number | null;
   disks: DiskInfo[];
 }
 
