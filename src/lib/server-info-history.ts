@@ -1,5 +1,10 @@
 import type { SystemInfo } from '@/types/dashboard';
 
+/** Shared by the overview and detailed performance meters. */
+export function loadColor(pct: number): string {
+  return pct >= 90 ? 'text-red-500' : pct >= 70 ? 'text-amber-500' : 'text-green-500';
+}
+
 /** One sample on a time axis: unix seconds and a 0–100 percentage. */
 export interface HistoryPoint { t: number; v: number }
 export interface ServerInfoHistory {

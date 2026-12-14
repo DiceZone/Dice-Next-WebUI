@@ -228,7 +228,18 @@ const server = await createServer({
         const samples = [];
         for (let t = now - 3595; t <= now; t += 5) if (t > since)
           samples.push([t, Math.round((18 + Math.sin(t / 120) * 6) * 10) / 10, Math.round(24 + Math.sin(t / 600) * 2)]);
-        return { ...tourSamples.system, history: { interval: 5, window: 3600, samples } };
+        const history = { interval: 5, window: 3600, samples };
+        if (params.get('performance') !== '1') return { ...tourSamples.system, history };
+        const point = ([t, cpu_load, mem]) => ({ t, cpu_load, mem_used_mb: Math.round(mem * 81.92),
+          swap_used_mb: 370 + 30 * Math.sin(t / 300), proc_rss_mb: 130 + 10 * Math.cos(t / 90),
+          proc_swap_mb: Math.floor(8 + 2 * Math.sin(t / 70)), disk_used_mb: 86400 + t % 3600 / 90,
+          disk_read_bps: 8e6 * (1 + Math.sin(t / 57)) + 3e7 * Math.pow(Math.sin(t / 137), 28),
+          disk_write_bps: 5e6 * (1 + Math.sin(t / 38)), net_rx_bps: 4e5 * (1 + Math.sin(t / 63)),
+          net_tx_bps: 1.2e5 * (1 + Math.cos(t / 22)), load_1: 2.2 + Math.sin(t / 65) + .3 * Math.cos(t / 6),
+          load_5: 1.9 + .4 * Math.cos(t / 131), load_15: 1.5 + .2 * Math.sin(t / 261) });
+        return { ...tourSamples.system, os: 'Linux', os_id: 'linux', mem_total_mb: 8192, swap_total_mb: 2048, disk_total_mb: 256000,
+          ...point([now, 18 + 6 * Math.sin(now / 120), Math.round(24 + 2 * Math.sin(now / 600))]),
+          history: { ...history, first_ts: now - 3595, resources: samples.map(point) } };
       };
       vite.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url, 'http://localhost');

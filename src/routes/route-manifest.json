@@ -85,6 +85,11 @@
     "file": "banlist-page"
   },
   {
+    "path": "/performance",
+    "component": "PerformancePage",
+    "file": "performance-page"
+  },
+  {
     "path": "/settings",
     "component": "SettingsPage",
     "file": "settings-page"

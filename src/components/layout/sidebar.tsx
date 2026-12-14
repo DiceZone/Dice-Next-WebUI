@@ -9,7 +9,7 @@ import { useMobileNavDrawer } from '@/hooks/use-mobile-nav-drawer';
 import { BrandWordmark } from './brand-wordmark';
 import {
   LayoutDashboard, PlugZap, MessageSquareReply, MessageSquareText, PanelsTopLeft, FolderKanban, FolderOpen, Boxes,
-  Settings, Info, ChevronLeft, ChevronDown, FlaskConical, Users, UserCog,
+  Activity, Settings, Info, ChevronLeft, ChevronDown, FlaskConical, Users, UserCog,
   Map, BookText, BookOpen, Clock, Scroll, ShieldBan, Database, Puzzle, SlidersHorizontal,
   Monitor, HelpCircle, Archive, Sparkles, Wand2, Languages, Cpu, MessageCircle, Drama, Bell, BarChart3, Cloud, X,
 } from 'lucide-react';
@@ -53,6 +53,7 @@ const NAV: Node[] = [
   ] },
   { labelKey: 'nav.system', icon: Settings, children: [
     { labelKey: 'nav.settings', path: '/settings', icon: SlidersHorizontal },
+    { labelKey: 'performance.title', path: '/performance', icon: Activity },
     { labelKey: 'cloud.title', path: '/cloud-services', icon: Cloud },
     { labelKey: 'mcp.title', path: '/mcp', icon: PlugZap },
     { labelKey: 'nav.notice', path: '/notice-settings', icon: Bell },

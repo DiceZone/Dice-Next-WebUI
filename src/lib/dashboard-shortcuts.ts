@@ -10,6 +10,7 @@ export const SHORTCUT_OPTIONS = [
   ['/ai/npc', 'nav.ai_npc'], ['/ai/knowledge', 'nav.ai_knowledge'], ['/ai/polish', 'nav.ai_polish'], ['/ai/translate', 'nav.ai_translate'],
   ['/settings', 'nav.settings'], ['/cloud-services', 'cloud.title'], ['/mcp', 'mcp.title'],
   ['/notice-settings', 'nav.notice'], ['/webui-settings', 'nav.webui'], ['/schedules', 'nav.schedules'],
+  ['/performance', 'performance.title'],
   ['/backup', 'nav.backup'], ['/roadmap', 'nav.roadmap'], ['/about', 'nav.about'],
 ] as const;
 export const DEFAULT_SHORTCUTS = ['/playground', '/replies', '/settings'];

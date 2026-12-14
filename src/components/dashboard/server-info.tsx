@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTourActive, useTourValue } from '@/components/onboarding/tour-data';
 import { panelQueryClient } from '@/lib/query-client';
-import { appendServerInfo, spacedPoints, visibleServerHistory, SERVER_CHART_WINDOW_SECONDS, type BackendHistory, type HistoryPoint, type ServerInfoHistory } from '@/lib/server-info-history';
+import { appendServerInfo, loadColor, spacedPoints, visibleServerHistory, SERVER_CHART_WINDOW_SECONDS, type BackendHistory, type HistoryPoint, type ServerInfoHistory } from '@/lib/server-info-history';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { tourSamples } from '@/lib/tour-samples';
@@ -23,10 +23,6 @@ function fmtMB(mb: number): string {
 }
 function fmtGHz(mhz: number): string {
   return mhz >= 1000 ? `${(mhz / 1000).toFixed(2)} GHz` : `${mhz} MHz`;
-}
-/** Text-colour class by load level; drives both the bar and the curve. */
-function loadColor(pct: number): string {
-  return pct >= 90 ? 'text-red-500' : pct >= 70 ? 'text-amber-500' : 'text-green-500';
 }
 
 /** Tiny dependency-free area sparkline on a time axis: the right edge is the newest

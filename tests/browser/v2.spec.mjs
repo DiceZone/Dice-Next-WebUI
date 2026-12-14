@@ -2,6 +2,39 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 const manifest = JSON.parse(readFileSync(new URL('../../src/routes/route-manifest.json', import.meta.url)));
 
+test('performance charts support range changes and incremental updates', async ({ page }) => {
+  const cursors = [];
+  page.on('request', req => {
+    const url = new URL(req.url());
+    if (url.pathname === '/api/system/sysinfo' && url.searchParams.has('performance'))
+      cursors.push(Number(url.searchParams.get('since')));
+  });
+  await page.goto('/#/performance');
+  await expect(page.getByRole('heading', { name: '性能统计', exact: true })).toBeVisible();
+  await expect(page.locator('main svg[role="img"][tabindex]')).toHaveCount(7);
+  const memory = page.getByRole('img', { name: /系统物理内存.*系统交换空间/ });
+  await expect(memory.locator('[data-series]')).toHaveCount(2);
+  const swap = page.getByRole('button', { name: '系统交换空间' });
+  await swap.click();
+  await expect(memory.locator('[data-series]')).toHaveCount(1);
+  await expect(memory.locator('[data-series="swap_used_mb"]')).toHaveCount(1);
+  await swap.click();
+  await expect(memory.locator('[data-series]')).toHaveCount(2);
+  await expect(page.getByRole('img', { name: '硬盘 I/O' }).locator('[data-series]')).toHaveCount(2);
+  await expect(page.getByRole('img', { name: '网络流量' }).locator('[data-series]')).toHaveCount(2);
+  await expect(page.getByRole('img', { name: '平均负载' }).locator('[data-series]')).toHaveCount(3);
+  const range = page.getByRole('button', { name: '10 分钟' });
+  await range.click();
+  await expect(range).toHaveAttribute('aria-pressed', 'true');
+  const rss = page.getByRole('img', { name: /核心常驻内存.*核心交换空间/ });
+  await rss.press('ArrowLeft');
+  await expect(page.locator('main output')).toContainText('MiB');
+  await page.locator('main').getByRole('button', { name: '刷新', exact: true }).click();
+  await expect.poll(() => cursors[1]).toBeGreaterThan(0);
+  expect(cursors[0]).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('about page reads release notes from the documentation static feed', async ({ page }) => {
   await page.route('https://docs.dice.zone/releases.json', route => route.fulfill({
     headers: { 'Access-Control-Allow-Origin': '*' }, json: { schema: 1, repository: 'DiceZone/Dice-Next', releases: [{
