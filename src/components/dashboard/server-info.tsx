@@ -88,6 +88,7 @@ function SnapshotStrip({ info }: { info: SystemInfo }) {
   const reading = (label: string, short: string, metric: 'proc_rss_mb' | 'proc_virtual_mb' |
     'disk_write_bps' | 'disk_read_bps' | 'net_tx_bps' | 'net_rx_bps') => {
     const value = info[metric];
+    if (info.os_id === 'android' && !available(value)) return null;
     const rate = metric.endsWith('_bps');
     const full = metric === 'proc_virtual_mb' ? formatMetric(value) : formatReading(metric, value);
     return <div className="flex items-center justify-between gap-0.5" title={label + ' · ' + full}>
@@ -98,21 +99,26 @@ function SnapshotStrip({ info }: { info: SystemInfo }) {
     </div>;
   };
   const group = (name: string, top: React.ReactNode, bottom: React.ReactNode) =>
-    <div className="flex items-center gap-1 px-1 first:pl-0 last:pr-0 @[320px]:gap-1.5 @[320px]:px-2">
+    (top || bottom) && <div key={name} className="flex items-center gap-1 px-1 first:pl-0 last:pr-0 @[320px]:gap-1.5 @[320px]:px-2">
       <h3 className="whitespace-pre text-center font-medium">{name}</h3>
       <dl className="flex-1 whitespace-nowrap">{top}{bottom}</dl>
     </div>;
+  const groups = [
+    group(t('dashboard.core_memory'),
+      reading(t('performance.core_rss'), t('dashboard.resident'), 'proc_rss_mb'),
+      reading(t('dashboard.core_virtual'), t('dashboard.virtual'), 'proc_virtual_mb')),
+    group(t('dashboard.disk_io'),
+      reading(t('performance.write'), t('dashboard.write_short'), 'disk_write_bps'),
+      reading(t('performance.read'), t('dashboard.read_short'), 'disk_read_bps')),
+    group(t('dashboard.network_io'),
+      reading(t('dashboard.upload'), '↑', 'net_tx_bps'),
+      reading(t('dashboard.download'), '↓', 'net_rx_bps')),
+  ].filter(Boolean);
+  if (!groups.length) return null;
   return <div className="@container" data-setting-anchor="dashboard-resources">
-    <div className="grid grid-cols-[1.1fr_1.05fr_1fr] divide-x text-[10px] leading-[1.65] tracking-tight @[300px]:text-[11px] @[340px]:text-xs @[340px]:tracking-normal">
-      {group(t('dashboard.core_memory'),
-        reading(t('performance.core_rss'), t('dashboard.resident'), 'proc_rss_mb'),
-        reading(t('dashboard.core_virtual'), t('dashboard.virtual'), 'proc_virtual_mb'))}
-      {group(t('dashboard.disk_io'),
-        reading(t('performance.write'), t('dashboard.write_short'), 'disk_write_bps'),
-        reading(t('performance.read'), t('dashboard.read_short'), 'disk_read_bps'))}
-      {group(t('dashboard.network_io'),
-        reading(t('dashboard.upload'), '↑', 'net_tx_bps'),
-        reading(t('dashboard.download'), '↓', 'net_rx_bps'))}
+    <div className={cn('grid divide-x text-[10px] leading-[1.65] tracking-tight @[300px]:text-[11px] @[340px]:text-xs @[340px]:tracking-normal',
+      groups.length === 3 ? 'grid-cols-[1.1fr_1.05fr_1fr]' : groups.length === 2 ? 'grid-cols-2' : 'grid-cols-1')}>
+      {groups}
     </div>
   </div>;
 }
@@ -147,6 +153,11 @@ export const ServerInfo: React.FC = () => {
   </Card>;
   const LOGOS = new Set(['windows', 'macos', 'ubuntu', 'debian', 'centos', 'rocky', 'android', 'server']);
   const logoSrc = `./os/${LOGOS.has(info.os_id) ? info.os_id : 'server'}.svg`;
+  const android = info.os_id === 'android';
+  const cpu = visibleServerHistory(cpuHistory, historyEnd);
+  const memory = visibleServerHistory(memHistory, historyEnd);
+  const showCpu = !android || available(info.cpu_load) || cpu.length > 0;
+  const showMemory = !android || (info.mem_total_mb > 0 && available(info.mem_load));
   const cpuDetail = [
     info.cpu_model,
     `${info.cpu_physical || info.cpu_cores} ${t('dashboard.physical')} · ${info.cpu_cores} ${t('dashboard.logical')}`,
@@ -167,20 +178,21 @@ export const ServerInfo: React.FC = () => {
           <span className="truncate">{info.os}</span>
         </div>
       </CardHeader>
-      <CardContent className="grid min-h-0 flex-1 grid-cols-2 gap-3 p-4 pt-0 lg:grid-rows-[minmax(0,1fr)_auto] short-desktop:gap-y-1.5 short-desktop:pb-3">
-        {!touring && query.isError && <p role="status" className="col-span-2 text-xs text-amber-600">{t('common.load_fail')} · {t('dashboard.cached_snapshot')}</p>}
-        <ResourceMeter tall icon={Cpu} label={t('dashboard.cpu')} pct={info.cpu_load}
-          detail={cpuDetail} history={visibleServerHistory(cpuHistory, historyEnd)} window={historyWindow} end={historyEnd} note={historyNote} />
-        <ResourceMeter tall icon={MemoryStick} label={t('dashboard.memory')} pct={info.mem_load}
+      <CardContent className={cn('grid min-h-0 flex-1 gap-3 p-4 pt-0 lg:grid-rows-[minmax(0,1fr)_auto] short-desktop:gap-y-1.5 short-desktop:pb-3',
+        showCpu && showMemory ? 'grid-cols-2' : 'grid-cols-1')}>
+        {!touring && query.isError && <p role="status" className="col-span-full text-xs text-amber-600">{t('common.load_fail')} · {t('dashboard.cached_snapshot')}</p>}
+        {showCpu && <ResourceMeter tall icon={Cpu} label={t('dashboard.cpu')} pct={info.cpu_load}
+          detail={cpuDetail} history={cpu} window={historyWindow} end={historyEnd} note={historyNote} />}
+        {showMemory && <ResourceMeter tall icon={MemoryStick} label={t('dashboard.memory')} pct={info.mem_load}
           detail={`${fmtMB(info.mem_used_mb)} / ${fmtMB(info.mem_total_mb)}${info.mem_speed_mhz ? ` · ${info.mem_speed_mhz} MHz` : ''}`}
-          history={visibleServerHistory(memHistory, historyEnd)} window={historyWindow} end={historyEnd} note={historyNote} />
+          history={memory} window={historyWindow} end={historyEnd} note={historyNote} />}
 
-        <div className="col-span-2 min-w-0 space-y-3 short-desktop:space-y-1.5">
+        <div className="col-span-full min-w-0 space-y-3 short-desktop:space-y-1.5">
           <SnapshotStrip info={info} />
-          <div className="flex items-center gap-2 text-sm font-medium"><HardDrive className="h-4 w-4 text-muted-foreground" />{t('dashboard.disk')}
+          {(!android || info.disks.length > 0) && <div className="flex items-center gap-2 text-sm font-medium"><HardDrive className="h-4 w-4 text-muted-foreground" />{t('dashboard.disk')}
             <FeatureHelp title={t('dashboard.disk')} description={<p>{t('dashboard.disk_hint')}</p>} />
-          </div>
-          {info.disks.length === 0 && <p className="text-xs text-muted-foreground">{t('dashboard.disk_unavailable')}</p>}
+          </div>}
+          {!android && info.disks.length === 0 && <p className="text-xs text-muted-foreground">{t('dashboard.disk_unavailable')}</p>}
           {info.disks.map((d) => (
             <div key={d.mount} data-disk-path={d.mount} className="space-y-1">
               <div className="flex items-center justify-between gap-3 text-xs">

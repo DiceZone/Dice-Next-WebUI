@@ -89,6 +89,76 @@ describe('performance history', () => {
     expect(screen.queryByText(english.hardware.physical)).toBeNull();
   });
 
+  it('does not flag Android restrictions before the first rate can be calculated', async () => {
+    const i18n = createInstance();
+    await i18n.init({ lng: 'en', resources: { en: { translation: english } } });
+    const point = {
+      ...sample(100),
+      proc_swap_mb: 0,
+      cpu_load: 0,
+      mem_used_mb: 256,
+      swap_used_mb: 0,
+      disk_used_mb: 512,
+      load_1: 0,
+      load_5: 0,
+      load_15: 0,
+    };
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      code: 0,
+      message: 'ok',
+      data: {
+        ...point,
+        mem_total_mb: 4096,
+        os_id: 'android',
+        os: 'Android 14',
+        history: { resources: [point] },
+      },
+    });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <PerformancePage />
+      </I18nextProvider>,
+    );
+    expect(await screen.findByText('Load average')).toBeVisible();
+    expect(screen.queryByText(english.performance.android_unavailable)).toBeNull();
+    expect(screen.queryByText('Network')).toBeNull();
+    expect(screen.queryByText('Disk I/O')).toBeNull();
+  });
+
+  it('keeps Android history across gaps and hides missing directions in the chosen range', async () => {
+    const i18n = createInstance();
+    await i18n.init({ lng: 'en', resources: { en: { translation: english } } });
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      code: 0,
+      message: 'ok',
+      data: {
+        os_id: 'android',
+        os: 'Android 14',
+        disk_used_mb: 512,
+        history: {
+          resources: [
+            { t: 100, net_tx_bps: 0 },
+            { t: 1000, disk_used_mb: 512 },
+          ],
+        },
+      },
+    });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <PerformancePage />
+      </I18nextProvider>,
+    );
+    expect(await screen.findByText(english.performance.android_unavailable)).toBeVisible();
+    expect(screen.getByText('Peak 0 B/s')).toBeVisible();
+    expect(screen.queryByText('Received')).toBeNull();
+    expect(screen.queryByText('Core process')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '10 min' }));
+    expect(screen.queryByText('Network')).toBeNull();
+    expect(screen.getByText('Disk usage')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '60 min' }));
+    expect(screen.getByText('Sent')).toBeVisible();
+  });
+
   it('shows core values and updates peaks for the selected interval', async () => {
     const i18n = createInstance();
     await i18n.init({ lng: 'en', resources: { en: { translation: english } } });

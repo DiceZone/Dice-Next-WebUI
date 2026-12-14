@@ -52,6 +52,38 @@ describe('Server information history', () => {
     panelQueryClient.clear();
   });
 
+  it('hides only missing Android counters and removes the empty strip', async () => {
+    panelQueryClient.clear();
+    const mount = await setup();
+    const info = {
+      ...sample,
+      os: 'Android 14',
+      os_id: 'android',
+      disk_read_bps: null,
+      disk_write_bps: -1,
+      net_rx_bps: null,
+      net_tx_bps: 0,
+      proc_rss_mb: null,
+      proc_virtual_mb: null,
+    };
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: info, code: 0, message: 'ok' });
+    const view = mount();
+    await screen.findByText(info.os);
+    expect(view.container.querySelectorAll('dd')).toHaveLength(1);
+    expect(screen.getByText('0B/s')).toBeVisible();
+    await act(async () => {
+      panelQueryClient.setQueryData(
+        ['panel', 'server-info-history'],
+        appendServerInfo(undefined, { ...info, net_tx_bps: null }),
+      );
+    });
+    await waitFor(() =>
+      expect(view.container.querySelector('[data-setting-anchor="dashboard-resources"]')).toBeNull(),
+    );
+    view.unmount();
+    panelQueryClient.clear();
+  });
+
   it('older servers: keeps only real browser samples, caps history and expires stale history', () => {
     const values = (points: { v: number }[]) => points.map((p) => p.v);
     let history = appendServerInfo(undefined, sample, 1);

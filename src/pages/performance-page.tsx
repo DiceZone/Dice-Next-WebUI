@@ -160,8 +160,35 @@ export function PerformancePage() {
   const rows = React.useMemo(() => data?.rows.filter(p => p.t > end - span) ?? [], [data, end, span]);
   const line = (metric: Metric, key: string, total?: number | null): Line =>
     ({ metric, label: t('performance.' + key), total });
-  const row = (icon: LucideIcon, lines: Line[], title?: string) => info &&
-    <PerformanceRow key={lines[0].metric + minutes} {...{ icon, lines, rows, span, end, title, info }} />;
+  let hidden = false;
+  const row = (icon: LucideIcon, metrics: Line[], title?: string) => {
+    if (!info) return null;
+    const lines = info.os_id === 'android'
+      ? metrics.filter(({ metric }) => available(info[metric]) || rows.some(p => available(p[metric])))
+      : metrics;
+    // The first sample has no baseline for transfer rates.
+    const warmingUp = rows.length < 2 && metrics[0].metric.endsWith('_bps');
+    if (!warmingUp && lines.length < metrics.length) hidden = true;
+    if (!lines.length) return null;
+    return <PerformanceRow key={lines[0].metric + minutes} {...{ icon, lines, rows, span, end, title, info }} />;
+  };
+  const card = (...items: (React.ReactElement | null)[]) => {
+    const visible = items.filter(item => item !== null);
+    if (!visible.length) return null;
+    return <Card key={visible[0].key} className={cn('px-4 py-3', visible.length > 1 && 'divide-y')}>{visible}</Card>;
+  };
+  const system = !info || hardware ? [] : [
+    card(row(Gauge, ([1, 5, 15] as const).map(n => ({ metric: ('load_' + n) as Metric, label: n + ' ' + t('performance.min') })), t('performance.load'))),
+    card(row(Cpu, [line('cpu_load', 'cpu')])),
+    card(row(MemoryStick, [line('mem_used_mb', 'ram', info.mem_total_mb || null), line('swap_used_mb', 'swap', info.swap_total_mb)])),
+    card(
+      row(HardDrive, [line('disk_used_mb', 'disk', info.disk_total_mb)]),
+      row(ArrowLeftRight, [line('disk_read_bps', 'read'), line('disk_write_bps', 'write')], t('performance.io')),
+    ),
+    card(row(Network, [line('net_rx_bps', 'rx'), line('net_tx_bps', 'tx')], t('performance.network'))),
+  ].filter(Boolean);
+  const core = info && !hardware && card(row(Box, [line('proc_rss_mb', 'core_rss'), line('proc_swap_mb', 'core_swap'),
+    ...(info.os_id === 'macos' ? [line('proc_compressed_mb', 'core_compressed')] : [])]));
   const refresh = <Button variant="outline" size="sm" disabled={tour || query.isFetching} onClick={() => void query.refetch()}>
     <RefreshCw className={cn('h-4 w-4', !tour && query.isFetching && 'animate-spin')} />{t('common.refresh')}
   </Button>;
@@ -190,30 +217,17 @@ export function PerformancePage() {
     {hardware && info && <HardwareInfo info={info} />}
     {!hardware && data && info && <>
       {data.legacy && <p className="text-sm text-muted-foreground">{t('performance.legacy')}</p>}
+      {hidden && <p className="text-xs text-muted-foreground">{t('performance.android_unavailable')}</p>}
       <div className="space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        {system.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <h2 className="flex items-center gap-2 font-medium"><Server className="h-4 w-4" />{t('performance.system')} · {info.os}</h2>
           <span className="tabular-nums">{t('performance.range')} · {clock(end - span)} – {clock(end)}</span>
-        </div>
-        <Card className="px-4 py-3">
-          {row(Gauge, ([1, 5, 15] as const).map(n => ({metric: ('load_' + n) as Metric, label: n + ' ' + t('performance.min')})), t('performance.load'))}
-        </Card>
-        <Card className="px-4 py-3">{row(Cpu, [line('cpu_load', 'cpu')])}</Card>
-        <Card className="px-4 py-3">
-          {row(MemoryStick, [line('mem_used_mb', 'ram', info.mem_total_mb || null), line('swap_used_mb', 'swap', info.swap_total_mb)])}
-        </Card>
-        <Card className="divide-y px-4 py-3">
-          {row(HardDrive, [line('disk_used_mb', 'disk', info.disk_total_mb)])}
-          {row(ArrowLeftRight, [line('disk_read_bps', 'read'), line('disk_write_bps', 'write')], t('performance.io'))}
-        </Card>
-        <Card className="px-4 py-3">
-          {row(Network, [line('net_rx_bps', 'rx'), line('net_tx_bps', 'tx')], t('performance.network'))}
-        </Card>
-        <h2 className="pt-1 text-xs font-medium text-muted-foreground">{t('performance.core')}</h2>
-        <Card className="px-4 py-3">
-          {row(Box, [line('proc_rss_mb', 'core_rss'), line('proc_swap_mb', 'core_swap'),
-            ...(info.os_id === 'macos' ? [line('proc_compressed_mb', 'core_compressed')] : [])])}
-        </Card>
+        </div>}
+        {system}
+        {core && <>
+          <h2 className="pt-1 text-xs font-medium text-muted-foreground">{t('performance.core')}</h2>
+          {core}
+        </>}
       </div>
       <p className="text-xs leading-relaxed text-muted-foreground">{t('performance.isolate')} {t('performance.note')}</p>
     </>}

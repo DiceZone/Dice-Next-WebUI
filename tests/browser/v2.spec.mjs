@@ -46,6 +46,43 @@ test('performance charts support range changes and incremental updates', async (
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('Android hides unavailable readings on both pages, then restores measured zero', async ({ page }) => {
+  let restored = false;
+  await page.route('**/api/system/sysinfo*', async route => {
+    const body = await (await route.fetch()).json();
+    const { data } = body;
+    data.os = 'Android 14';
+    data.os_id = 'android';
+    if (!restored) {
+      const restricted = { load_1: null, load_5: null, load_15: null,
+        disk_read_bps: -1, disk_write_bps: null, net_tx_bps: null, net_rx_bps: null };
+      Object.assign(data, restricted);
+      for (const point of data.history?.resources ?? []) Object.assign(point, restricted);
+    } else {
+      data.net_rx_bps = 0;
+    }
+    await route.fulfill({ json: body });
+  });
+  await page.goto('/#/');
+  const server = page.locator('[data-tour="dashboard-server"]');
+  await expect(server).toContainText('Android 14');
+  await expect(server.locator('dl')).toHaveCount(1);
+  await expect(server.locator('dd')).toHaveCount(2);
+  await expect(server).toContainText('数据所在分区');
+  await expect(server).not.toContainText('此 Android 设备');
+  await page.goto('/#/performance');
+  const main = page.locator('main');
+  await expect(main).toContainText('此 Android 设备');
+  await expect(main.getByRole('img', { name: '硬盘占用' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: /平均负载|硬盘 I\/O|网络流量/ })).toHaveCount(0);
+  await expect(main.locator('svg[role="img"][tabindex]')).toHaveCount(4);
+  restored = true;
+  await main.getByRole('button', { name: '刷新', exact: true }).click();
+  await expect(main.getByRole('button', { name: '接收' })).toContainText('0 B/s');
+  await expect(main).not.toContainText('此 Android 设备');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('about page reads release notes from the documentation static feed', async ({ page }) => {
   await page.route('https://docs.dice.zone/releases.json', route => route.fulfill({
     headers: { 'Access-Control-Allow-Origin': '*' }, json: { schema: 1, repository: 'DiceZone/Dice-Next', releases: [{
