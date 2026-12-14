@@ -62,12 +62,24 @@ describe('performance history', () => {
   it('shows precise data volume readings and hides absent hardware details without hiding zero', async () => {
     const i18n = createInstance();
     await i18n.init({ lng: 'en', resources: { en: { translation: english } } });
-    render(<I18nextProvider i18n={i18n}>
-      <HardwareInfo info={{ ...linux, cpu_model: 'Test CPU', cpu_physical: 0, cpu_mhz: 0,
-        swap_used_mb: 0, disk_total_mb: 4096, disk_used_mb: 1536, disks: [
-          { mount: '/data', label: '', fs: 'ext4', model: 'unknown', used_gb: 1, total_gb: 4, load: 38 },
-        ] }} />
-    </I18nextProvider>);
+    render(
+      <I18nextProvider i18n={i18n}>
+        <HardwareInfo
+          info={{
+            ...linux,
+            cpu_model: 'Test CPU',
+            cpu_physical: 0,
+            cpu_mhz: 0,
+            swap_used_mb: 0,
+            disk_total_mb: 4096,
+            disk_used_mb: 1536,
+            disks: [
+              { mount: '/data', label: '', fs: 'ext4', model: 'unknown', used_gb: 1, total_gb: 4, load: 38 },
+            ],
+          }}
+        />
+      </I18nextProvider>,
+    );
     expect(screen.getByText('Test CPU')).toBeVisible();
     expect(screen.getByText('ext4')).toBeVisible();
     expect(screen.getByText('2.50 GiB')).toBeVisible();
