@@ -1,3 +1,5 @@
+import { QQAnnouncements, QQGroupStatus, qqGroupError, readQQ, qqGrant, useBotState } from './qq-group-panel';
+import { apiClient } from '@/lib/api-client';
 import { VariablePicker } from '@/components/reply/variable-picker';
 import { useTourActive, useTourState } from '@/components/onboarding/tour-data';
 import { tourSamples } from '@/lib/tour-samples';
@@ -543,7 +545,7 @@ const GroupDetail: React.FC<{ group: Group; embedded?: boolean; initialAdapterId
   const [accountId, setAccountId] = useState(() => (accounts.find((a) => a.adapterId === initialAdapterId) || accounts.find((a) => a.connected && !a.left) || accounts[0]).adapterId);
   const account = accounts.find((a) => a.adapterId === accountId) || accounts[0];
   const activeGroup: Group = { ...group, ...account, platform: account.platform, accounts: group.accounts };
-  const base = `/groups/${activeGroup.platform}/${group.groupId}`;
+  const base = '/groups/' + encodeURIComponent(activeGroup.platform) + '/' + encodeURIComponent(group.groupId);
   const scopedBody = { adapterId: account.adapterId, endpointId: account.endpointId };
   // 平台能力位：按能力隐藏该平台不支持的 tab（成员列表/群文件），取不到时全显示。
   const [caps, setCaps] = useState<Record<string, Record<string, boolean>> | null>(null);
@@ -553,11 +555,15 @@ const GroupDetail: React.FC<{ group: Group; embedded?: boolean; initialAdapterId
       .then((j) => setCaps(j.data || {})).catch(() => setCaps(null));
   }, [showingSamples]);
   const pcaps = caps?.[activeGroup.platform];
+  const showQQAdmin = activeGroup.platform === 'qq_official' && !!account.adapterId && !account.left && pcaps?.qq_group_admin !== false;
+  useEffect(() => {
+    if (tab === 'qqadmin' && !showQQAdmin) setTab('function');
+  }, [tab, showQQAdmin]);
   const tabVisible = (k: string) => {
+    if (k === 'qqadmin') return showQQAdmin;
     if (!pcaps) return true;
     if (k === 'members') return pcaps.member_list !== false;
     if (k === 'files') return pcaps.group_file !== false;
-    if (k === 'qqadmin') return pcaps.qq_group_admin === true;
     return true;
   };
 
@@ -616,7 +622,7 @@ const GroupDetail: React.FC<{ group: Group; embedded?: boolean; initialAdapterId
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)} className="space-y-5">
       <TabsList variant="page" aria-label={t('groups.title')}>
-        {([['function', Settings2, t('groups.tab_function')], ['ai', Sparkles, t('groups.tab_ai')], ['plugins', Blocks, t('groups.tab_plugins')], ['members', Users, t('groups.tab_members')], ['qqadmin', ShieldCheck, '官方群管'], ['logs', ScrollText, t('groups.tab_logs')], ['files', FolderOpen, t('groups.tab_files')], ['chat', MessagesSquare, t('groups.tab_chat')]] as const).filter(([k]) => tabVisible(k)).map(([k, Icon, label]) => (
+        {([['function', Settings2, t('groups.tab_function')], ['ai', Sparkles, t('groups.tab_ai')], ['plugins', Blocks, t('groups.tab_plugins')], ['members', Users, t('groups.tab_members')], ['qqadmin', ShieldCheck, t('qq_group.title')], ['logs', ScrollText, t('groups.tab_logs')], ['files', FolderOpen, t('groups.tab_files')], ['chat', MessagesSquare, t('groups.tab_chat')]] as const).filter(([k]) => tabVisible(k)).map(([k, Icon, label]) => (
           <TabsTrigger key={k} value={k}>
             <Icon className="h-4 w-4" />{label}
           </TabsTrigger>
@@ -627,10 +633,10 @@ const GroupDetail: React.FC<{ group: Group; embedded?: boolean; initialAdapterId
       {tab === 'ai' && <AiGroupTab group={activeGroup} base={base} scopedBody={scopedBody} onChanged={onChanged} t={t} toast={toast} dlg={dlg} />}
       {tab === 'plugins' && <PluginsTab group={activeGroup} adapterId={account.adapterId} t={t} toast={toast} />}
       {tab === 'members' && <MembersTab base={base} adapterId={account.adapterId} endpointId={account.endpointId} t={t} toast={toast} dlg={dlg} />}
-      {tab === 'qqadmin' && <QQOfficialAdminTab base={base} adapterId={account.adapterId} endpointId={account.endpointId} toast={toast} dlg={dlg} />}
+      {tab === 'qqadmin' && showQQAdmin && <QQOfficialAdminTab base={base} adapterId={account.adapterId} endpointId={account.endpointId} toast={toast} dlg={dlg} />}
       {tab === 'logs' && <LogsTab group={group} t={t} toast={toast} dlg={dlg} />}
       {tab === 'files' && <FilesTab base={base} t={t} toast={toast} />}
-      {tab === 'chat' && <ChatTab base={base} platform={group.platform} t={t} toast={toast}
+      {tab === 'chat' && <ChatTab base={base} platform={group.platform} t={t} toast={toast} dlg={dlg}
         channelKey={`${account.platform}:${account.adapterId}`}
         channels={accounts.map((a) => ({
           key: `${a.platform}:${a.adapterId}`, platform: a.platform, adapterAccount: a.adapterId,
@@ -1106,6 +1112,9 @@ const MembersTab: React.FC<any> = ({ base, adapterId, endpointId, t, toast, dlg 
   }, [base, adapterId, endpointId]);
   useEffect(() => { void load(); }, [load]);
 
+  const official = base.startsWith('/groups/qq_official/') && !!adapterId;
+  const botState = useBotState({ path: base + '/qq-official-admin', adapterId, endpointId }, official);
+  const canRemove = !official || qqGrant(botState.data, 'remove_member') !== false;
   const canManage = botRole === 'admin' || botRole === 'owner';
   const isOwner = botRole === 'owner';
   const act = async (userId: string, action: string, extra: Record<string, unknown> = {}) => {
@@ -1168,7 +1177,7 @@ const MembersTab: React.FC<any> = ({ base, adapterId, endpointId, t, toast, dlg 
                     <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => void act(m.userId, 'unban')}>{t('groups.act_unban')}</Button>
                     <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={async () => { const c = await dlg.prompt({ title: t('groups.act_card'), description: t('groups.card_prompt'), defaultValue: m.card }); if (c !== null) void act(m.userId, 'card', { card: c }); }}>{t('groups.act_card')}</Button>
                     {isOwner && <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={async () => { const ti = await dlg.prompt({ title: t('groups.act_title'), description: t('groups.title_prompt'), defaultValue: m.title }); if (ti !== null) void act(m.userId, 'title', { title: ti }); }}>{t('groups.act_title')}</Button>}
-                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-destructive" onClick={async () => { if (await dlg.confirm({ title: t('groups.act_kick'), description: t('groups.kick_confirm'), destructive: true, confirmText: t('groups.act_kick') })) void act(m.userId, 'kick'); }}>{t('groups.act_kick')}</Button>
+                    <Button size="sm" disabled={!canRemove} variant="ghost" className="h-7 px-2 text-xs text-destructive" onClick={async () => { if (await dlg.confirm({ title: t('groups.act_kick'), description: t('groups.kick_confirm'), destructive: true, confirmText: t('groups.act_kick') })) void act(m.userId, 'kick'); }}>{t('groups.act_kick')}</Button>
                   </div>
                 )}
               </div>
@@ -1194,19 +1203,23 @@ interface QQJoinStrategy {
   created_at?: string; updated_at?: string; remark?: string;
 }
 const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast, dlg }) => {
-  const [section, setSection] = useState<'requests' | 'mute' | 'strategies'>('requests');
+  const { t } = useTranslation();
+  const [section, setSection] = useState<'status' | 'announces' | 'requests' | 'mute' | 'strategies'>('status');
   const [loading, setLoading] = useState(false);
   const [muteData, setMuteData] = useState<any>({ global_rule: {}, members: [] });
   const [requests, setRequests] = useState<QQJoinRequest[]>([]);
   const [strategies, setStrategies] = useState<QQJoinStrategy[]>([]);
   const [memberOpenId, setMemberOpenId] = useState('');
   const [muteMinutes, setMuteMinutes] = useState('10');
-  const apiPath = `${base}/qq-official-admin`;
+  const apiPath = base + '/qq-official-admin';
+  const scope = { path: apiPath, adapterId, endpointId };
+  const overview = section === 'status' || section === 'announces';
 
   const load = useCallback(async () => {
+    if (section === 'status' || section === 'announces') return;
     setLoading(true);
     try {
-      const q = new URLSearchParams({ section, adapterId: adapterId || '', endpointId: endpointId || '', limit: '100' });
+      const q = new URLSearchParams({ section, adapterId: adapterId || '', endpointId: endpointId || '', limit: section === 'requests' ? '50' : '100' });
       const d = await jget<any>(`${apiPath}?${q}`);
       if (section === 'mute') setMuteData({ global_rule: d?.global_rule || {}, members: d?.members || [] });
       else if (section === 'requests') setRequests(d?.list || []);
@@ -1267,23 +1280,23 @@ const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast,
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between">
+      {!overview && <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="text-sm font-medium">QQ 官方群管理</div>
+          <div className="text-sm font-medium">{t('qq_group.title')}</div>
           <p className="text-xs text-muted-foreground">机器人必须是群管理员；接口权限和频率限制由 QQ 官方平台控制。</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className={cn('mr-2 h-4 w-4', loading && 'animate-spin')} />刷新</Button>
-      </div>
+      </div>}
       <Tabs value={section} onValueChange={(value) => setSection(value as typeof section)} className="space-y-4">
-      <TabsList aria-label="QQ 官方群管理">
-        {([['requests', UserPlus, '入群申请'], ['mute', ShieldBan, '群禁言'], ['strategies', ShieldCheck, '自动审批策略']] as const).map(([key, Icon, label]) => (
+      <TabsList aria-label={t('qq_group.title')} className="flex h-auto flex-wrap">
+        {([['status', Settings2, t('qq_group.status')], ['announces', ScrollText, t('qq_group.announces')], ['requests', UserPlus, '入群申请'], ['mute', ShieldBan, '群禁言'], ['strategies', ShieldCheck, '自动审批策略']] as const).map(([key, Icon, label]) => (
           <TabsTrigger key={key} value={key}>
             <Icon className="h-4 w-4" />{label}
           </TabsTrigger>
         ))}
       </TabsList>
       <TabsContent value={section} className="mt-0">
-      {loading ? <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : section === 'requests' ? (
+      {section === 'status' ? <QQGroupStatus scope={scope} /> : section === 'announces' ? <QQAnnouncements scope={scope} /> : loading ? <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : section === 'requests' ? (
         <div className="space-y-2">
           {requests.length === 0 ? <div className="rounded-lg border py-12 text-center text-sm text-muted-foreground">当前没有待处理的入群申请</div> : requests.map((r) => (
             <div key={r.join_request_id} className="rounded-lg border p-3 space-y-2">
@@ -1673,7 +1686,7 @@ const FilesTab: React.FC<any> = ({ base, t, toast }) => {
 };
 
 // C#106：玩家私聊页复用同一套模拟聊天 UI；私聊没有群历史/戳一戳/群文件能力。
-export const ChatTab: React.FC<any> = ({ base, platform, t, toast, privateChat = false, channels = [], channelKey: controlledKey }) => {
+export const ChatTab: React.FC<any> = ({ base, platform, t, toast, dlg, privateChat = false, channels = [], channelKey: controlledKey }) => {
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [input, setInput] = useState('');
   const [zoom, setZoom] = useState<string | null>(null);
@@ -1698,9 +1711,37 @@ export const ChatTab: React.FC<any> = ({ base, platform, t, toast, privateChat =
   };
   const toLatest = () => { const el = boxRef.current; if (el) { el.scrollTo(0, el.scrollHeight); setStick(true); } };
 
+  const officialGroup = !privateChat && activePlatform === 'qq_official' && !!activeChannel.adapterAccount;
+  const grants = useBotState({ path: activeBase + '/qq-official-admin',
+    adapterId: activeChannel.adapterAccount, endpointId: activeChannel.endpointId }, officialGroup);
+  const canRecallMember = !grants.error && qqGrant(grants.data, 'recall_others_message') === true;
+  const historyUrl = activeBase + '/messages' + (officialGroup
+    ? '?' + new URLSearchParams({ adapterAccount: activeChannel.adapterAccount }) : '');
   const poll = useCallback(async () => {
-    try { const d = await jget<ChatLine[]>(`${activeBase}/messages`); setLines(d || []); } catch { /* ignore */ }
-  }, [activeBase]);
+    try { const d = await jget<ChatLine[]>(historyUrl); setLines(d || []); } catch { /* ignore */ }
+  }, [historyUrl]);
+  const [recalling, setRecalling] = useState(false);
+  const recall = async (line: ChatLine) => {
+    if (!line.msgId || !officialGroup || recalling || !dlg) return;
+    const path = activeBase + '/qq-official-admin';
+    const scope = { adapterId: activeChannel.adapterAccount, endpointId: activeChannel.endpointId };
+    setRecalling(true);
+    try {
+      if (!line.self) {
+        const check = await readQQ<{ can_recall_member?: boolean }>({ path, ...scope }, 'recallCheck', { messageId: line.msgId });
+        if (!check.can_recall_member) { toast({ title: t('qq_group.no_recall') }); return; }
+      }
+      if (!await dlg.confirm({ title: t('qq_group.recall'), description: line.content.slice(0, 120),
+        confirmText: t('qq_group.recall'), destructive: true })) return;
+      if (Date.now() / 1000 - line.time >= 120) { toast({ title: t('qq_group.expired') }); return; }
+      await apiClient.post(path, { ...scope, action: line.self ? 'recall' : 'recallMember', messageId: line.msgId });
+      toast({ title: t('qq_group.recalled') });
+      await poll();
+    } catch (e) {
+      toast({ title: t('qq_group.' + qqGroupError(e)) });
+      if (qqGroupError(e) === 'recalled') await poll();
+    } finally { setRecalling(false); }
+  };
   useEffect(() => {
     void poll();
     const id = setInterval(poll, 3000);
@@ -1775,6 +1816,8 @@ export const ChatTab: React.FC<any> = ({ base, platform, t, toast, privateChat =
                 {l.userId && <span className="font-mono opacity-60">{l.userId}</span>}
                 {/* C#44: 已撤回标注（内容仍显示） */}
                 {l.recalled && <Badge variant="outline" className="h-4 px-1 text-[10px] text-destructive border-destructive/40">{t('groups.chat_recalled')}</Badge>}
+                {officialGroup && dlg && !l.recalled && l.msgId && l.time <= Date.now() / 1000 && Date.now() / 1000 - l.time < 120 &&
+                  <button className="hover:underline" disabled={recalling || (!l.self && !canRecallMember)} onClick={() => void recall(l)}>{t('qq_group.recall')}</button>}
                 {/* C#42: 戳一戳（对方消息） */}
                 {!privateChat && !l.self && l.userId && (
                   <button title={t('groups.chat_poke')} onClick={() => poke(l.userId)}

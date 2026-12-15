@@ -10,6 +10,7 @@ The frontend of the Dice!Next local admin panel. It talks to the backend API to 
 
 - Dashboard, system settings and adapter connection management.
 - Groups, users, permissions and simulated chat.
+- QQ group tools show per-bot permissions, message scope and announcements. Authorized admins can recall regular members’ messages within two minutes.
 - Character sheets, rule packs, JavaScript / Lua plugins and data management.
 - Session log tables, game cards, log export and upload actions.
 - Simplified Chinese, Traditional Chinese, English and Japanese interfaces.

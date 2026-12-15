@@ -376,7 +376,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   e('page-decks', '/decks', 'nav.decks', 'decks.title', '牌堆 deck draw 抽取 upload', 'decks.subtitle'),
   e('page-files', '/files', 'nav.data_mgmt', 'image_resources.title', '文件管理 檔案管理 图片 圖片 资源 資源 上传 上傳 预览 預覽 文件夹 資料夾 复制图片代码 複製圖片代碼 image resources files asset upload preview folder copy code move rename recycle bin deck plugin', 'image_resources.help'),
   e('files-official-host', '/files', 'nav.data_mgmt', 'image_resources.officialHost', '官机图床 官機圖床 QQ 官方 素材管理 图片素材 qqbot-media markdown 100 张 缓存 快取 LRU', 'image_resources.officialHostHint', false, 'official'),
-  e('page-groups', '/groups', 'nav.groups', 'groups.title', '群组 群組 group settings bot on off welcome notice', 'groups.subtitle'),
+  e('page-groups', '/groups', 'nav.groups', 'groups.title', '群组 群組 group settings bot on off welcome notice QQ 官方群管 群公告 入群须知 入群須知 机器人权限 機器人權限 撤回 announcements permissions recall お知らせ', 'groups.subtitle'),
   e('page-players', '/players', 'nav.players', 'players.title', '玩家 用户 用戶 player character card binding', 'players.subtitle'),
   e('page-permissions', '/permissions', 'nav.banlist', 'banlist.title', '权限 權限 permission black list ban trust admin master whitelist', 'banlist.desc'),
   e('page-schedules', '/schedules', 'nav.schedules', 'nav.schedules', '定时任务 定時任務 schedule cron timer plugin command lua 群 指令', 'schedules.subtitle', true),
