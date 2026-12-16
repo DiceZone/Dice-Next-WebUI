@@ -9,6 +9,18 @@ import {
 const updateEntry = SETTINGS_SEARCH_ENTRIES.find((entry) => entry.id === 'about-update');
 assert.ok(updateEntry);
 
+test('storage cleanup search opens the storage tab in all locales', () => {
+  const entry = SETTINGS_SEARCH_ENTRIES.find((item) => item.id === 'performance-storage');
+  assert.equal(entry.path, '/performance');
+  assert.equal(entry.tab, 'storage');
+  for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
+    const messages = JSON.parse(fs.readFileSync(new URL(`../src/i18n/locales/${locale}.json`, import.meta.url), 'utf8'));
+    const doc = {title: messages.storage.title, description: messages.storage.scope, page: messages.performance.title, keywords: entry.keywords};
+    assert.ok(matchSettingsSearch(doc.title, doc));
+    assert.ok(matchSettingsSearch('cleanup', doc));
+  }
+});
+
 test('SN automatic sync is searchable in every locale', () => {
   const entry = SETTINGS_SEARCH_ENTRIES.find((item) => item.id === 'settings-sn-auto');
   assert.ok(entry);

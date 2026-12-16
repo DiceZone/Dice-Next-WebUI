@@ -16,6 +16,7 @@ import { available, chartSegments, chartSpan, formatReading, mergePerformance,
   type Metric, type PerformanceHistory, type PerformanceSnapshot, type ResourcePoint } from '@/lib/performance-history';
 import { cn } from '@/lib/utils';
 import { HardwareInfo } from '@/components/performance/hardware-info';
+import { StoragePanel, storageKey } from '@/components/performance/storage-panel';
 
 const queryKey = ['panel', 'performance'];
 const clock = (t: number) => new Date(t * 1000).toTimeString().slice(0, 8);
@@ -143,11 +144,13 @@ function PerformanceRow({ rows, info, end, span, lines, icon: Icon, title }: Row
 export function PerformancePage() {
   const { t } = useTranslation();
   const tour = useTourActive();
-  const hardware = useLocation({ select: location => location.search.tab === 'hardware' }) && !tour;
+  const tab = useLocation({ select: location => String(location.search.tab ?? '') });
+  const hardware = tab === 'hardware' && !tour;
+  const storage = tab === 'storage' && !tour;
   const [minutes, setMinutes] = React.useState(60);
   const demo = React.useMemo(() => tour ? preview() : undefined, [tour]);
   const query = useQuery({
-    queryKey, enabled: !tour, refetchInterval: 5000, staleTime: 0,
+    queryKey, enabled: !tour && !storage, refetchInterval: 5000, staleTime: 0,
     queryFn: async () => {
       const old = panelQueryClient.getQueryData<PerformanceHistory>(queryKey);
       const { data } = await apiClient.get<PerformanceSnapshot>('/system/sysinfo?performance=1&since=' + (old?.cursor ?? 0));
@@ -189,7 +192,17 @@ export function PerformancePage() {
   ].filter(Boolean);
   const core = info && !hardware && card(row(Box, [line('proc_rss_mb', 'core_rss'), line('proc_swap_mb', 'core_swap'),
     ...(info.os_id === 'macos' ? [line('proc_compressed_mb', 'core_compressed')] : [])]));
-  const refresh = <Button variant="outline" size="sm" disabled={tour || query.isFetching} onClick={() => void query.refetch()}>
+  if (storage) return <div className="space-y-4" data-setting-anchor="performance-storage">
+    <PageHeader title={t('storage.title')} icon={HardDrive} description={t('storage.scope')} help={t('storage.safe')}
+      actions={<Button asChild variant="outline" size="sm"><a href="#/performance">
+        <ArrowLeft className="h-4 w-4" />{t('performance.title')}
+      </a></Button>} />
+    <StoragePanel />
+  </div>;
+  const refresh = <Button variant="outline" size="sm" disabled={tour || query.isFetching} onClick={() => {
+    void query.refetch();
+    if (!hardware) void panelQueryClient.refetchQueries({ queryKey: storageKey, type: 'active' });
+  }}>
     <RefreshCw className={cn('h-4 w-4', !tour && query.isFetching && 'animate-spin')} />{t('common.refresh')}
   </Button>;
   return <div className="space-y-4" data-setting-anchor={hardware ? 'performance-hardware' : 'page-performance'}>
@@ -199,13 +212,16 @@ export function PerformancePage() {
           <ArrowLeft className="h-4 w-4" />{t('performance.title')}
         </a></Button>{refresh}
       </div>} /> :
-    <PageHeader title={t('performance.title')} icon={Activity} description={t('performance.subtitle')} help={[t('performance.isolate'), t('performance.scope'), t('performance.help'), t('hardware.subtitle')].join('\n\n')}
+    <PageHeader title={t('performance.title')} icon={Activity} description={t('performance.subtitle')} help={[t('performance.isolate'), t('performance.scope'), t('performance.help'), t('hardware.subtitle'), t('storage.scope'), t('storage.safe')].join('\n\n')}
       actions={<div className="flex flex-wrap items-center gap-2" data-tour="performance-range">
         <div role="group" aria-label={t('performance.range')} className="flex rounded-lg bg-muted p-1">
           {[10, 30, 60].map(m => <button key={m} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)}
             className={cn('rounded-md px-3 py-1.5 text-xs font-medium tabular-nums', m === minutes ? 'bg-background shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
             {m} {t('performance.min')}</button>)}
         </div>
+        <Button asChild variant="outline" size="sm"><a href="#/performance?tab=storage" data-tour="performance-storage">
+          <HardDrive className="h-4 w-4" />{t('storage.title')}
+        </a></Button>
         <Button asChild variant="outline" size="sm"><a href="#/performance?tab=hardware" data-tour="performance-hardware">
           <CircuitBoard className="h-4 w-4" />{t('hardware.title')}
         </a></Button>{refresh}
@@ -229,6 +245,7 @@ export function PerformancePage() {
           {core}
         </>}
       </div>
+      {!tour && <StoragePanel compact />}
       <p className="text-xs leading-relaxed text-muted-foreground">{t('performance.isolate')} {t('performance.note')}</p>
     </>}
   </div>;

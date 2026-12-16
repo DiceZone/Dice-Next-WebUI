@@ -5,7 +5,7 @@ export interface SettingsSearchEntry {
   titleKey: string;
   descriptionKey?: string;
   keywords?: string;
-  tab?: 'windows' | 'push' | 'audit' | 'official' | 'hardware';
+  tab?: 'windows' | 'push' | 'audit' | 'official' | 'hardware' | 'storage';
   featured?: boolean;
 }
 
@@ -357,6 +357,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   e('page-logs', '/logs', 'nav.logs', 'logs.title', '跑团记录 跑團記錄 日志 日誌 log record game export 导出 匯出', 'logs.subtitle'),
   e('page-roadmap', '/roadmap', 'nav.roadmap', 'roadmap.title', '开发计划 開發計畫 roadmap progress todo changelog 更新日志 更新日誌', 'roadmap.subtitle'),
   e('page-settings', '/settings', 'nav.settings', 'settings.title', '系统设置 系統設定 settings configuration preferences 全局 全域', 'settings.subtitle'),
+  e('performance-storage', '/performance', 'performance.title', 'storage.title', '垃圾文件 存储管理 磁盘占用 清理 儲存管理 暫存檔 ストレージ 削除 storage disk cleanup cache logs', 'storage.scope', false, 'storage'),
   e('performance-hardware', '/performance', 'performance.title', 'hardware.title', '硬件信息 硬體資訊 處理器 处理器 型号 型號 主频 記憶體 文件系统 挂载点 ハードウェア情報 周波数 hardware cpu model frequency cores filesystem screen', 'hardware.subtitle', false, 'hardware'),
   e('page-performance', '/performance', 'performance.title', 'performance.title', '性能统计 效能統計 パフォーマンス 内存 記憶體 交换空间 交換空間 压缩 核心 硬盘 磁盘 硬碟 读写 平均负载 平均負載 网络流量 網路流量 メモリ ディスク ネットワーク 平均負荷 memory ram swap rss cpu disk io i/o network traffic load average performance history trend Android 隐藏指标 隱藏指標 非表示 hidden metrics', 'performance.subtitle', true),
   e('page-webui', '/webui-settings', 'nav.webui', 'webui.title', 'webui 设置 設定 panel server login auth password port theme', 'webui.desc'),

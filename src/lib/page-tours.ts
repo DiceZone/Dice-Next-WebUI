@@ -55,6 +55,7 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
     step(heading, 'performance.title', 'overview', 'performance.subtitle'),
     step('[data-tour="performance-range"]', 'performance.range', 'filter'),
     step('[data-tour="performance-hardware"]', 'hardware.title', 'inspect', 'hardware.subtitle'),
+    step('[data-tour="performance-storage"]', 'storage.title', 'inspect', 'storage.safe'),
     step('[data-tour="performance-core"]', 'performance.core', 'inspect', 'performance.help'),
   ]),
   '/statistics': profile('statistics.title', [
