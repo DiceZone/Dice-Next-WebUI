@@ -2441,6 +2441,16 @@
       "__unclassified__": "未分類"
     },
     "text_labels": {
+      "log_new": "ログの新規作成",
+      "log_on": "記録再開",
+      "log_resumed": "一時停止メッセージを引用して再開",
+      "log_off": "記録の一時停止",
+      "log_ended": "終了してアップロード",
+      "log_halted": "アップロードせず終了",
+      "log_status": "記録中の状態",
+      "log_paused_status": "一時停止中の状態",
+      "log_already_on": "記録開始済み",
+      "log_exists": "既存ログの記録中",
       "boton": "指定グループの有効化",
       "botoff": "指定グループの無効化",
       "usage": "使い方",

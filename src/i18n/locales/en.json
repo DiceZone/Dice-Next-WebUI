@@ -2441,6 +2441,16 @@
       "__unclassified__": "Uncategorized"
     },
     "text_labels": {
+      "log_new": "New log",
+      "log_on": "Resume logging",
+      "log_resumed": "Resume with a quote of the pause message",
+      "log_off": "Pause logging",
+      "log_ended": "End and upload",
+      "log_halted": "End without uploading",
+      "log_status": "Recording status",
+      "log_paused_status": "Paused status",
+      "log_already_on": "Already recording",
+      "log_exists": "Log already active",
       "boton": "Enable a specified group",
       "botoff": "Disable a specified group",
       "usage": "Usage",

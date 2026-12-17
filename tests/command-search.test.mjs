@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { commandMatches } from '../.test-dist/lib/command-text-catalog.js';
+import { commandMatches, filterAndSortTexts } from '../.test-dist/lib/command-text-catalog.js';
 
 const rows = [
   { cmd: '.r', title: '掷骰', category: '掷骰', example: '.r 3d6', desc: '通用掷骰', replies: [{ key: 'dice.roll', default: '{nick} 掷出了 {result}', override: null }] },
@@ -29,4 +29,15 @@ test('the search box sits above the category tabs instead of only inside the all
   const tabs = page.indexOf('<Tabs value={cat}');
   assert.ok(search > 0 && search < tabs);
   assert.ok(page.includes('const shown = searching ? matchedRows'));
+});
+
+test('optional log variables are discoverable even when the default reply omits them', () => {
+  const reply = { key: 'log.off', default: '已暂停', override: null,
+    vars: [{ name: 'log_name', desc: '跑团日志名称', optional: true }] };
+  const command = { ...rows[2], replies: [reply] };
+  const text = { ...reply, group: 'log', example: '.log off', description: '暂停', categories: ['团务'] };
+  for (const query of ['{log_name}', '日志名称']) {
+    assert.equal(commandMatches(command, query), true);
+    assert.deepEqual(filterAndSortTexts([text], query, '', { field: 'key', direction: 'asc' }), [text]);
+  }
 });

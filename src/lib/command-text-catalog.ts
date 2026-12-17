@@ -14,7 +14,12 @@ export interface CatalogCommand {
   example: string;
   replies: { key: string; example?: string }[];
 }
+type SearchVariable = { name: string; desc: string };
+const variableTerms = (vars?: readonly SearchVariable[]) =>
+  vars?.map(({ name, desc }) => '{' + name + '} ' + desc).join(' ') ?? '';
+
 export interface EditableText {
+  vars?: readonly SearchVariable[];
   key: string;
   group: string;
   default: string;
@@ -65,7 +70,7 @@ export function filterAndSortTexts<T extends EditableText>(
   const value = (text: DescribedText<T>) => sort.field === 'text' ? currentText(text) : text[sort.field];
   return texts.filter((text) => {
     if (category && !text.categories.includes(category)) return false;
-    const content = [text.key, text.v2key, text.description, text.example, currentText(text), ...text.categories]
+    const content = [text.key, text.v2key, text.description, text.example, currentText(text), variableTerms(text.vars), ...text.categories]
       .filter(Boolean).join(' ').toLocaleLowerCase(locale);
     return queryWords.every((word) => content.includes(word));
   }).sort((a, b) => {
@@ -79,7 +84,7 @@ export function filterAndSortTexts<T extends EditableText>(
 
 export interface SearchableCommand {
   cmd: string; title: string; category: string; example: string; desc: string;
-  replies: readonly { key: string; default: string; override: string | null }[];
+  replies: readonly { key: string; default: string; override: string | null; vars?: readonly SearchVariable[] }[];
 }
 
 /**
@@ -93,7 +98,7 @@ export function commandMatches(command: SearchableCommand, query: string, catego
   const content = [
     command.cmd, command.cmd.replace(/(^|\/)\./g, '$1'), command.title, command.example, command.desc,
     command.category, categoryLabel,
-    ...command.replies.flatMap((reply) => [reply.key, templateSummary(reply.override ?? reply.default)]),
+    ...command.replies.flatMap((reply) => [reply.key, templateSummary(reply.override ?? reply.default), variableTerms(reply.vars)]),
   ].filter(Boolean).join(' ').toLocaleLowerCase(locale);
   return words.every((word) => content.includes(word.replace(/^[.。]/, '')));
 }

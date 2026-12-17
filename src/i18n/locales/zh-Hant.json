@@ -2441,6 +2441,16 @@
       "__unclassified__": "未分類"
     },
     "text_labels": {
+      "log_new": "新增日誌",
+      "log_on": "繼續記錄",
+      "log_resumed": "引用暫停訊息後繼續記錄",
+      "log_off": "暫停記錄",
+      "log_ended": "結束並上傳",
+      "log_halted": "結束但不上傳",
+      "log_status": "正在記錄",
+      "log_paused_status": "已暫停",
+      "log_already_on": "重複開啟",
+      "log_exists": "已有日誌",
       "boton": "啟用指定群",
       "botoff": "停用指定群",
       "usage": "使用方法",

@@ -2498,6 +2498,16 @@
       "__unclassified__": "未归类"
     },
     "text_labels": {
+      "log_new": "新建日志",
+      "log_on": "继续记录",
+      "log_resumed": "引用暂停消息后继续记录",
+      "log_off": "暂停记录",
+      "log_ended": "结束并上传",
+      "log_halted": "结束但不上传",
+      "log_status": "正在记录",
+      "log_paused_status": "已暂停",
+      "log_already_on": "重复开启",
+      "log_exists": "已有日志",
       "boton": "启用指定群",
       "botoff": "停用指定群",
       "usage": "使用方法",

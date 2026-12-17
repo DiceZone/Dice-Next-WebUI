@@ -41,7 +41,7 @@ import { previewSimulation, readTemplateSimulation, type TemplateSimulation } fr
 import { belongsInCommandTexts } from '@/lib/help-document';
 import { buildTextMetadata, commandCategory, commandMatches, COMMAND_CATEGORIES, filterAndSortTexts, type TextSort, type TextSortField } from '@/lib/command-text-catalog';
 
-interface Var { name: string; desc: string; }
+interface Var { name: string; desc: string; optional?: boolean; }
 type ReplyFormat = 'plain' | 'markdown';
 interface Reply extends OutcomeText { v2key?: string; example?: string; vars: Var[]; effective?: ResolvedOutcomeText; inherited?: ResolvedOutcomeText; }
 interface Cmd { cmd: string; title: string; category: string; sources: string[]; example: string; desc: string; replies: Reply[]; }
@@ -766,7 +766,7 @@ const EditReplyModal: React.FC<{ lang: string; cmd: string; description: string;
   }, [storedValue, format, previewPlatform, previewStyle, previewPlain, resample, useInherited, reply.inherited, reply.key, previewKey, lang, personaId]);
 
   // Required command fields are checked separately from optional global variables.
-  const exclusiveVars = reply.vars.filter((v) => !GLOBAL_SET.has(v.name) && !isFormFeedVariable(v.name));
+  const exclusiveVars = reply.vars.filter((v) => !v.optional && !GLOBAL_SET.has(v.name) && !isFormFeedVariable(v.name));
   const allowed = new Set([...reply.vars.map((v) => v.name), ...GLOBAL_VARS, ...(reply.legacyReferences ?? []),
     ...Object.values(reply.presets ?? {}).flatMap(preset => variablesOutsidePresentation(preset.value)),
     ...templateLocalNames(variants.map(item => item.text).join('\n')), ...contextNames, 'game.pls', 'game.gms', 'strSelfName', 'strSelfCall', 'strSelfNick']);
