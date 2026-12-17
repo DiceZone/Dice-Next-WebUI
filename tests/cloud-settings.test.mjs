@@ -48,7 +48,9 @@ test('independent cloud page excludes image hosting while basic settings retain 
       assert.ok(!html.includes('data-setting-anchor="settings-master"'));
       assert.ok(!html.includes('data-setting-anchor="settings-image-host"'));
       assert.ok(!html.includes('role="tablist"'));
-      assert.ok(html.includes('骰娘密钥配置管理'));
+      assert.ok(html.includes('骰子之间 API Key'));
+      assert.ok(html.includes('https://account.dice.zone/dashboard/bindings'));
+      assert.ok(html.includes('前往账号中心生成 Key'));
       // Radix emits hidden native selects for form compatibility; the visible UI is styled.
       for (const [select] of html.matchAll(/<select[^>]*>/g)) {
         assert.ok(select.includes('aria-hidden="true"'));
@@ -136,9 +138,13 @@ test('cloud settings vocabulary and labels exist in all four languages', () => {
     const locale = JSON.parse(read('../src/i18n/locales/' + lang + '.json'));
     assert.deepEqual(Object.keys(locale.cloud).sort(), Object.keys(hans.cloud).sort());
     for (const text of Object.values(locale.cloud)) assert.ok(text.trim());
+    assert.equal(locale.adapters.heart_api_key, locale.cloud.keys_title);
+    assert.equal(locale.settings.heartbeat_api_key, locale.adapters.heart_api_key);
+    assert.ok(locale.adapters.heart_api_key_desc.trim());
+    assert.ok(locale.adapters.heart_api_key_link.trim());
   }
   const cases = [
-    ['settings-cloud-keys', ['密钥', 'bdc', 'key']],
+    ['settings-cloud-keys', ['密钥', 'bdc', 'key', '骰子之间', '骰子之間']],
     ['settings-cloudban', ['云黑名单', 'cloudban', '同步']],
     ['settings-cloud-cards', ['云人物卡', '云卡', '授权']],
     ['settings-heartbeat', ['心跳', '骰主', '上报']],

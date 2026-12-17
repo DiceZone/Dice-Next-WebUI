@@ -524,7 +524,7 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
             <div className="flex items-start gap-2">
               <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div className="min-w-0">
-                <HelpLabel htmlFor="heartApiKey" title={builtin && !isEdit ? `${t('adapters.heart_api_key')}（${t('adapters.openopq_key_mandatory')}）` : t('adapters.heart_api_key')} description={<p>{t('adapters.heart_api_key_desc')}</p>} />
+                <HelpLabel htmlFor="heartApiKey" title={builtin && !isEdit ? `${t('adapters.heart_api_key')}（${t('adapters.openopq_key_mandatory')}）` : t('adapters.heart_api_key')} description={<><p>{t('adapters.heart_api_key_desc')}</p><p>{t('cloud.key_warning')}</p></>} />
               </div>
             </div>
             <Input

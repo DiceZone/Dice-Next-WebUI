@@ -325,7 +325,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   e('settings-heartbeat', '/cloud-services', 'cloud.title', 'settings.heartbeat_title', '云服务 雲服務 心跳 骰主 昵称 暱稱 QQ 上报 上報 在线 在線 状态 狀態 骰娘密钥 自動心跳 自动心跳 OpenOPQ API Key heart.dice.zone heartbeat public interval', 'settings.heartbeat_desc', false),
   e('settings-logsite', '/cloud-services', 'cloud.title', 'settings.logsite_title', '云服务 雲服務 日志站 日誌站 log site upload seal protocol', 'settings.logsite_desc', false),
   e('settings-cloud', '/cloud-services', 'nav.settings', 'cloud.title', '云服务 雲服務 cloud bdc 账号中心 帳號中心', 'cloud.desc', true),
-  e('settings-cloud-keys', '/cloud-services', 'cloud.title', 'cloud.keys_title', '骰娘 密钥 密鑰 key token bdc api 账号中心 帳號中心 适配器 適配器 配置 管理 清除', 'cloud.keys_desc', true),
+  e('settings-cloud-keys', '/cloud-services', 'cloud.title', 'cloud.keys_title', '骰子之间 骰子之間 Dice Between 骰娘 密钥 密鑰 key token bdc api 账号中心 帳號中心 适配器 適配器 配置 管理 清除', 'cloud.keys_desc', true),
   e('settings-cloudban', '/cloud-services', 'cloud.title', 'banlist.cloudban_title', '云黑名单 雲黑名單 cloudban 同步 sync 危险 危險 等级 等級 周期 上报 上報 token', 'banlist.cloudban_desc', false),
   e('settings-cloud-cards', '/cloud-services', 'cloud.title', 'cloud.cards_title', '云人物卡 雲人物卡 云卡 雲卡 cloud character card bdc 授权 授權 同步 sync 拉取 pull 上传 上傳 push', 'cloud.cards_desc', false),
   e('settings-autostart', '/settings', 'nav.settings', 'settings.autostart', '开机启动 開機啟動 auto start startup boot windows', 'settings.autostart_desc'),

@@ -72,7 +72,7 @@ export const CloudKeysCard: React.FC = () => {
           <CardTitle className="flex items-center gap-2 text-base">
             <KeyRound className="h-4 w-4" />{t('cloud.keys_title')}
             <FeatureHelp title={t('cloud.keys_title')} description={<>
-              <p>{t('cloud.keys_desc')}</p>
+              <p>{t('adapters.heart_api_key_desc')}</p>
               <p>{t('cloud.key_warning')}</p>
             </>} />
           </CardTitle>
