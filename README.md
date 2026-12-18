@@ -26,7 +26,7 @@ The frontend of the Dice!Next local admin panel. It talks to the backend API to 
 
 ## Development
 
-Requirements: Node.js 26.12.1 or a newer 26.x security release, with the bundled npm.
+Requirements: Node.js 26.15.1 or a newer 26.x security release, with the bundled npm.
 CI uses `26.x` and enforces the latest version; the minimum secure version is checked before building and the actual version is recorded.
 
 ```powershell
