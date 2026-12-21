@@ -85,6 +85,11 @@
     "file": "banlist-page"
   },
   {
+    "path": "/feedback",
+    "component": "FeedbackPage",
+    "file": "feedback-page"
+  },
+  {
     "path": "/performance",
     "component": "PerformancePage",
     "file": "performance-page"

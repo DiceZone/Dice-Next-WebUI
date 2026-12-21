@@ -51,6 +51,11 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
     step('[data-tour="dashboard-server"]', 'dashboard.server_info', 'inspect', 'dashboard.resources_hint'),
     step('[data-tour="dashboard-logs"]', 'dashboard.recent_logs', 'inspect'),
   ]),
+  '/feedback': profile('feedbackCenter.title', [
+    step(heading, 'feedbackCenter.title', 'overview', 'feedbackCenter.help'),
+    step('[data-tour="feedback-inbox"]', 'feedbackCenter.inbox', 'inspect', 'feedbackCenter.help'),
+    step('[data-tour="feedback-new"]', 'feedbackCenter.new', 'create', 'feedbackCenter.privacy'),
+  ]),
   '/performance': profile('performance.title', [
     step(heading, 'performance.title', 'overview', 'performance.subtitle'),
     step('[data-tour="performance-range"]', 'performance.range', 'filter'),
