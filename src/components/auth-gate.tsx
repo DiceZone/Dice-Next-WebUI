@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ADMIN_PASSWORD_MAX_LENGTH, isValidAdminPassword, sanitizeAdminPassword } from '@/lib/admin-password';
+import { ADMIN_PASSWORD_MAX_LENGTH, isValidAdminPassword, sanitizeAdminPassword, sanitizeLoginPassword } from '@/lib/admin-password';
 import { isHttpsPanel, ssoProviderLogo, ssoStartUrl, takeSsoResult, type SsoLoginProvider } from '@/lib/sso';
 import { PANEL_LOGGED_OUT } from '@/lib/panel-session';
 
@@ -9,6 +9,8 @@ import { PANEL_LOGGED_OUT } from '@/lib/panel-session';
  * - 先查 /api/auth/status；未设口令或已登录 → 直接渲染应用。
  * - 局域网访问且尚未设口令 → 提示先到手机上设置，不提供设密表单。
  * - 设了口令且未登录 → 显示登录框，登录成功后写入会话 Cookie（浏览器自动随后续请求带上）。
+ * - 登录框只收标准字符。旧口令含有中文等字符的（nonstandard_password）：核心确定时直接显示更换口令页，
+ *   只存了哈希而无从确定时，登录框下方提供进入更换口令页的入口。
  * 探测失败（后端不可达）时放行，避免把用户锁在外面。
  */
 export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -21,6 +23,8 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [trustDevice, setTrustDevice] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  // 旧口令是否含有登录框不收的字符：yes 确定有，unknown 无从确定，no 没有
+  const [nonstandard, setNonstandard] = useState('no');
   const [ssoProviders, setSsoProviders] = useState<SsoLoginProvider[]>([]);
 
   const check = async () => {
@@ -29,6 +33,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
       const j = await r.json();
       const d = j.data || {};
       setSsoProviders(Array.isArray(d.sso) ? d.sso : []);
+      setNonstandard(d.nonstandard_password || 'no');
       if (d.passwordless) setState('ok');
       else if (d.setup_on_device) setState('wait_device');
       else if (d.need_setup) setState('setup');
@@ -89,7 +94,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
         setNewPw(''); setNewPw2(''); setErr(''); setState('change'); setBusy(false); return;
       }
       if (!r.ok || j?.code !== 0) { setErr(t('auth.wrong')); setBusy(false); return; }
-      setPw('');
+      setPw(''); setNonstandard('no');
       setState('ok');
     } catch {
       setErr(t('auth.error'));
@@ -108,13 +113,36 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
         body: JSON.stringify({ password: pw, new_password: newPw, trust_device: trustDevice }),
       });
       const j = await r.json();
-      if (!r.ok || j?.code !== 0) { setErr(t('auth.change_failed')); setBusy(false); return; }
-      setPw(''); setNewPw(''); setNewPw2(''); setState('ok');
+      if (!r.ok || j?.code !== 0) { setErr(t(r.status === 401 ? 'auth.wrong' : 'auth.change_failed')); setBusy(false); return; }
+      setPw(''); setNewPw(''); setNewPw2(''); setNonstandard('no'); setState('ok');
     } catch {
       setErr(t('auth.error'));
     }
     setBusy(false);
   };
+  const ssoLogin = ssoProviders.length > 0 && (
+    <div className="mt-5 space-y-2">
+      <div className="flex items-center gap-3 text-xs text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />{t('sso.login_divider')}<span className="h-px flex-1 bg-border" />
+      </div>
+      {ssoProviders.map((provider) => {
+        const logo = ssoProviderLogo(provider);
+        return (
+          <button
+            key={provider.id}
+            type="button"
+            disabled={!isHttpsPanel()}
+            onClick={() => { window.location.href = ssoStartUrl(provider.id); }}
+            className="flex w-full items-center justify-center gap-2 rounded-md border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
+          >
+            {logo && <img src={logo} alt="" aria-hidden="true" className="h-4 w-4 shrink-0 object-contain" />}
+            {t('sso.login_with', { name: provider.kind === 'bdc' ? t('sso.bdc_name') : provider.name })}
+          </button>
+        );
+      })}
+      {!isHttpsPanel() && <p className="text-xs text-muted-foreground">{t('sso.https_required')}</p>}
+    </div>
+  );
   if (state === 'loading') return <div role="status" aria-label={t('common.loading')} className="flex min-h-screen items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-muted border-t-primary" /></div>;
   if (state === 'ok') return <>{children}</>;
 
@@ -205,7 +233,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
     );
   }
 
-  if (state === 'change') {
+  if (state === 'change' || nonstandard === 'yes') {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background text-foreground px-4">
         <div aria-hidden className="login-orb login-orb-a" />
@@ -218,11 +246,23 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <p className="mt-0.5 text-sm font-medium text-muted-foreground">{t('auth.change_title')}</p>
           </div>
           <p className="mb-4 text-xs text-muted-foreground">{t('auth.change_desc')}</p>
+          <label className="mb-1.5 block text-sm font-medium" htmlFor="change-old">{t('auth.change_old')}</label>
+          <input
+            id="change-old"
+            type="password"
+            autoFocus={!pw}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            className="mb-4 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring/40"
+          />
           <label className="mb-1.5 block text-sm font-medium" htmlFor="change-pw">{t('auth.setup_password')}</label>
           <input
             id="change-pw"
             type="password"
-            autoFocus
+            autoFocus={Boolean(pw)}
             autoComplete="new-password"
             autoCapitalize="none"
             spellCheck={false}
@@ -254,11 +294,22 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           {err && <p className="mb-3 text-sm text-destructive">{err}</p>}
           <button
             type="submit"
-            disabled={busy || !newPw || !newPw2}
+            disabled={busy || !pw || !newPw || !newPw2}
             className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
             {busy ? t('auth.logging_in') : t('auth.change_submit')}
           </button>
+          {nonstandard !== 'yes' && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => { setPw(''); setNewPw(''); setNewPw2(''); setErr(''); setState('login'); }}
+              className="mt-3 w-full text-center text-xs text-muted-foreground hover:text-foreground"
+            >
+              {t('common.back')}
+            </button>
+          )}
+          {ssoLogin}
         </form>
 
         <p className="relative mt-6 text-xs text-muted-foreground">Dice!Next © 2025-2026 DiceZone</p>
@@ -284,7 +335,11 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           autoFocus
           autoComplete="current-password"
           value={pw}
-          onChange={(e) => setPw(e.target.value)}
+          onChange={(e) => {
+            const kept = sanitizeLoginPassword(e.target.value);
+            setErr(kept === e.target.value ? '' : t('auth.ascii_only'));
+            setPw(kept);
+          }}
           placeholder={t('auth.prompt')}
           className="mb-4 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring/40"
         />
@@ -300,29 +355,17 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
         >
           {busy ? t('auth.logging_in') : t('auth.login')}
         </button>
-        {ssoProviders.length > 0 && (
-          <div className="mt-5 space-y-2">
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />{t('sso.login_divider')}<span className="h-px flex-1 bg-border" />
-            </div>
-            {ssoProviders.map((provider) => {
-              const logo = ssoProviderLogo(provider);
-              return (
-                <button
-                  key={provider.id}
-                  type="button"
-                  disabled={!isHttpsPanel()}
-                  onClick={() => { window.location.href = ssoStartUrl(provider.id); }}
-                  className="flex w-full items-center justify-center gap-2 rounded-md border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
-                >
-                  {logo && <img src={logo} alt="" aria-hidden="true" className="h-4 w-4 shrink-0 object-contain" />}
-                  {t('sso.login_with', { name: provider.kind === 'bdc' ? t('sso.bdc_name') : provider.name })}
-                </button>
-              );
-            })}
-            {!isHttpsPanel() && <p className="text-xs text-muted-foreground">{t('sso.https_required')}</p>}
-          </div>
+        {nonstandard === 'unknown' && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => { setPw(''); setNewPw(''); setNewPw2(''); setErr(''); setState('change'); }}
+            className="mt-3 w-full text-center text-xs text-muted-foreground hover:text-foreground"
+          >
+            {t('auth.change_entry')}
+          </button>
         )}
+        {ssoLogin}
       </form>
 
       <p className="relative mt-6 text-xs text-muted-foreground">Dice!Next © 2025-2026 DiceZone</p>
