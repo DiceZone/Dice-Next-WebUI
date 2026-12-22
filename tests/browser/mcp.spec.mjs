@@ -42,8 +42,8 @@ test('server-clock expiry, pagination and selected card summaries', async ({ pag
   await grants.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(grants.getByText('浏览器演示 11', { exact: true })).toBeVisible();
   await grants.getByRole('button', { name: '上一页', exact: true }).click();
-  await first.getByRole('button', { name: '编辑授权' }).click();
-  const dialog = page.getByRole('dialog', { name: '编辑授权' });
+  await first.getByRole('button', { name: '编辑 MCP 访问授权' }).click();
+  const dialog = page.getByRole('dialog', { name: '编辑 MCP 访问授权' });
   await expect(dialog.getByText('#7 · 调查员·随春生')).toBeVisible();
   await expect(dialog.getByText('所属用户: 演示用户 A')).toBeVisible();
   await expect(dialog.getByText(/所属用户已变化/)).toBeVisible();
@@ -62,8 +62,8 @@ test('server-clock expiry, pagination and selected card summaries', async ({ pag
 
 test('local self-check displays scope, permissions and clears token after use', async ({ page }, testInfo) => {
   const { errors, requests } = await fixture(page);
-  await page.getByRole('button', { name: '本机连接自检', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: '本机连接自检' });
+  await page.getByRole('button', { name: 'MCP 本机连接自检', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'MCP 本机连接自检' });
   await expect(dialog.getByText(/不验证公网域名/)).toBeVisible();
   await dialog.getByLabel('已有 MCP 凭据（可选）').fill(fixtureToken);
   await dialog.getByRole('combobox').click();
@@ -157,8 +157,8 @@ test('narrow-screen editor and server-filtered audit remain usable', async ({ pa
   await audit.getByRole('combobox').last().click();
   await page.getByRole('option', { name: '已拒绝', exact: true }).click();
   await expect(audit.getByText('共 13 条', { exact: false })).toBeVisible();
-  await page.getByTestId(`mcp-grant-${firstId}`).getByRole('button', { name: '编辑授权' }).click();
-  const dialog = page.getByRole('dialog', { name: '编辑授权' });
+  await page.getByTestId(`mcp-grant-${firstId}`).getByRole('button', { name: '编辑 MCP 访问授权' }).click();
+  const dialog = page.getByRole('dialog', { name: '编辑 MCP 访问授权' });
   await dialog.getByLabel('应用／授权使用人标签').fill('窄屏名称');
   await dialog.evaluate(async (element) => { await Promise.all(element.getAnimations().map((animation) => animation.finished)); });
   const bounds = await dialog.boundingBox();

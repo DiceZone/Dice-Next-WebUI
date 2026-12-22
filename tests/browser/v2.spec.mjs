@@ -240,8 +240,8 @@ test('official materials show thumbnails on entry and upload, paginate and delet
   await materials.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(materials.getByRole('button', { name: '下一页', exact: true })).toBeDisabled();
   expect(calls.some(call => call.params.cursor === 'page2')).toBe(true);
-  await materials.getByLabel('上传图片', { exact: true }).setInputFiles({ name: 'upload.png', mimeType: 'image/png', buffer: png });
-  await materials.locator('button').filter({ hasText: /^上传图片$/ }).click();
+  await materials.getByLabel('上传图片素材', { exact: true }).setInputFiles({ name: 'upload.png', mimeType: 'image/png', buffer: png });
+  await materials.locator('button').filter({ hasText: /^上传图片素材$/ }).click();
   await expect(materials.getByRole('status')).toContainText('图片上传成功');
   expect(calls.find(call => call.action === 'qq_material_upload').params.base64).toBe(png.toString('base64'));
   await materials.getByRole('button', { name: '更多', exact: true }).click();
@@ -257,11 +257,11 @@ test('official picture composer validates inputs and sends the selected native c
   await page.route('**/api/adapters/*/qq-official-actions', async route => { calls.push(route.request().postDataJSON()); await route.fulfill({ json: { code: 0, data: { id: 'sent' } } }); });
   await page.goto('/#/qq-official?focus=qq-messages');
   const composer = page.locator('[data-setting-anchor="qq-messages"]');
-  await composer.getByLabel('标题（1–50 字）').fill('调查员日报');
-  await composer.getByLabel('描述（1–200 字）').fill('本周团务');
+  await composer.getByLabel('卡片标题（1–50 字）').fill('调查员日报');
+  await composer.getByLabel('卡片描述（1–200 字）').fill('本周团务');
   await composer.getByLabel('跳转链接（HTTPS）').fill('http://example.test/news');
-  await composer.getByLabel('图片链接（HTTPS）').fill('https://example.test/image.png');
-  await composer.getByLabel('接收对象 OpenID').fill('group-openid');
+  await composer.getByLabel('卡片封面图片链接（HTTPS）').fill('https://example.test/image.png');
+  await composer.getByLabel('接收群或用户的 OpenID').fill('group-openid');
   await expect(composer.getByRole('button', { name: '发送', exact: true })).toBeDisabled();
   await composer.getByLabel('跳转链接（HTTPS）').fill('https://example.test/news');
   await composer.getByRole('button', { name: '发送', exact: true }).click();
@@ -911,8 +911,8 @@ test('cleanup settings separate retention from platform actions and persist grou
   });
   await page.goto('/#/settings?tab=advanced&focus=settings-friend-clean');
   const card = page.locator('[data-setting-anchor="settings-friend-clean"]');
-  await expect(card.getByText('本地记录保留', { exact: true })).toBeVisible();
-  await expect(card.getByText('平台清理操作', { exact: true })).toBeVisible();
+  await expect(card.getByText('自动清理本地记录', { exact: true })).toBeVisible();
+  await expect(card.getByText('自动删除好友与退出群聊', { exact: true })).toBeVisible();
   await card.locator('#cleanup-groupDays').fill('45');
   await card.locator('#cleanup-userRecordDays').fill('180');
   await card.getByRole('button', { name: '保存', exact: true }).click();
@@ -1016,13 +1016,13 @@ test('statistics preserves all dates, online history and both active rankings', 
 
 test('statistics range uses one selector and keeps yesterday distinct from today', async ({ page }) => {
   await page.goto('/#/statistics');
-  const filter = page.getByRole('combobox', { name: '统计区间' });
+  const filter = page.getByRole('combobox', { name: '统计日期范围' });
   await expect(filter).toContainText('7');
-  for (const label of ['今天', '昨天', '自定义范围']) {
+  for (const label of ['今天', '昨天', '自定义日期范围']) {
     await filter.click();
     await page.getByRole('option', { name: label, exact: true }).click();
     await expect(filter).toContainText(label);
-    if (label !== '自定义范围')
+    if (label !== '自定义日期范围')
       await expect(page.getByTestId('v2-daily-trend').locator('.recharts-xAxis .recharts-cartesian-axis-tick-value')).toHaveCount(1);
   }
   await expect(page.getByRole('button', { name: '开始日期' })).toBeVisible();

@@ -38,7 +38,7 @@ test('one destination, multiple senders, independent sources and no third-party 
   await dialog.getByRole('checkbox', { name: /备用骰娘/ }).check();
   await select(page, dialog.locator('#notice-source-0'), '指定账号（可多选）');
   await dialog.getByTestId('notice-policy-0').getByRole('checkbox', { name: /主骰娘/ }).check();
-  await select(page, dialog.locator('#notice-subscription-0'), '按通知级别');
+  await select(page, dialog.locator('#notice-subscription-0'), '按通知级别订阅');
   await dialog.getByRole('checkbox', { name: '例行通知', exact: true }).uncheck();
   await dialog.getByRole('button', { name: '保存', exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -84,7 +84,7 @@ test('search deep links open destination settings even when already on this page
 
 test('missing SMTP blocks saving and links to shared settings without losing the draft', async ({ page }) => {
   const { writes } = await fixture(page, { smtp: false }); const dialog = await open(page);
-  await select(page, dialog.locator('#notice-kind'), '邮件');
+  await select(page, dialog.locator('#notice-kind'), '邮件（SMTP）');
   await expect(dialog.getByRole('alert')).toContainText('尚无可用 SMTP 配置');
   await expect(dialog.getByRole('link', { name: '配置 SMTP' })).toHaveAttribute('href', '#/settings?focus=settings-identity-email');
   await dialog.getByLabel('收件人邮箱').fill('owner@example.com');
@@ -120,7 +120,7 @@ test('Webhook presets, advanced JSON variables, validation and request preview',
 for (const width of [1366, 390]) test(`editor scrolls without clipped focus rings or typing resize at ${width}px`, async ({ page }, info) => {
   await page.setViewportSize({ width, height: 740 }); const { errors } = await fixture(page); const dialog = await open(page);
   await dialog.getByRole('button', { name: '选择此窗口 新窗口' }).click();
-  await select(page, dialog.locator('#notice-subscription-0'), '按具体事件');
+  await select(page, dialog.locator('#notice-subscription-0'), '按具体事件订阅');
   await settled(dialog); const before = await dialog.boundingBox();
   await dialog.getByLabel('窗口名称（选填）').pressSequentially('窗口名称输入抖动回归测试'); const after = await dialog.boundingBox();
   expect(Math.abs(before.height - after.height)).toBeLessThan(2); expect(Math.abs(before.y - after.y)).toBeLessThan(2);
@@ -136,7 +136,7 @@ for (const width of [1366, 390]) test(`editor scrolls without clipped focus ring
 test('audit rows stay fixed and headers horizontal; details retain the full message', async ({ page }, info) => {
   const full = '完整通知首行\n' + '多行长内容用于验证固定行高。'.repeat(100) + '\n通知结尾完整保留';
   await page.route('**/api/system/audit', route => route.fulfill({ json: { code: 0, data: { items: [full, '短内容'].map(msg => ({ ts: '2026-10-25 04:00:00', level: 8, op: 'error', origin: 'onebot_v11:933145116', msg })) } } }));
-  await fixture(page); await page.getByRole('tab', { name: '审计日志' }).click();
+  await fixture(page); await page.getByRole('tab', { name: '通知审计日志' }).click();
   const table = page.getByTestId('notice-audit-table'); await expect(table.locator('tbody tr')).toHaveCount(2);
   const heights = await table.locator('tbody tr').evaluateAll(rows => rows.map(el => el.getBoundingClientRect().height));
   expect(Math.abs(heights[0] - heights[1])).toBeLessThan(1); expect(heights[0]).toBeLessThanOrEqual(49);
@@ -148,7 +148,7 @@ test('audit rows stay fixed and headers horizontal; details retain the full mess
 
 test('narrow audit table scrolls horizontally without wrapping headers or stretching the page', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 }); await fixture(page);
-  await page.getByRole('tab', { name: '审计日志' }).click(); const table = page.getByTestId('notice-audit-table');
+  await page.getByRole('tab', { name: '通知审计日志' }).click(); const table = page.getByTestId('notice-audit-table');
   await expect(table.locator('th').first()).toBeVisible();
   const size = await table.evaluate(el => ({ table: el.scrollWidth, frame: el.parentElement.clientWidth, page: document.documentElement.scrollWidth, viewport: innerWidth }));
   expect(size.table).toBeGreaterThan(size.frame); expect(size.page).toBeLessThanOrEqual(size.viewport + 1);

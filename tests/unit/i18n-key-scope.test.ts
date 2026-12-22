@@ -8,15 +8,20 @@ import i18n from '@/i18n';
  * A page must not reuse another page's word: editing it there would silently change this page.
  */
 type Tree = { [key: string]: string | Tree };
-const flatten = (tree: Tree, prefix = ''): [string, string][] => Object.entries(tree).flatMap(([key, value]) =>
-  typeof value === 'string' ? [[prefix + key, value] as [string, string]] : flatten(value, `${prefix}${key}.`));
+const flatten = (tree: Tree, prefix = ''): [string, string][] =>
+  Object.entries(tree).flatMap(([key, value]) =>
+    typeof value === 'string'
+      ? [[prefix + key, value] as [string, string]]
+      : flatten(value, `${prefix}${key}.`),
+  );
 const copy = (language: string) => new Map(flatten(i18n.getResourceBundle(language, 'translation') as Tree));
 
-const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-  const path = join(dir, entry.name);
-  if (entry.isDirectory()) return entry.name === 'i18n' ? [] : files(path);
-  return /\.tsx?$/.test(entry.name) ? [path] : [];
-});
+const files = (dir: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return entry.name === 'i18n' ? [] : files(path);
+    return /\.tsx?$/.test(entry.name) ? [path] : [];
+  });
 
 /** Same characters as a generic word, but a different meaning (other languages translate them differently). */
 const DISTINCT = new Set([
@@ -39,28 +44,38 @@ const DISTINCT = new Set([
 
 describe('i18n keys', () => {
   const simplified = copy('zh-Hans');
-  const generic = new Set([...simplified].filter(([key]) => key.startsWith('common.')).map(([, text]) => text));
-  const sources = files('src').map(path => [path, readFileSync(path, 'utf8')] as const);
+  const generic = new Set(
+    [...simplified].filter(([key]) => key.startsWith('common.')).map(([, text]) => text),
+  );
+  const sources = files('src').map((path) => [path, readFileSync(path, 'utf8')] as const);
 
   it('takes generic words from common.*', () => {
-    const wrong = sources.flatMap(([path, text]) => [...text.matchAll(/['"`]([a-z]\w*(?:\.\w+)+)['"`]/g)]
-      .map(match => match[1])
-      .filter(key => !key.startsWith('common.') && !DISTINCT.has(key) && generic.has(simplified.get(key) ?? ''))
-      .map(key => `${path}: ${key}`));
+    const wrong = sources.flatMap(([path, text]) =>
+      [...text.matchAll(/['"`]([a-z]\w*(?:\.\w+)+)['"`]/g)]
+        .map((match) => match[1])
+        .filter(
+          (key) => !key.startsWith('common.') && !DISTINCT.has(key) && generic.has(simplified.get(key) ?? ''),
+        )
+        .map((key) => `${path}: ${key}`),
+    );
     expect(wrong).toEqual([]);
   });
 
   it('has every key the pages ask for', () => {
-    const missing = sources.flatMap(([path, text]) => [...text.matchAll(/(?<![\w.])t\(\s*['"]([a-z]\w*(?:\.\w+)+)['"]\s*[,)]/g)]
-      .map(match => match[1])
-      .filter(key => !i18n.exists(key, { lng: 'zh-Hans', count: 1 }))
-      .map(key => `${path}: ${key}`));
+    const missing = sources.flatMap(([path, text]) =>
+      [...text.matchAll(/(?<![\w.])t\(\s*['"]([a-z]\w*(?:\.\w+)+)['"]\s*[,)]/g)]
+        .map((match) => match[1])
+        .filter((key) => !i18n.exists(key, { lng: 'zh-Hans', count: 1 }))
+        .map((key) => `${path}: ${key}`),
+    );
     expect(missing).toEqual([]);
   });
 
   it('does not name a particular OneBot implementation', () => {
     for (const language of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
-      expect([...copy(language)].filter(([, text]) => /napcat|llonebot|lagrange|go-cqhttp/i.test(text))).toEqual([]);
+      expect(
+        [...copy(language)].filter(([, text]) => /napcat|llonebot|lagrange|go-cqhttp/i.test(text)),
+      ).toEqual([]);
     }
   });
 });
