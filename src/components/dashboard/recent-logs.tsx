@@ -35,7 +35,7 @@ function RuntimeLogRow({ log, onRelated }: { log: RecentLogEntry; onRelated?: (l
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2 sm:grid-cols-[155px_72px_82px_minmax(0,1fr)]">
         <time className="col-span-2 text-[10px] text-muted-foreground font-mono sm:col-span-1">{logTimestamp(log.timestamp)}</time>
         <Badge variant="outline" className={cn('w-fit text-[10px] px-1.5 py-0 font-mono', LOG_LEVEL_COLORS[level])}>{level.toUpperCase()}</Badge>
-        <span className="text-xs font-medium break-words">[{log.module || '系统'}]</span>
+        <span className="text-xs font-medium break-words">[{log.module || t('panel_misc.log_system')}]</span>
         <div className="col-span-2 min-w-0 sm:col-span-1">
           <p className="break-words whitespace-pre-wrap text-xs leading-relaxed [overflow-wrap:anywhere]">{log.message}</p>
           <div className="mt-1 flex flex-wrap gap-2">

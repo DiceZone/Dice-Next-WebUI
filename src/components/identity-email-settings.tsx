@@ -62,7 +62,7 @@ export function IdentityEmailSettings() {
       </CardHeader>
       <CardContent className="space-y-4">
         {loadError ? <div className="flex items-center gap-2 text-sm text-destructive">
-          <span>{loadError}</span><Button variant="outline" size="sm" onClick={() => void load()}>{t('identitymail.retry')}</Button>
+          <span>{loadError}</span><Button variant="outline" size="sm" onClick={() => void load()}>{t('common.reload')}</Button>
         </div> : <>
           <div className="flex items-center gap-2">
             <Switch id="identity-mail-enabled" disabled={loading} checked={settings.enabled}
@@ -73,7 +73,7 @@ export function IdentityEmailSettings() {
             <div><Label htmlFor="identity-mail-host">{t('identitymail.host')}</Label>
               <Input id="identity-mail-host" disabled={loading} value={settings.host} placeholder="smtp.example.com"
                 onChange={(e) => setSettings((s) => ({ ...s, host: e.target.value }))} /></div>
-            <div><Label htmlFor="identity-mail-port">{t('identitymail.port')}</Label>
+            <div><Label htmlFor="identity-mail-port">{t('common.port')}</Label>
               <Input id="identity-mail-port" disabled={loading} type="number" min={1} max={65535} value={settings.port}
                 onChange={(e) => setSettings((s) => ({ ...s, port: Number(e.target.value) }))} /></div>
             <div><Label htmlFor="identity-mail-user">{t('identitymail.user')}</Label>

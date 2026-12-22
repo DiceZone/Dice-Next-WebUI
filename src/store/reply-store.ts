@@ -47,7 +47,7 @@ export const zustandReplyStore = create<ReplyState>()((set, get) => {
           set({ replies: res.data, loading: false });
         }
       } catch (err) {
-        const message = err instanceof Error ? err.message : '获取回复规则失败';
+        const message = err instanceof Error ? err.message : i18n.t('panel_misc.replies_failed');
         if (ticket === request) set({ error: message, loading: false });
       }
     },

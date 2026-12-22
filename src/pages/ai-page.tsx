@@ -510,7 +510,7 @@ export const AiPage: React.FC = () => {
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                   <div><p>{t('ai.preset_cost', { input: m.price_in, output: m.price_out })}</p><p>{t('ai.usage', { tokens: m.used_tokens, cost: m.used_cost.toFixed(4) })}</p></div>
-                  <Button size="sm" variant="outline" disabled={!!testing[m.id]} onClick={() => test(m)}>{testing[m.id] && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}{t('ai.test')}</Button>
+                  <Button size="sm" variant="outline" disabled={!!testing[m.id]} onClick={() => test(m)}>{testing[m.id] && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}{t('common.test')}</Button>
                 </div>
                     {res && (
                       <div className={`rounded-md border p-2 text-xs ${res.ok ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30' : 'border-destructive/40 bg-destructive/5'}`}>
@@ -559,12 +559,12 @@ export const AiPage: React.FC = () => {
                           {!single && cur.strategy === 'priority' && <span className="w-5 shrink-0 text-xs text-muted-foreground">{i + 1}</span>}
                           <span className="min-w-0 flex-1 truncate text-sm">{modelLabel(e.id)}</span>
                           {cur.strategy === 'weight' && !single && (
-                            <Input type="number" className="h-7 w-20 text-xs" aria-label={t('ai.weight')} value={e.weight}
+                            <Input type="number" className="h-7 w-20 text-xs" aria-label={t('common.weight')} value={e.weight}
                               onChange={(ev) => patchUsage(u.key, { models: cur.models.map((x, idx) => (idx === i ? { ...x, weight: Math.max(1, Math.min(100, num(ev.target.value))) } : x)) })} />
                           )}
                           {!single && cur.strategy === 'priority' && (<>
-                            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={t('ai.move_up')} disabled={i === 0} onClick={() => moveUsageModel(u.key, i, -1)}><ArrowUp className="h-3.5 w-3.5" /></Button>
-                            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={t('ai.move_down')} disabled={i === cur.models.length - 1} onClick={() => moveUsageModel(u.key, i, 1)}><ArrowDown className="h-3.5 w-3.5" /></Button>
+                            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={t('common.move_up')} disabled={i === 0} onClick={() => moveUsageModel(u.key, i, -1)}><ArrowUp className="h-3.5 w-3.5" /></Button>
+                            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label={t('common.move_down')} disabled={i === cur.models.length - 1} onClick={() => moveUsageModel(u.key, i, 1)}><ArrowDown className="h-3.5 w-3.5" /></Button>
                           </>)}
                           <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" aria-label={t('common.delete')} onClick={() => patchUsage(u.key, { models: cur.models.filter((_, idx) => idx !== i) })}><Trash2 className="h-3.5 w-3.5" /></Button>
                         </div>
@@ -844,7 +844,7 @@ export const AiPage: React.FC = () => {
                   </div>
                   <p className="text-[11px] text-muted-foreground">{t('ai.mem_note')}</p>
 
-                  <div className="flex items-center justify-between rounded-md border p-3"><Label>{t('ai.mem_stored')}</Label><Button size="sm" variant="outline" onClick={() => setMemoryKind('summary')}>{t('ai.mem_view')}</Button></div>
+                  <div className="flex items-center justify-between rounded-md border p-3"><Label>{t('ai.mem_stored')}</Label><Button size="sm" variant="outline" onClick={() => setMemoryKind('summary')}>{t('common.view')}</Button></div>
                 </div>
               )}
 
@@ -885,8 +885,8 @@ export const AiPage: React.FC = () => {
                     </div>
                     <p className="text-[11px] text-muted-foreground">{t('ai.mlong_note')}</p>
 
-                  <div className="flex items-center justify-between rounded-md border p-3"><Label>{t('ai.mlong_stored')}</Label><Button size="sm" variant="outline" onClick={() => setMemoryKind('fact')}>{t('ai.mem_view')}</Button></div>
-                  <div className="flex items-center justify-between rounded-md border p-3"><Label>{t('ai.group_terms')}</Label><Button size="sm" variant="outline" onClick={() => setMemoryKind('alias')}>{t('ai.mem_view')}</Button></div>
+                  <div className="flex items-center justify-between rounded-md border p-3"><Label>{t('ai.mlong_stored')}</Label><Button size="sm" variant="outline" onClick={() => setMemoryKind('fact')}>{t('common.view')}</Button></div>
+                  <div className="flex items-center justify-between rounded-md border p-3"><Label>{t('ai.group_terms')}</Label><Button size="sm" variant="outline" onClick={() => setMemoryKind('alias')}>{t('common.view')}</Button></div>
                   </div>
                 )}
               </div>
@@ -972,7 +972,7 @@ export const AiPage: React.FC = () => {
                   {wl.list.length === 0 && <p className="text-xs text-muted-foreground">{t('ai.wl_empty')}</p>}
                   {wl.list.map((e, i) => (
                     <div key={e.platform + e.id + i} className="flex items-center gap-2 rounded border px-2 py-1.5 text-sm">
-                      <Badge variant="secondary" className="shrink-0">{e.is_group ? t('ai.wl_group') : t('ai.wl_user')}</Badge>
+                      <Badge variant="secondary" className="shrink-0">{e.is_group ? t('common.group') : t('common.private_chat')}</Badge>
                       <span>{e.name || e.id}</span>
                       <span className="font-mono text-xs text-muted-foreground">{e.id}</span>
                       <Button variant="ghost" size="sm" className="ml-auto h-6 w-6 p-0 text-destructive"
@@ -997,7 +997,7 @@ export const AiPage: React.FC = () => {
                             <button key={'g' + g.platform + g.groupId} className="flex w-full items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted text-left"
                               onClick={() => add(g.platform, g.groupId, true, g.name)}>
                               <PlatformIcon platform={g.platform} />
-                              <Badge variant="secondary" className="shrink-0">{t('ai.wl_group')}</Badge>
+                              <Badge variant="secondary" className="shrink-0">{t('common.group')}</Badge>
                               <span>{g.name}</span><span className="font-mono text-xs text-muted-foreground">{g.groupId}</span>
                             </button>
                           ))}
@@ -1005,7 +1005,7 @@ export const AiPage: React.FC = () => {
                             <button key={'p' + p.platform + p.userId} className="flex w-full items-center gap-2 rounded px-2 py-1 text-sm hover:bg-muted text-left"
                               onClick={() => add(p.platform, p.userId, false, p.nickname)}>
                               <PlatformIcon platform={p.platform} />
-                              <Badge variant="secondary" className="shrink-0">{t('ai.wl_user')}</Badge>
+                              <Badge variant="secondary" className="shrink-0">{t('common.private_chat')}</Badge>
                               <span>{p.nickname || p.userId}</span><span className="font-mono text-xs text-muted-foreground">{p.userId}</span>
                             </button>
                           ))}

@@ -32,7 +32,7 @@ async function editor(submit = vi.fn(async () => {}), fixture: Adapter = adapter
     submit,
     close,
     user: userEvent.setup(),
-    save: screen.getByRole('button', { name: english.adapters.save_edit }),
+    save: screen.getByRole('button', { name: english.common.save_changes }),
   };
 }
 
@@ -79,7 +79,7 @@ describe('Adapter editor', () => {
       { ...adapter, type: 'qq_official', appId: '123456' },
     );
     expect(screen.queryByRole('switch', { name: /./ })).not.toHaveAttribute('id', 'forceVerifyImageResource');
-    const advanced = screen.getByRole('button', { name: english.adapters.advanced_options });
+    const advanced = screen.getByRole('button', { name: english.common.advanced_options });
     expect(advanced).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByLabelText('qqNumber')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: english.adapters.qr_switch }));

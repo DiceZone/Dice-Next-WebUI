@@ -37,9 +37,9 @@ function MenuRow({ item, index, count, child = false, disabled, onChange, onMove
     </div>
     {expanded && <div className="space-y-4 border-t p-3 sm:p-4">
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <div className="space-y-1.5"><Label htmlFor={`${item.key}-name`}>{t('qq_editor.name')} <span className="text-xs text-muted-foreground">{qqTextWidth(item.name)}/{child ? 14 : 10}</span></Label>
+        <div className="space-y-1.5"><Label htmlFor={`${item.key}-name`}>{t('common.display_name')} <span className="text-xs text-muted-foreground">{qqTextWidth(item.name)}/{child ? 14 : 10}</span></Label>
           <Input id={`${item.key}-name`} value={item.name} disabled={disabled} onChange={(event) => patch({ name: event.target.value })} /></div>
-        <EditorSelect label={t('qq_editor.type')} value={item.type} disabled={disabled}
+        <EditorSelect label={t('qq_editor.action_type')} value={item.type} disabled={disabled}
           options={[...types.map((value) => ({ value, label: typeLabel(value) })), ...(!types.includes(item.type) ? [{ value: item.type || 'unknown', label: t('qq_editor.unknown') }] : [])]}
           onChange={async (type) => {
             if (item.children.length && type !== 'menu' && !await confirm({ title: t('qq_editor.type_confirm'), destructive: true })) return;
@@ -75,10 +75,10 @@ export function QQMenuEditor({ adapterId, accountName, connected, onBusy }: { ad
   const dirty = !!draft && !!baseline && fingerprint(menuBody(draft)) !== fingerprint(menuBody(baseline));
   const issues = draft ? validateMenu(draft) : [];
   useEffect(() => { onBusy(busy); }, [busy, onBusy]);
-  useUnsavedChanges(dirty || busy, async () => !operation.current && (!dirty || await dlg.confirm({ title: t('qq_editor.discard_title'), description: t('qq_editor.discard_desc'), confirmText: t('qq_editor.discard_action'), cancelText: t('qq_editor.keep_editing') })));
+  useUnsavedChanges(dirty || busy, async () => !operation.current && (!dirty || await dlg.confirm({ title: t('qq_editor.discard_title'), description: t('qq_editor.discard_desc'), confirmText: t('common.discard_changes'), cancelText: t('common.keep_editing') })));
   const load = async () => {
     if (operation.current || !connected) return;
-    if (dirty && !await dlg.confirm({ title: t('qq_editor.discard_title'), description: t('qq_editor.discard_desc'), confirmText: t('qq_editor.discard_action'), cancelText: t('qq_editor.keep_editing') })) return;
+    if (dirty && !await dlg.confirm({ title: t('qq_editor.discard_title'), description: t('qq_editor.discard_desc'), confirmText: t('common.discard_changes'), cancelText: t('common.keep_editing') })) return;
     if (operation.current) return;
     operation.current = true; const current = gate.current.start(); setBusy(true); setError('');
     try { const next = readMenu(await qqOfficialAction(adapterId, 'qq_get_menu')); if (current()) { setDraft(next); setBaseline(next); } }

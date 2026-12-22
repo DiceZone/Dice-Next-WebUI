@@ -207,7 +207,7 @@ export const KnowledgePage: React.FC = () => {
                   {(['help', 'docs', 'custom'] as const).map((k) => (
                     <label key={k} className="flex items-center gap-1.5 text-xs cursor-pointer select-none">
                       <input type="checkbox" disabled={saving} className="accent-primary" checked={settings.sources[k]} onChange={(e) => void autoSave({ sources: { ...settings.sources, [k]: e.target.checked } })} />
-                      {sourceLabel(k)}{status && <span className="text-muted-foreground">（{t('knowledge.count', { count: status[k] })}）</span>}
+                      {sourceLabel(k)}{status && <span className="text-muted-foreground">（{t('common.entry_count', { count: status[k] })}）</span>}
                     </label>
                   ))}
                 </div>
@@ -291,7 +291,7 @@ export const KnowledgePage: React.FC = () => {
           </CardTitle>
           <div className="flex gap-2">
             <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); }} />
-            <Button size="sm" variant="outline" disabled={entryBusy} onClick={() => fileRef.current?.click()}><Upload className="mr-1 h-4 w-4" />{t('knowledge.import')}</Button>
+            <Button size="sm" variant="outline" disabled={entryBusy} onClick={() => fileRef.current?.click()}><Upload className="mr-1 h-4 w-4" />{t('common.import')}</Button>
             <Button size="sm" variant="outline" disabled={entryBusy} onClick={() => openEditor()}><Plus className="mr-1 h-4 w-4" />{t('knowledge.add')}</Button>
           </div>
         </CardHeader>

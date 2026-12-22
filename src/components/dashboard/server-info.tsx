@@ -111,8 +111,8 @@ function SnapshotStrip({ info }: { info: SystemInfo }) {
       reading(t('performance.write'), t('dashboard.write_short'), 'disk_write_bps'),
       reading(t('performance.read'), t('dashboard.read_short'), 'disk_read_bps')),
     group(t('dashboard.network_io'),
-      reading(t('dashboard.upload'), '↑', 'net_tx_bps'),
-      reading(t('dashboard.download'), '↓', 'net_rx_bps')),
+      reading(t('common.upload'), '↑', 'net_tx_bps'),
+      reading(t('common.download'), '↓', 'net_rx_bps')),
   ].filter(Boolean);
   if (!groups.length) return null;
   return <div className="@container" data-setting-anchor="dashboard-resources">

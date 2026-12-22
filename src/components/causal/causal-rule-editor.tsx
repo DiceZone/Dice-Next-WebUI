@@ -210,7 +210,7 @@ export const CausalRuleEditor: React.FC<Props> = ({ rule, open, onOpenChange, on
               <Select value={editing.scope} onValueChange={(v) => setEditing((p) => ({ ...p, scope: v as CausalRule['scope'] }))}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="global">{t('causal.scope_global')}</SelectItem>
+                  <SelectItem value="global">{t('common.global')}</SelectItem>
                   <SelectItem value="group">{t('causal.scope_group')}</SelectItem>
                   <SelectItem value="user">{t('causal.scope_user')}</SelectItem>
                 </SelectContent>
@@ -318,11 +318,11 @@ export const CausalRuleEditor: React.FC<Props> = ({ rule, open, onOpenChange, on
                           <SelectContent>
                             <SelectItem value="per-user">{t('causal.per_user')}</SelectItem>
                             <SelectItem value="per-group">{t('causal.per_group')}</SelectItem>
-                            <SelectItem value="global">{t('causal.scope_global')}</SelectItem>
+                            <SelectItem value="global">{t('common.global')}</SelectItem>
                           </SelectContent>
                         </Select>
                         {action.type !== 'counter_reset' && (
-                          <Input className="w-20 h-8 text-xs" type="number" value={action.counterDelta || 0} onChange={(e) => patchAct(i, { counterDelta: Number(e.target.value) })} placeholder={t('causal.ed.value')} />
+                          <Input className="w-20 h-8 text-xs" type="number" value={action.counterDelta || 0} onChange={(e) => patchAct(i, { counterDelta: Number(e.target.value) })} placeholder={t('common.value')} />
                         )}
                       </div>
                     </>
@@ -363,7 +363,7 @@ export const CausalRuleEditor: React.FC<Props> = ({ rule, open, onOpenChange, on
                   <SelectContent>
                     <SelectItem value="per-user">{t('causal.per_user')}</SelectItem>
                     <SelectItem value="per-group">{t('causal.per_group')}</SelectItem>
-                    <SelectItem value="global">{t('causal.scope_global')}</SelectItem>
+                    <SelectItem value="global">{t('common.global')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -385,7 +385,7 @@ export const CausalRuleEditor: React.FC<Props> = ({ rule, open, onOpenChange, on
             <div className="flex gap-2">
               <Textarea rows={2} value={testMsg} onChange={(e) => setTestMsg(e.target.value)} placeholder={t('causal.ed.test_ph')} />
               <Button variant="outline" onClick={handleTest} disabled={testing || testMsg === ''}>
-                {testing ? t('causal.ed.testing') : t('causal.ed.test_btn')}
+                {testing ? t('causal.ed.testing') : t('common.test')}
               </Button>
             </div>
             {testResult && (

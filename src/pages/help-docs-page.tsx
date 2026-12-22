@@ -82,11 +82,11 @@ export const HelpDocsPage: React.FC = () => {
     return () => controller.abort();
   }, [i18n.language, search, kind, source, page, revision, tour, setEntries, setTotal, setGroups, setPage]);
   useUnsavedChanges(dirty || busy, async () => !busy && await dlg.confirm({
-    title: t('ui_refresh.discard'), description: t('ui_refresh.help_discard_hint'),
-    cancelText: t('ui_refresh.keep_editing'), confirmText: t('ui_refresh.discard_edits'), destructive: true,
+    title: t('common.discard_title'), description: t('ui_refresh.help_discard_hint'),
+    cancelText: t('common.keep_editing'), confirmText: t('common.discard_changes'), destructive: true,
   }));
 
-  const sourceLabel = (value: string, sourceKind?: HelpKind) => value === 'builtin' ? t('helpdoc.src_builtin')
+  const sourceLabel = (value: string, sourceKind?: HelpKind) => value === 'builtin' ? t('common.builtin')
     : value === 'custom' ? t('help_library.custom')
     : value.startsWith('file:') ? `${t('helpdoc.src_file')} · ${value.slice(5)}`
     : value.startsWith('rule:') ? t('helpdoc.src_rule', { name: value.slice(5) })
@@ -96,7 +96,7 @@ export const HelpDocsPage: React.FC = () => {
     : t('help_library.other', { source: value });
   const closeEditor = async () => {
     if (busy) return;
-    if (!dirty || await dlg.confirm({ title: t('ui_refresh.discard'), description: t('ui_refresh.help_discard_hint'), confirmText: t('ui_refresh.discard_edits'), cancelText: t('ui_refresh.keep_editing'), destructive: true })) setEdit(null);
+    if (!dirty || await dlg.confirm({ title: t('common.discard_title'), description: t('ui_refresh.help_discard_hint'), confirmText: t('common.discard_changes'), cancelText: t('common.keep_editing'), destructive: true })) setEdit(null);
   };
   const save = async () => {
     if (!edit || busy || tour) return;
@@ -165,13 +165,13 @@ export const HelpDocsPage: React.FC = () => {
     <PageHeader icon={HelpCircle} title={t('helpdoc.title')} description={t('helpdoc.desc')} help={`${t('page_help.help_docs')}\n\n${t('help_library.custom_hint')}\n\n${t('help_library.export_hint')}`} actions={<div data-tour="help-toolbar" className="flex flex-wrap items-center gap-2">
       <ResponsiveActions actions={[
         { id: 'refresh', label: t('common.refresh'), icon: RefreshCw, disabled: busy || loading || tour, onAction: refresh },
-        { id: 'export', label: t('helpdoc.export'), icon: Download, disabled: busy || tour, onAction: exportDocs },
-        { id: 'import', label: t('helpdoc.import'), icon: Upload, disabled: busy || tour, onAction: () => importRef.current?.click() },
+        { id: 'export', label: t('common.export'), icon: Download, disabled: busy || tour, onAction: exportDocs },
+        { id: 'import', label: t('common.import'), icon: Upload, disabled: busy || tour, onAction: () => importRef.current?.click() },
       ]} />
       <input ref={importRef} type="file" accept=".json,.md,.txt" className="hidden" onChange={importDocs} />
       <Button disabled={busy || tour} onClick={() => setEdit({ mode: 'new', name: '', content: '', initial: '', locale: i18n.language, format: 'plain', initialFormat: 'plain' })}><Plus className="mr-2 h-4 w-4" />{t('helpdoc.new')}</Button>
     </div>} />
-    {error && !tour && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 p-4 text-sm text-destructive">{error}<Button variant="outline" onClick={refresh}>{t('ui_refresh.retry')}</Button></div>}
+    {error && !tour && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 p-4 text-sm text-destructive">{error}<Button variant="outline" onClick={refresh}>{t('common.retry')}</Button></div>}
     <div data-tour="help-content" className="grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[300px_minmax(0,1fr)]" aria-busy={loading && !tour}>
       <section aria-label={t('v2.help_catalog')} className="min-w-0 border-b bg-muted/20 lg:border-r lg:border-b-0">
         <div className="space-y-3 border-b p-4"><div className="flex items-center justify-between gap-2"><h2 className="text-xs font-semibold text-muted-foreground">{t('ui_refresh.help_library')}</h2><span className="text-xs tabular-nums text-muted-foreground">{total}</span></div>
@@ -192,7 +192,7 @@ export const HelpDocsPage: React.FC = () => {
       <article className="min-w-0 overflow-hidden">{selected ? <>
         <div className="space-y-5 border-b p-5 sm:p-7"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="mb-3 break-words text-xs text-muted-foreground">{sourceLabel(selected.source, selected.kind)}</p><h2 className="break-words text-2xl font-semibold tracking-tight">{selected.key}</h2>{selected.contentLocale && <p className="mt-2 text-xs text-muted-foreground">{t('help_library.language', { locale: selected.contentLocale })}</p>}</div><div className="flex flex-wrap gap-2"><Badge variant={canEdit(selected) ? 'secondary' : 'outline'}>{t(canEdit(selected) ? 'ui_refresh.help_editable' : 'ui_refresh.help_readonly')}</Badge>{selected.source === 'builtin' && selected.customized && <Badge variant="outline">{t('help_library.customized')}</Badge>}</div></div>
           <div className="flex flex-wrap gap-2">{canEdit(selected) && <Button size="sm" disabled={busy || tour || loading || !!error} onClick={() => setEdit({ mode: selected.source === 'builtin' ? 'builtin' : selected.source === 'custom' ? 'custom' : 'file', name: selected.source.startsWith('file:') ? selected.source.slice(5) : selected.key, content: selected.content, initial: selected.content, i18nKey: selected.i18nKey,
-            locale: selected.locale || i18n.language, format: selected.format || 'plain', initialFormat: selected.format || 'plain' })}><Pencil className="mr-2 h-4 w-4" />{t('helpdoc.edit')}</Button>}
+            locale: selected.locale || i18n.language, format: selected.format || 'plain', initialFormat: selected.format || 'plain' })}><Pencil className="mr-2 h-4 w-4" />{t('common.edit')}</Button>}
             <Button size="sm" variant="outline" onClick={() => download(selected.key.replace(/[\\/]/g, '_') + '.md', selected.content)}><Download className="mr-2 h-4 w-4" />{t('ui_refresh.help_download')}</Button>
             {canEdit(selected) && <Button size="sm" variant="ghost" disabled={busy || tour || loading || !!error} onClick={() => removeOrReset(selected)}>{selected.source === 'builtin' ? <RotateCcw className="mr-2 h-4 w-4" /> : <Trash2 className="mr-2 h-4 w-4" />}{t(selected.source === 'builtin' ? 'helpdoc.reset' : 'common.delete')}</Button>}
           </div>
@@ -203,8 +203,8 @@ export const HelpDocsPage: React.FC = () => {
       </> : <div className="flex min-h-64 flex-col items-center justify-center gap-3 p-6 text-muted-foreground"><FileText className="h-8 w-8" /><p className="text-sm">{t('helpdoc.empty')}</p></div>}</article>
     </div>
     <Dialog open={!!edit} onOpenChange={(open) => { if (!open) void closeEditor(); }}>
-      {edit && <DialogContent layout="editor" className="max-w-4xl"><DialogHeader><DialogTitle className="flex items-center gap-1.5 pr-6">{t(edit.mode === 'new' ? 'helpdoc.new' : 'helpdoc.edit')}
-        <FeatureHelp title={t(edit.mode === 'new' ? 'helpdoc.new' : 'helpdoc.edit')} description={<p>{t(edit.mode === 'builtin' ? 'ui_refresh.help_builtin_hint' : edit.mode === 'custom' ? 'help_library.custom_hint' : 'ui_refresh.help_file_hint')}</p>} />
+      {edit && <DialogContent layout="editor" className="max-w-4xl"><DialogHeader><DialogTitle className="flex items-center gap-1.5 pr-6">{t(edit.mode === 'new' ? 'helpdoc.new' : 'common.edit')}
+        <FeatureHelp title={t(edit.mode === 'new' ? 'helpdoc.new' : 'common.edit')} description={<p>{t(edit.mode === 'builtin' ? 'ui_refresh.help_builtin_hint' : edit.mode === 'custom' ? 'help_library.custom_hint' : 'ui_refresh.help_file_hint')}</p>} />
       </DialogTitle><DialogDescription>{t(edit.mode === 'builtin' ? 'ui_refresh.help_builtin_hint' : edit.mode === 'custom' ? 'help_library.custom_hint' : 'ui_refresh.help_file_hint')}</DialogDescription></DialogHeader>
         <DialogBody className="space-y-4"><label className="block space-y-2 text-sm"><span>{t('helpdoc.name')}</span><Input value={edit.name} disabled={edit.mode !== 'new' || busy} placeholder={t('helpdoc.name_ph')} onChange={(event) => setEdit({ ...edit, name: event.target.value })} /></label>
           {edit.i18nKey && <div className="space-y-2"><p className="text-xs text-muted-foreground">{t('help_library.language', { locale: edit.locale })}</p><Select value={edit.format} disabled={busy} onValueChange={(format) => setEdit({ ...edit, format: format as 'plain' | 'markdown' })}><SelectTrigger aria-label={t('commands.format_label')}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="plain">{t('commands.format_plain')}</SelectItem><SelectItem value="markdown">{t('commands.format_markdown')}</SelectItem></SelectContent></Select></div>}

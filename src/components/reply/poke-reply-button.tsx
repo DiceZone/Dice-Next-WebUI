@@ -52,6 +52,7 @@ export const PokeReplyButton: React.FC<{
         if (!samples) await apiClient.put('/system/events', { ...scope, values: {}, clear: POKE_KEYS });
         toast({ title: t('settings.scope_reset_success') });
       } : undefined}
+      resetLabel={t(scope.scope === 'account' ? 'settings.scope_reset_account' : 'settings.scope_reset')}
       headerSlot={<div className="space-y-2">
         <p className="text-sm font-medium">{scopeLabel}</p>
         <p className="text-xs text-muted-foreground">{t('replies.poke_scope_hint')}</p>

@@ -95,18 +95,18 @@ export const PlaygroundPage: React.FC = () => {
           <Select value={scene} onValueChange={(v) => setScene(v as 'group' | 'private')}>
             <SelectTrigger className="h-9 w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="group">{t('playground.group')}</SelectItem>
-              <SelectItem value="private">{t('playground.private')}</SelectItem>
+              <SelectItem value="group">{t('common.group_chat')}</SelectItem>
+              <SelectItem value="private">{t('common.private_chat')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">{t('playground.platform')}</label>
+          <label className="text-xs text-muted-foreground">{t('common.platform')}</label>
           <Select value={platform} onValueChange={(v) => setPlatform(v)}>
             <SelectTrigger className="h-9 w-56 shrink-0"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="onebot_v11"><span className="inline-flex items-center gap-2 whitespace-nowrap"><PlatformIcon platform="onebot_v11" />QQ (OneBot v11)</span></SelectItem>
-              <SelectItem value="qq_official"><span className="inline-flex items-center gap-2 whitespace-nowrap"><PlatformIcon platform="qq_official" />QQ 官方机器人</span></SelectItem>
+              <SelectItem value="qq_official"><span className="inline-flex items-center gap-2 whitespace-nowrap"><PlatformIcon platform="qq_official" />{t('platforms.qq_official')}</span></SelectItem>
               <SelectItem value="discord"><span className="inline-flex items-center gap-2 whitespace-nowrap"><PlatformIcon platform="discord" />Discord</span></SelectItem>
               <SelectItem value="kook"><span className="inline-flex items-center gap-2 whitespace-nowrap"><PlatformIcon platform="kook" />KOOK</span></SelectItem>
             </SelectContent>
@@ -127,7 +127,7 @@ export const PlaygroundPage: React.FC = () => {
           </Select>
         </div>
         <div className="flex flex-col gap-1">
-          <label className="text-xs text-muted-foreground">{t('playground.nickname')}</label>
+          <label className="text-xs text-muted-foreground">{t('common.nickname')}</label>
           <Input value={nickname} onChange={(e) => setNickname(e.target.value)} className="h-9 w-32" />
         </div>
         <div className="ml-auto self-center">
@@ -174,7 +174,7 @@ export const PlaygroundPage: React.FC = () => {
         />
         <Button onClick={() => send(input)} disabled={sending}>
           <Send className="mr-1 h-4 w-4" />
-          {t('playground.send')}
+          {t('common.send')}
         </Button>
       </div>
     </div>

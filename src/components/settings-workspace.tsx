@@ -11,7 +11,7 @@ const sections = [
   ['reply', 'settings.sec_reply', MessageSquare],
   ['media', 'settings.sec_data', Image],
   ['security', 'settings.sec_security', ShieldCheck],
-  ['advanced', 'ui_refresh.advanced', Wrench],
+  ['advanced', 'settings.sec_network_system', Wrench],
 ] as const;
 
 // Panels stay mounted: changing categories must not discard unsaved settings.

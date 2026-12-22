@@ -83,12 +83,12 @@ export function ImageResourceBrowser({ initialDirectory = '', onSelect }: Props)
         toast({ title: t('resource_transfer.warnings'), description: result.warnings.map((item: unknown) => typeof item === 'string' ? item : JSON.stringify(item)).join('\n') });
       }
       if (mounted.current) { toast({ title: t('image_resources.complete') }); setSelected(new Set()); await list.load(); }
-    } catch (error) { if (mounted.current) toast({ title: t('image_resources.failed'), description: message(error), variant: 'destructive' }); }
+    } catch (error) { if (mounted.current) toast({ title: t('common.operation_fail'), description: message(error), variant: 'destructive' }); }
     finally { operationLock.current = false; if (mounted.current) { setBusy(false); setProgress(null); } }
   };
   const copyText = async (value: string) => {
-    try { await navigator.clipboard.writeText(value); toast({ title: t('image_resources.copied') }); }
-    catch (error) { toast({ title: t('image_resources.failed'), description: message(error), variant: 'destructive' }); }
+    try { await navigator.clipboard.writeText(value); toast({ title: t('common.copied') }); }
+    catch (error) { toast({ title: t('common.operation_fail'), description: message(error), variant: 'destructive' }); }
   };
   const mkdir = async () => {
     const name = await dialogs.prompt({ title: t('image_resources.folder'), description: t('image_resources.folderName') });
@@ -159,7 +159,7 @@ export function ImageResourceBrowser({ initialDirectory = '', onSelect }: Props)
         <Button variant="outline" size="sm" onClick={() => void list.load()} disabled={blocked}><RefreshCw className="mr-1.5 h-4 w-4" />{t('common.refresh')}</Button>
         {!trash && <><Button variant="outline" size="sm" onClick={() => void mkdir()} disabled={blocked}><FolderPlus className="mr-1.5 h-4 w-4" />{t('image_resources.folder')}</Button>
           <Button size="sm" onClick={() => input.current?.click()} disabled={blocked}>{busy && progress !== null ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Upload className="mr-1.5 h-4 w-4" />}{progress === null ? t('image_resources.upload') : t('image_resources.uploadProgress', { n: progress })}</Button></>}
-        {!onSelect && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8" aria-label={t('image_resources.more')} disabled={busy}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+        {!onSelect && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="h-8 w-8" aria-label={t('common.more')} disabled={busy}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => { setTrash((old) => !old); setPage(1); }}>{t(trash ? 'image_resources.back' : 'image_resources.trash')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void run(() => apiClient.post('/resources/images/scan', {}))}>{t('image_resources.scan')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void run(() => apiClient.post('/resources/images/migration', {}))}>{t('image_resources.migrate')}</DropdownMenuItem>
@@ -182,17 +182,17 @@ export function ImageResourceBrowser({ initialDirectory = '', onSelect }: Props)
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-40 flex-1"><Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" /><Input aria-label={t('image_resources.search')} placeholder={t('image_resources.search')} value={query} onChange={(event) => setQuery(event.target.value)} className="h-9 bg-background pl-9" /></div>
         <Select value={sort} onValueChange={(value) => { setSort(value as ResourceSort); setPage(1); }}><SelectTrigger aria-label={t('image_resources.name')} className="h-9 w-32 bg-background"><SelectValue /></SelectTrigger><SelectContent>{(['name','path','size','modified'] as const).map((key) => <SelectItem key={key} value={key}>{t(`image_resources.${key}`)}</SelectItem>)}</SelectContent></Select>
-        {iconButton(t(descending ? 'image_resources.descending' : 'image_resources.ascending'), descending ? <ArrowDown className="h-4 w-4" /> : <ArrowUp className="h-4 w-4" />, () => { setDescending((old) => !old); setPage(1); }, busy)}
+        {iconButton(t(descending ? 'common.descending' : 'common.ascending'), descending ? <ArrowDown className="h-4 w-4" /> : <ArrowUp className="h-4 w-4" />, () => { setDescending((old) => !old); setPage(1); }, busy)}
       </div>
       {(chosen.length > 0 || clipboard) && <div className="flex flex-wrap items-center gap-2 rounded-md bg-slate-200 p-2 text-sm dark:bg-slate-800">
         {chosen.length > 0 && !trash && <Button size="sm" variant="outline" disabled={blocked} onClick={() => void downloadZip(chosen.map((entry) => entry.path))}>{t('resource_transfer.archive')}</Button>}
-        {chosen.length > 0 && <><span className="mr-1 text-xs">{t('image_resources.picked', { n: chosen.length })}</span>{trash ? <><Button size="sm" variant="outline" disabled={blocked} onClick={() => void run(() => resourceOperation('restore', chosen.map((entry) => entry.id)))}>{t('image_resources.restore')}</Button><Button size="sm" variant="destructive" disabled={blocked} onClick={() => void remove(chosen, true)}>{t('image_resources.purge')}</Button></> : <><Button size="sm" variant="outline" disabled={blocked} onClick={() => setClipboard({ action: 'move', paths: chosen.map((entry) => entry.path) })}><Scissors className="mr-1 h-3.5 w-3.5" />{t('image_resources.cut')}</Button><Button size="sm" variant="outline" disabled={blocked} onClick={() => setClipboard({ action: 'copy', paths: chosen.map((entry) => entry.path) })}><Copy className="mr-1 h-3.5 w-3.5" />{t('image_resources.copy')}</Button><Button size="sm" variant="destructive" disabled={blocked || chosen.some((entry) => entry.protected)} onClick={() => void remove(chosen)}><Trash2 className="mr-1 h-3.5 w-3.5" />{t('common.delete')}</Button></>}</>}
-        {clipboard && !trash && <><span className="ml-auto text-xs text-muted-foreground">{t('image_resources.clipboard', { action: t(clipboard.action === 'move' ? 'image_resources.cut' : 'image_resources.copy'), n: clipboard.paths.length })}</span><Button size="sm" disabled={blocked} onClick={() => void paste()}>{t('image_resources.paste')}</Button><Button size="sm" variant="ghost" onClick={() => setClipboard(null)}>{t('common.cancel')}</Button></>}
+        {chosen.length > 0 && <><span className="mr-1 text-xs">{t('image_resources.picked', { n: chosen.length })}</span>{trash ? <><Button size="sm" variant="outline" disabled={blocked} onClick={() => void run(() => resourceOperation('restore', chosen.map((entry) => entry.id)))}>{t('image_resources.restore')}</Button><Button size="sm" variant="destructive" disabled={blocked} onClick={() => void remove(chosen, true)}>{t('image_resources.purge')}</Button></> : <><Button size="sm" variant="outline" disabled={blocked} onClick={() => setClipboard({ action: 'move', paths: chosen.map((entry) => entry.path) })}><Scissors className="mr-1 h-3.5 w-3.5" />{t('common.cut')}</Button><Button size="sm" variant="outline" disabled={blocked} onClick={() => setClipboard({ action: 'copy', paths: chosen.map((entry) => entry.path) })}><Copy className="mr-1 h-3.5 w-3.5" />{t('common.copy')}</Button><Button size="sm" variant="destructive" disabled={blocked || chosen.some((entry) => entry.protected)} onClick={() => void remove(chosen)}><Trash2 className="mr-1 h-3.5 w-3.5" />{t('common.delete')}</Button></>}</>}
+        {clipboard && !trash && <><span className="ml-auto text-xs text-muted-foreground">{t('image_resources.clipboard', { action: t(clipboard.action === 'move' ? 'common.cut' : 'common.copy'), n: clipboard.paths.length })}</span><Button size="sm" disabled={blocked} onClick={() => void paste()}>{t('common.paste')}</Button><Button size="sm" variant="ghost" onClick={() => setClipboard(null)}>{t('common.cancel')}</Button></>}
       </div>}
       {list.error ? <div role="alert" className="rounded border border-destructive/40 p-5 text-sm"><p>{t('common.load_fail')}</p><Button variant="outline" className="mt-2" onClick={() => void list.load()}>{t('common.retry')}</Button></div> : <div className="overflow-x-auto rounded-md border bg-background" aria-busy={list.loading}>
         <table className={`w-full text-sm ${list.loading ? 'opacity-60' : ''}`}><thead className="border-b bg-muted/50 text-xs text-muted-foreground"><tr>
           <th className="w-10 p-3"><input type="checkbox" aria-label={t('image_resources.selectAll')} disabled={blocked || !entries.length} checked={entries.length > 0 && entries.every((entry) => selected.has(entry.id))} onChange={(event) => setSelected(new Set(event.target.checked ? entries.map((entry) => entry.id) : []))} /></th>
-          <th className="p-3 text-left font-medium">{t('image_resources.name')}</th><th className="hidden p-3 text-right font-medium sm:table-cell">{t('image_resources.size')}</th><th className="hidden p-3 text-left font-medium lg:table-cell">{t('image_resources.modified')}</th><th className="p-3 text-right font-medium">{t('common.actions')}</th>
+          <th className="p-3 text-left font-medium">{t('image_resources.name')}</th><th className="hidden p-3 text-right font-medium sm:table-cell">{t('common.size')}</th><th className="hidden p-3 text-left font-medium lg:table-cell">{t('image_resources.modified')}</th><th className="p-3 text-right font-medium">{t('common.actions')}</th>
         </tr></thead><tbody>
           {!trash && directory && <tr className="border-b"><td /><td colSpan={4} className="p-2"><button type="button" className="inline-flex items-center gap-2 px-1 py-1 text-muted-foreground hover:text-foreground" onClick={() => go(directory.includes('/') ? directory.slice(0,directory.lastIndexOf('/')) : '')}><ArrowLeft className="h-4 w-4" />..</button></td></tr>}
           {entries.map((entry) => <tr key={entry.id} className="border-b last:border-0 hover:bg-muted/30">
@@ -202,18 +202,18 @@ export function ImageResourceBrowser({ initialDirectory = '', onSelect }: Props)
             <td className="hidden whitespace-nowrap p-3 text-xs text-muted-foreground lg:table-cell">{entry.modified ? new Date(entry.modified * 1000).toLocaleString() : '—'}</td>
             <td className="p-2"><div className="flex items-center justify-end gap-0.5">
               {trash ? <>{iconButton(t('image_resources.restore'), <RefreshCw className="h-4 w-4" />, () => void run(() => resourceOperation('restore',[entry.id])))}{iconButton(t('image_resources.purge'), <Trash2 className="h-4 w-4" />, () => void remove([entry],true))}</> : <>
-                {!entry.isDirectory && <>{iconButton(t('image_resources.preview'), <Eye className="h-4 w-4" />, () => setPreview(entry))}{iconButton(t('image_resources.copyCode'), <Code2 className="h-4 w-4" />, () => void copyText(entry.code || imageResourceCode(entry.path)))}{onSelect && iconButton(t('image_resources.select'), <Check className="h-4 w-4" />, () => onSelect(entry))}</>}
-                <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`${t('image_resources.more')} ${entry.name}`} disabled={blocked}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => void copyText(`data/images/${entry.path}`)}>{t('image_resources.copyPath')}</DropdownMenuItem>
+                {!entry.isDirectory && <>{iconButton(t('common.preview'), <Eye className="h-4 w-4" />, () => setPreview(entry))}{iconButton(t('image_resources.copyCode'), <Code2 className="h-4 w-4" />, () => void copyText(entry.code || imageResourceCode(entry.path)))}{onSelect && iconButton(t('image_resources.select'), <Check className="h-4 w-4" />, () => onSelect(entry))}</>}
+                <DropdownMenu><DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`${t('common.more')} ${entry.name}`} disabled={blocked}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => void copyText(`data/images/${entry.path}`)}>{t('common.copy_path')}</DropdownMenuItem>
                   {!entry.isDirectory && <DropdownMenuItem onSelect={() => void run(async () => {
                     const href = `/api/resources/images/content?${new URLSearchParams({ id: entry.id })}`;
                     if (downloadHttpFile(href, entry.name)) return;
                     await downloadResourceBlob(await resourceBlob(entry.id), entry.name);
-                  })}>{t('image_resources.download')}</DropdownMenuItem>}
+                  })}>{t('common.download')}</DropdownMenuItem>}
                   {entry.isDirectory && <DropdownMenuItem onSelect={() => void downloadZip([entry.path])}>{t('resource_transfer.archive')}</DropdownMenuItem>}
                   <DropdownMenuItem onSelect={() => void showUsages(entry)}>{t('image_resources.usages')}</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setClipboard({ action:'copy',paths:[entry.path] })}>{t('image_resources.copy')}</DropdownMenuItem>
-                  <DropdownMenuItem disabled={entry.protected} onSelect={() => setClipboard({ action:'move',paths:[entry.path] })}>{t('image_resources.cut')}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setClipboard({ action:'copy',paths:[entry.path] })}>{t('common.copy')}</DropdownMenuItem>
+                  <DropdownMenuItem disabled={entry.protected} onSelect={() => setClipboard({ action:'move',paths:[entry.path] })}>{t('common.cut')}</DropdownMenuItem>
                   <DropdownMenuItem disabled={entry.protected} onSelect={() => void rename(entry)}>{t('image_resources.rename')}</DropdownMenuItem>
                   <DropdownMenuItem disabled={entry.protected} onSelect={() => void remove([entry])} className="text-destructive">{t('common.delete')}</DropdownMenuItem>
                 </DropdownMenuContent></DropdownMenu>

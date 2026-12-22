@@ -165,7 +165,7 @@ export const RulesPage: React.FC = () => {
                     {b.version && <span className="text-xs text-muted-foreground">v{b.version}</span>}
                     {b.author && <span className="text-xs text-muted-foreground">{t('rules.by', { author: b.author })}</span>}
                     <Badge className="text-xs bg-primary/15 text-primary">{t('rules.bundle_badge')}</Badge>
-                    {!b.enabled && <Badge variant="outline" className="text-xs">{t('rules.disabled')}</Badge>}
+                    {!b.enabled && <Badge variant="outline" className="text-xs">{t('common.inactive')}</Badge>}
                   </div>
                   {b.description && <p className="mt-0.5 truncate text-xs text-muted-foreground">{b.description}</p>}
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
@@ -207,8 +207,8 @@ export const RulesPage: React.FC = () => {
                   <span className="font-medium">{p.fullName || p.name}</span>
                   {p.version && <span className="text-xs text-muted-foreground">v{p.version}</span>}
                   {p.author && <span className="text-xs text-muted-foreground">{t('rules.by', { author: p.author })}</span>}
-                  {p.builtin ? <Badge variant="secondary" className="text-xs">{t('rules.builtin')}</Badge> : <Badge className="text-xs">{t('rules.imported_badge')}</Badge>}
-                  {!p.enabled && <Badge variant="outline" className="text-xs">{t('rules.disabled')}</Badge>}
+                  {p.builtin ? <Badge variant="secondary" className="text-xs">{t('common.builtin')}</Badge> : <Badge className="text-xs">{t('rules.imported_badge')}</Badge>}
+                  {!p.enabled && <Badge variant="outline" className="text-xs">{t('common.inactive')}</Badge>}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   {p.setKeys.map((k) => <Badge key={k} variant="outline" className="font-mono">.set {k}</Badge>)}
@@ -228,7 +228,7 @@ export const RulesPage: React.FC = () => {
               <div className="flex w-full items-center justify-end gap-1 sm:w-auto">
                 <Switch checked={p.enabled} onCheckedChange={() => toggle(p)} title={t('rules.toggle')} />
                 <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0" title={t('rules.edit')} onClick={() => setEditorFile(p.file)}><Pencil className="h-4 w-4" /></Button>
-                <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0" title={t('rules.export')} onClick={() => exportPack(p.file)}><Download className="h-4 w-4" /></Button>
+                <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0" title={t('common.export')} onClick={() => exportPack(p.file)}><Download className="h-4 w-4" /></Button>
                 {!p.builtin && <Button size="icon" variant="ghost" className="h-9 w-9 shrink-0 text-destructive" title={t('common.delete')} onClick={() => setConfirmDel(p.file)}><Trash2 className="h-4 w-4" /></Button>}
               </div>
             </CardContent>
@@ -250,7 +250,7 @@ export const RulesPage: React.FC = () => {
                       {cr.version && <span className="text-xs text-muted-foreground">v{cr.version}</span>}
                       {cr.author && <span className="text-xs text-muted-foreground">{t('rules.by', { author: cr.author })}</span>}
                       <Badge className={cr.kind === 'js' ? 'bg-violet-500/15 text-violet-700 dark:text-violet-400 text-xs' : 'bg-blue-500/15 text-blue-700 dark:text-blue-400 text-xs'}>{cr.kind === 'js' ? t('modules.rule_compat') : t('rules.lua_compat_badge')}</Badge>
-                      {!cr.enabled && <Badge variant="outline" className="text-xs">{t('rules.disabled')}</Badge>}
+                      {!cr.enabled && <Badge variant="outline" className="text-xs">{t('common.inactive')}</Badge>}
                     </div>
                     {cr.commandList && cr.commandList.length > 0 ? (
                       <div className="mt-1 flex flex-wrap gap-1">
@@ -271,7 +271,7 @@ export const RulesPage: React.FC = () => {
         {totalPages > 1 && (
           <PaginationBar total={allItems.length} page={curPage} pageSize={pageSize}
             onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
-            label={`${allItems.length} 项`} />
+            label={t('panel_misc.item_count', { count: allItems.length })} />
         )}
       </>
     )}

@@ -94,7 +94,7 @@ export const RuleEditor: React.FC<Props> = ({ file, onClose, onSaved }) => {
         <Input className="h-8 text-sm flex-1 font-mono" placeholder={t('ruleed.test_cmd_ph')} value={testCmd}
           onChange={(e) => setTestCmd(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && testCmd.trim()) runTest(); }} />
-        <Button size="sm" className="h-8 shrink-0" onClick={runTest} disabled={testing || !testCmd.trim()}>{t('ruleed.test_run')}</Button>
+        <Button size="sm" className="h-8 shrink-0" onClick={runTest} disabled={testing || !testCmd.trim()}>{t('common.test')}</Button>
       </div>
       <Input className="h-8 text-xs font-mono" placeholder={t('ruleed.test_attrs_ph')} value={testAttrs} onChange={(e) => setTestAttrs(e.target.value)} />
       {testOut && (
@@ -185,7 +185,7 @@ export const RuleEditor: React.FC<Props> = ({ file, onClose, onSaved }) => {
             )}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div><Label className="text-xs">{t('ruleed.name')}</Label><Input className="h-8 text-sm" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="coc7" /></div>
-              <div><Label className="text-xs">{t('ruleed.full_name')}</Label><Input className="h-8 text-sm" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></div>
+              <div><Label className="text-xs">{t('common.display_name')}</Label><Input className="h-8 text-sm" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></div>
               <div><Label className="text-xs">{t('ruleed.version')}</Label><Input className="h-8 text-sm" value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} /></div>
               <div><Label className="text-xs">{t('ruleed.author')}</Label><Input className="h-8 text-sm" value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} /></div>
               <div><Label className="text-xs">{t('ruleed.dice_sides')}</Label><Input className="h-8 text-sm" value={form.diceSides} onChange={(e) => setForm({ ...form, diceSides: e.target.value })} /></div>

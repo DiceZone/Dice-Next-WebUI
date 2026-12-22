@@ -118,7 +118,7 @@ export function NoticeWindowEditor({ initial, meta, busy, onSave, onClose }: {
                 <PaginationBar total={targets.total} page={page} pageSize={5} onPageChange={setPage} fixedSize compact />
                 <details><summary className="cursor-pointer text-xs text-muted-foreground">{nm('manual')}</summary><div className="mt-3 grid min-w-0 gap-3">
                   <Select value={ch.platform} onValueChange={platform => senderPatch({ platform, adapter_ids: meta.accounts.filter(a => a.platform === platform).slice(0, 1).map(a => a.id) })}><SelectTrigger aria-label={nm('platform')}><SelectValue /></SelectTrigger><SelectContent>{[...new Set([...platforms, ch.platform || 'onebot_v11'])].map(p => <SelectItem key={p} value={p}>{platformLabel(p)}</SelectItem>)}</SelectContent></Select>
-                  <div className="flex min-w-0 gap-2"><Input className="min-w-0" aria-label={nm('manual')} value={manualId} onChange={e => setManualId(e.target.value)} /><Button variant="outline" disabled={!manualId.trim()} onClick={() => { choose({ ...ch, chat_id: manualId.trim() }); setManualId(''); }}>{t('workspace.select')}</Button></div>
+                  <div className="flex min-w-0 gap-2"><Input className="min-w-0" aria-label={nm('manual')} value={manualId} onChange={e => setManualId(e.target.value)} /><Button variant="outline" disabled={!manualId.trim()} onClick={() => { choose({ ...ch, chat_id: manualId.trim() }); setManualId(''); }}>{t('common.select')}</Button></div>
                 </div></details>
               </div>}
               <section className="space-y-3 rounded-lg border p-4"><div className="flex items-center gap-2"><Label>{nm('sender')}</Label><FeatureHelp title={nm('sender')} description={nm('delivery_help')} /></div>

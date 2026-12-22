@@ -69,7 +69,8 @@ test('merged deck UI uses styled copy dialog, copy API and user-source selection
   assert.ok(page.includes('disabled={busy || touring}'));
   for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
     const strings = JSON.parse(await readFile(new URL(`../src/i18n/locales/${locale}.json`, import.meta.url), 'utf8'));
-    for (const key of ['copy_entry', 'copy_title', 'copy_description', 'copy_success', 'copy_fail']) assert.ok(strings.decks[key]);
+    for (const key of ['copy_entry', 'copy_title', 'copy_description', 'copy_success']) assert.ok(strings.decks[key]);
+    assert.ok(strings.common.copy_fail);
   }
 });
 test('import validation matches backend arrays-only contract, editing retains extensions', () => {

@@ -66,7 +66,7 @@ export const SchedulesPage: React.FC = () => {
   const [baseline, setBaseline] = useState('');
   const snapshot = (value = form, days = daySet, kind = condKind, n = condN) => JSON.stringify([value, [...days].sort(), kind, n]);
   const dirty = editorOpen && snapshot() !== baseline;
-  const confirmDiscard = () => dlg.confirm({ title: t('ui_refresh.discard'), description: t('workspace.discard_hint'), cancelText: t('ui_refresh.keep_editing'), confirmText: t('ui_refresh.discard_edits'), destructive: true });
+  const confirmDiscard = () => dlg.confirm({ title: t('common.discard_title'), description: t('common.discard_hint'), cancelText: t('common.keep_editing'), confirmText: t('common.discard_changes'), destructive: true });
   useUnsavedChanges(dirty || saving, async () => !saving && (!dirty || await confirmDiscard()));
   const filtered = tasks.filter((task) => [task.name, task.targetId, task.content, task.platform].some((v) => v.toLowerCase().includes(search.trim().toLowerCase())));
   const [timezone, setTimezone] = useTourState<number | null>(null, 480);
@@ -209,7 +209,7 @@ export const SchedulesPage: React.FC = () => {
       <PageHeader icon={Clock} title={t('nav.schedules')} description={t('ui_audit.schedule_subtitle')} help={t('page_help.schedules')} />
       <p className="text-sm text-muted-foreground" role="status">
         {timezone === null ? t('ui_audit.timezone_unavailable') : t('ui_audit.schedule_timezone', { timezone: timezoneLabel(timezone) })}
-        {timeError && <Button variant="outline" className="ml-2" onClick={() => void loadTimezone()}>{t('ui_refresh.retry')}</Button>}
+        {timeError && <Button variant="outline" className="ml-2" onClick={() => void loadTimezone()}>{t('common.retry')}</Button>}
       </p>
 
       <div className="flex flex-wrap gap-3" data-tour="schedules-form">
@@ -227,7 +227,7 @@ export const SchedulesPage: React.FC = () => {
         </DialogHeader>
         <fieldset disabled={saving} className="min-w-0 space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5"><Label className="font-normal">{t('schedules.name')}</Label>
+            <div className="space-y-1.5"><Label className="font-normal">{t('common.name')}</Label>
               <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t('schedules.name_ph')} /></div>
             <div className="space-y-1.5"><Label className="font-normal">{t('schedules.trigger_type')}</Label>
               <Select value={form.triggerType} onValueChange={(v) => setForm({ ...form, triggerType: v })}>
@@ -280,8 +280,8 @@ export const SchedulesPage: React.FC = () => {
               <Select value={form.targetType} onValueChange={(v) => setForm({ ...form, targetType: v })}>
                 <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="group">{t('schedules.group')}</SelectItem>
-                  <SelectItem value="private">{t('schedules.private')}</SelectItem>
+                  <SelectItem value="group">{t('common.group')}</SelectItem>
+                  <SelectItem value="private">{t('common.private_chat')}</SelectItem>
                 </SelectContent>
               </Select></div>
             <div className="space-y-1.5"><Label className="font-normal">{t('schedules.target_id')}</Label>
@@ -290,7 +290,7 @@ export const SchedulesPage: React.FC = () => {
               <Select value={form.action} onValueChange={(v) => setForm({ ...form, action: v })}>
                 <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="send">{t('schedules.action_send')}</SelectItem>
+                  <SelectItem value="send">{t('common.send_message')}</SelectItem>
                   <SelectItem value="command">{t('schedules.action_command')}</SelectItem>
                   <SelectItem value="leave">{t('schedules.action_leave')}</SelectItem>
                 </SelectContent>
@@ -371,9 +371,9 @@ export const SchedulesPage: React.FC = () => {
               <table className="rt rt-record rt-selectable w-full text-sm">
                 <thead className="bg-muted/50 text-muted-foreground">
                   <tr>
-                    <th className="w-10 p-2.5"><span className="sr-only">{t('workspace.select')}</span></th>
-                    <th className="text-left font-medium p-2.5">{t('schedules.name')}</th>
-                    <th className="text-left font-medium p-2.5">{t('schedules.target')}</th>
+                    <th className="w-10 p-2.5"><span className="sr-only">{t('common.select')}</span></th>
+                    <th className="text-left font-medium p-2.5">{t('common.name')}</th>
+                    <th className="text-left font-medium p-2.5">{t('common.target')}</th>
                     <th className="text-left font-medium p-2.5">{t('schedules.time')}</th>
                     <th className="text-left font-medium p-2.5">{t('schedules.days')}</th>
                     <th className="text-left font-medium p-2.5">{t('schedules.action')}</th>
@@ -386,9 +386,9 @@ export const SchedulesPage: React.FC = () => {
                 <tbody>
                   {filtered.map((tk) => (
                     <tr key={tk.id} className="border-t align-top hover:bg-muted/30">
-                      <td data-label={t('workspace.select')} className="rt-check p-2.5"><input type="checkbox" aria-label={t('workspace.select') + ' ' + (tk.name || tk.id)} disabled={busy} checked={selectedIds.has(tk.id)} onChange={(e) => setSelectedIds((ids) => { const next = new Set(ids); e.target.checked ? next.add(tk.id) : next.delete(tk.id); return next; })} /></td>
-                      <td data-label={t('schedules.name')} className="rt-title p-2.5 font-medium whitespace-nowrap">{tk.name}</td>
-                      <td data-label={t('schedules.target')} className="p-2.5 whitespace-nowrap text-muted-foreground">{tk.action === 'lua' ? t('schedules.lua_internal_target') : <>{(tk.targetType === 'private' ? t('schedules.private') : t('schedules.group'))} {tk.targetId === '*' ? t('schedules.all_groups') : tk.targetId}</>}</td>
+                      <td data-label={t('common.select')} className="rt-check p-2.5"><input type="checkbox" aria-label={t('common.select') + ' ' + (tk.name || tk.id)} disabled={busy} checked={selectedIds.has(tk.id)} onChange={(e) => setSelectedIds((ids) => { const next = new Set(ids); e.target.checked ? next.add(tk.id) : next.delete(tk.id); return next; })} /></td>
+                      <td data-label={t('common.name')} className="rt-title p-2.5 font-medium whitespace-nowrap">{tk.name}</td>
+                      <td data-label={t('common.target')} className="p-2.5 whitespace-nowrap text-muted-foreground">{tk.action === 'lua' ? t('schedules.lua_internal_target') : <>{(tk.targetType === 'private' ? t('common.private_chat') : t('common.group'))} {tk.targetId === '*' ? t('common.all_groups') : tk.targetId}</>}</td>
                       <td data-label={t('schedules.time')} className="p-2.5 font-mono whitespace-nowrap">
                         {(tk.triggerType || 'daily') === 'interval' ? t('schedules.every_n_min', { n: tk.intervalMin })
                           : tk.triggerType === 'once' ? `${tk.onceDate} ${tk.cronTime}` : tk.cronTime}
@@ -399,7 +399,7 @@ export const SchedulesPage: React.FC = () => {
                       <td data-label={t('schedules.action')} className="p-2.5 whitespace-nowrap text-xs">
                         {tk.action === 'leave' ? <span className="text-destructive">{t('schedules.action_leave')}</span>
                           : tk.action === 'lua' ? t('schedules.action_lua')
-                          : tk.action === 'command' ? t('schedules.action_command') : t('schedules.action_send')}
+                          : tk.action === 'command' ? t('schedules.action_command') : t('common.send_message')}
                         {tk.condition && <span className="block font-mono text-[11px] text-muted-foreground">{tk.condition}</span>}
                       </td>
                       <td data-label={t('schedules.content')} className="rt-body p-2.5 text-muted-foreground whitespace-pre-wrap break-words max-w-[14rem]">{tk.content}</td>

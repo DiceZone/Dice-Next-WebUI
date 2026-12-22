@@ -46,7 +46,7 @@ const adapterFormSchema = z.object({
   accessToken: z.string().optional(),
   appId: z.string().optional(),
   appSecret: z.string().optional(),
-  qqNumber: z.string().regex(/^\d{0,12}$/, 'QQ 号只能由最多 12 位数字组成').optional(),
+  qqNumber: z.string().regex(/^\d{0,12}$/, 'adapters.openopq_qq_error').optional(),
   openopqTransport: z.enum(['forward_ws', 'reverse_ws']).optional().default('forward_ws'),
   forceVerifyImageResource: z.boolean().optional().default(false),
   subscribeGroupMemberEvents: z.boolean().optional().default(true),
@@ -309,7 +309,7 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
   const isReverse = mode === 'reverse_ws';
   const modeChosen = mode === 'forward_ws' || mode === 'reverse_ws';   // C#54: gate later fields
   // Label: "连接地址" for forward/http, "端口" for reverse
-  const endpointLabel = isReverse ? t('adapters.port') : t('adapters.address');
+  const endpointLabel = isReverse ? t('common.port') : t('adapters.address');
   const endpointPlaceholder = milky
     ? 'http://127.0.0.1:8080'
     : isReverse
@@ -361,7 +361,7 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
               <SelectContent>
                 <SelectItem value="onebot_v11"><span className="inline-flex items-center gap-2"><PlatformIcon platform="onebot_v11" />OneBot v11</span></SelectItem>
                 <SelectItem value="milky"><span className="inline-flex items-center gap-2"><PlatformIcon platform="milky" />Milky</span></SelectItem>
-                <SelectItem value="qq_official"><span className="inline-flex items-center gap-2"><PlatformIcon platform="qq_official" />QQ 官方机器人 2.0</span></SelectItem>
+                <SelectItem value="qq_official"><span className="inline-flex items-center gap-2"><PlatformIcon platform="qq_official" />{t('platforms.qq_official')} 2.0</span></SelectItem>
                 <SelectItem value="discord"><span className="inline-flex items-center gap-2"><PlatformIcon platform="discord" />Discord</span></SelectItem>
                 <SelectItem value="kook"><span className="inline-flex items-center gap-2"><PlatformIcon platform="kook" />KOOK</span></SelectItem>
                 <SelectItem value="openopq"><span className="inline-flex items-center gap-2"><PlatformIcon platform="openopq" />{t('adapters.type_openopq')}</span></SelectItem>
@@ -373,7 +373,7 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
            <div className="space-y-2">
              <Label htmlFor="qqNumber">{t('adapters.openopq_qq')}</Label>
              <Input id="qqNumber" inputMode="numeric" autoComplete="off" placeholder="123456789" {...register('qqNumber')} />
-             {errors.qqNumber && <p className="text-xs text-destructive">{errors.qqNumber.message}</p>}
+             {errors.qqNumber && <p className="text-xs text-destructive">{t('adapters.openopq_qq_error')}</p>}
            </div>
            <div className="space-y-2">
              <HelpLabel htmlFor="openopqTransport" title={t('adapters.openopq_transport')} description={<p>{t('adapters.openopq_transport_hint')}</p>} />
@@ -445,7 +445,7 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
             {!manualLogin && qr && (showQr || !jumpLogin) && <p className="text-center text-xs text-muted-foreground">{t('adapters.qr_hint')}</p>}
           </section>
           <Button type="button" variant="ghost" className="w-full justify-between" aria-expanded={advanced} aria-controls="official-advanced" onClick={() => setAdvanced(!advanced)}>
-            {t('adapters.advanced_options')}<ChevronDown className={advanced ? 'h-4 w-4 rotate-180 transition-transform' : 'h-4 w-4 transition-transform'} />
+            {t('common.advanced_options')}<ChevronDown className={advanced ? 'h-4 w-4 rotate-180 transition-transform' : 'h-4 w-4 transition-transform'} />
           </Button>
           {advanced && <div id="official-advanced" className="space-y-3">
               <div className="flex items-start justify-between gap-4 rounded-md border bg-muted/20 p-3">
@@ -475,7 +475,7 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
                 <Select value={watch('qqInteractions')} disabled={watch('qqRichReplies') === 'off'} onValueChange={(v) => setValue('qqInteractions', v as FormValues['qqInteractions'])}>
                   <SelectTrigger id="qqInteractions"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="off">{t('qq_rich.none')}</SelectItem>
+                    <SelectItem value="off">{t('common.off')}</SelectItem>
                     <SelectItem value="links">{t('qq_rich.links')}</SelectItem>
                     <SelectItem value="buttons">{t('qq_rich.buttons')}</SelectItem>
                   </SelectContent>
@@ -561,7 +561,7 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
           </section>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSubmitting}>{t('common.cancel')}</Button>
-            <Button type="submit" disabled={qrBusy || isSubmitting || (!official && !milky && !tokenBot && !builtin && !modeChosen)}>{isSubmitting || qrSaving ? t('common.saving') : isEdit ? t('adapters.save_edit') : t('adapters.add')}</Button>
+            <Button type="submit" disabled={qrBusy || isSubmitting || (!official && !milky && !tokenBot && !builtin && !modeChosen)}>{isSubmitting || qrSaving ? t('common.saving') : isEdit ? t('common.save_changes') : t('adapters.add')}</Button>
           </DialogFooter>
           </fieldset>
         </form></Form>

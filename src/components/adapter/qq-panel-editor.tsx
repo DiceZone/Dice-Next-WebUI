@@ -30,7 +30,7 @@ export function QQPanelEditor({ adapterId, accountName, connected, onBusy }: { a
   const pendingTargets = parseTargets(targetText);
   useEffect(() => { onBusy(!!busy); }, [busy, onBusy]);
   useEffect(() => () => { operation.current = false; gate.current.invalidate(); }, []);
-  const discard = () => dlg.confirm({ title: t('qq_editor.discard_title'), description: t('qq_editor.discard_desc'), confirmText: t('qq_editor.discard_action'), cancelText: t('qq_editor.keep_editing') });
+  const discard = () => dlg.confirm({ title: t('qq_editor.discard_title'), description: t('qq_editor.discard_desc'), confirmText: t('common.discard_changes'), cancelText: t('common.keep_editing') });
   useUnsavedChanges(dirty || !!targetText.trim() || !!busy, async () => !operation.current && (!dirty && !targetText.trim() || await discard()));
 
   const work = async (kind: string, fn: (current: () => boolean) => Promise<void>) => {
@@ -161,7 +161,7 @@ export function QQPanelEditor({ adapterId, accountName, connected, onBusy }: { a
               onRemove={async () => { if (await dlg.confirm({ title: t('qq_editor.remove_confirm'), destructive: true })) patch({ items: draft.items.filter((_, position) => position !== index) }); }} />}>
             <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1.5"><Label htmlFor={`${item.key}-name`}>{t(`qq_editor.${item.type === 'command' ? 'command_name' : 'name'}`)} <span className="text-xs text-muted-foreground">{qqTextWidth(item.name)}/14</span></Label>
               <Input id={`${item.key}-name`} value={item.name} disabled={!!busy} onChange={(event) => patch({ items: draft.items.map((value, position) => position === index ? { ...value, name: event.target.value } : value) })} placeholder={item.type === 'command' ? '.help' : ''} /></div>
-              <EditorSelect label={t('qq_editor.type')} value={item.type} disabled={!!busy} options={[...['command', 'link'].map((value) => ({ value, label: t(`qq_editor.${value}`) })), ...(!['command', 'link'].includes(item.type) ? [{ value: item.type || 'unknown', label: t('qq_editor.unknown') }] : [])]}
+              <EditorSelect label={t('qq_editor.action_type')} value={item.type} disabled={!!busy} options={[...['command', 'link'].map((value) => ({ value, label: t(`qq_editor.${value}`) })), ...(!['command', 'link'].includes(item.type) ? [{ value: item.type || 'unknown', label: t('qq_editor.unknown') }] : [])]}
                 onChange={(type) => patch({ items: draft.items.map((value, position) => position === index ? { ...value, type } : value) })} /></div>
             <div className="space-y-1.5"><Label htmlFor={`${item.key}-desc`}>{t('qq_editor.desc')} <span className="text-xs text-muted-foreground">{qqTextWidth(item.desc)}/30</span></Label>
               <Input id={`${item.key}-desc`} value={item.desc} disabled={!!busy} onChange={(event) => patch({ items: draft.items.map((value, position) => position === index ? { ...value, desc: event.target.value } : value) })} /></div>

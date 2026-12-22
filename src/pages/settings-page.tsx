@@ -10,6 +10,7 @@ import { useRequestGate } from '@/hooks/use-request-gate';
 import { tourSamples } from '@/lib/tour-samples';
 import React, { useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18n from 'i18next';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -46,7 +47,7 @@ const PLATFORMS: { value: string; label: string }[] = [
   { value: 'discord', label: 'Discord' },
   { value: 'kook', label: 'KOOK' },
 ];
-const masterPlatLabel = (p: string) => (p ? platformLabel(p) : '任意');
+const masterPlatLabel = (p: string) => (p ? platformLabel(p) : i18n.t('global_opts.any_platform'));
 // 常用时区（相对 UTC 的分钟偏移，东为正；null = 跟随系统）。
 const TZ_OFFSETS: number[] = [
   -720, -660, -600, -540, -480, -420, -360, -300, -240, -180, -120, -60, 0,
@@ -60,53 +61,41 @@ const tzLabel = (m: number) => {
 };
 
 
-type GOpt = { key: string; label: string; type: 'bool' | 'int'; hint?: string };
-type GGroup = { title: string; opts: GOpt[] };
-const GLOBAL_GROUPS: GGroup[] = [
-  { title: '响应开关', opts: [
-    { key: 'silent_global', label: '静默模式', hint: '非信任用户只响应 .bot；其余沉默', type: 'bool' },
-    { key: 'disabled_jrrp', label: '禁用 .jrrp', type: 'bool' },
-    { key: 'disabled_me', label: '禁用 .me', type: 'bool' },
-    { key: 'disabled_deck', label: '禁用 .deck', type: 'bool' },
-    { key: 'disabled_draw', label: '禁用 .draw', type: 'bool' },
-    { key: 'disabled_send', label: '禁用 .send', type: 'bool' },
-    { key: 'disabled_help', label: '禁用 .help', type: 'bool' },
-    { key: 'listen_at_when_off', label: '停用时 @ 仍可触发', hint: '关闭后，bot off 状态下被 @ 也不会响应', type: 'bool' },
+// 名称与说明都取自 global_opts.<label>；带说明的另有 <label>_hint。
+type GOpt = { key: string; label?: string; type: 'bool' | 'int'; hint?: boolean };
+type GGroupId = 'response_switches' | 'deck_display' | 'event_response' | 'external_request' | 'identity_binding';
+const GLOBAL_GROUPS: Record<GGroupId, { anchor: string; opts: GOpt[] }> = {
+  response_switches: { anchor: 'settings-response-switches', opts: [
+    { key: 'silent_global', hint: true, type: 'bool' },
+    { key: 'disabled_jrrp', type: 'bool' },
+    { key: 'disabled_me', type: 'bool' },
+    { key: 'disabled_deck', type: 'bool' },
+    { key: 'disabled_draw', type: 'bool' },
+    { key: 'disabled_send', type: 'bool' },
+    { key: 'disabled_help', type: 'bool' },
+    { key: 'listen_at_when_off', hint: true, type: 'bool' },
   ] },
-  { title: '牌堆 / 显示', opts: [
-    { key: 'deck_hide_underscore', label: '隐藏牌堆 _ 元数据键', hint: '.deck 列表不显示 _author/_title 等', type: 'bool' },
+  deck_display: { anchor: 'settings-deck-display', opts: [
+    { key: 'deck_hide_underscore', hint: true, type: 'bool' },
   ] },
-  { title: '事件响应', opts: [
-    { key: 'listen_group_request', label: '响应加群请求', type: 'bool' },
-    { key: 'listen_group_add', label: '响应入群反馈（欢迎词）', type: 'bool' },
-    { key: 'listen_friend_request', label: '响应好友请求', type: 'bool' },
-    { key: 'listen_friend_add', label: '响应好友添加反馈', type: 'bool' },
-    { key: 'leave_black_qq', label: '检测到黑名单用户时自动退群', type: 'bool' },
-    { key: 'listen_group_kick', label: '被踢时自动拉黑操作者', type: 'bool',
-      hint: '默认关闭。点名了其他人的踢出才拉黑；主动退群被平台回成踢出、操作者为空/0/自己时不拉黑。骰主、白名单、信任>1、免黑/协议无效/忽略群豁免。从旧 Dice 导入 ListenGroupKick 后会打开。' },
-    { key: 'listen_group_ban', label: '被禁言时自动拉黑操作者并退群', type: 'bool',
-      hint: '默认关闭。仅禁言本账号且时长大于 0 时生效，群内不发告别。解禁和全体禁言不罚。从旧 Dice 导入 ListenGroupBan 后会打开。' },
-    { key: 'kicked_ban_inviter', label: '被踢时连带拉黑邀请人', type: 'bool',
-      hint: '需同时开启「被踢时自动拉黑操作者」。邀请人信任≥2 或在白名单时不连坐。' },
-    { key: 'banned_ban_inviter', label: '被禁言时连带拉黑邀请人', type: 'bool',
-      hint: '需同时开启「被禁言时自动拉黑操作者并退群」。邀请人信任≥2 或在白名单时不连坐。' },
+  event_response: { anchor: 'settings-event-response', opts: [
+    { key: 'listen_group_request', type: 'bool' },
+    { key: 'listen_group_add', type: 'bool' },
+    { key: 'listen_friend_request', type: 'bool' },
+    { key: 'listen_friend_add', type: 'bool' },
+    { key: 'leave_black_qq', type: 'bool' },
+    { key: 'listen_group_kick', hint: true, type: 'bool' },
+    { key: 'listen_group_ban', hint: true, type: 'bool' },
+    { key: 'kicked_ban_inviter', hint: true, type: 'bool' },
+    { key: 'banned_ban_inviter', hint: true, type: 'bool' },
   ] },
-  { title: '外部请求（自定义回复 {api:URL}）', opts: [
-    { key: 'api_enabled', label: '启用 {api:URL} 外部请求', hint: '默认关闭；仅 http/https，自动拦截私网地址', type: 'bool' },
-    { key: 'api_timeout', label: '请求超时（秒）', hint: '1–30', type: 'int' },
+  external_request: { anchor: 'settings-external-request', opts: [
+    { key: 'api_enabled', hint: true, type: 'bool' },
+    { key: 'api_timeout', type: 'int' },
   ] },
-  { title: '身份绑定（高风险）', opts: [
-    { key: 'allow_official_direct_bind', label: '允许 QQ 官方窗口直接绑定真实 QQ 群', type: 'bool',
-      hint: '仅影响未核验的官方群号直绑，默认关闭。开启后可能冒认群号，导致群数据错误合并。个人 QQ 绑定须通过 OAuth、QQ 邮箱验证或真实 QQ 会话反向绑定，不受此开关放行。' },
+  identity_binding: { anchor: 'settings-identity-binding', opts: [
+    { key: 'allow_official_direct_bind', label: 'official_direct_bind', hint: true, type: 'bool' },
   ] },
-];
-
-const GLOBAL_GROUP_SEARCH_ANCHORS: Record<string, string> = {
-  '响应开关': 'settings-response-switches',
-  '牌堆 / 显示': 'settings-deck-display',
-  '事件响应': 'settings-event-response',
-  '外部请求（自定义回复 {api:URL}）': 'settings-external-request',
-  '身份绑定（高风险）': 'settings-identity-binding',
 };
 
 async function getJson(path: string) {
@@ -122,6 +111,8 @@ async function postJson(path: string, body: unknown) {
   const j = await r.json(); if (j.code !== 0) throw new Error(j.message); return j.data;
 }
 type SettingsScope = 'global' | 'adapter' | 'account';
+const scopeResetKey = (scope: SettingsScope) => scope === 'account' ? 'settings.scope_reset_account' : 'settings.scope_reset';
+
 interface ScopedCardProps {
   scope: SettingsScope;
   target: string;
@@ -161,7 +152,7 @@ function useScopedLoader(props: ScopedCardProps, apply: (data: any) => void) {
   const ready = tour || loaded === key;
   const status = !ready && <div role="status" className="flex flex-wrap items-center gap-2 px-6 pb-3 text-sm text-muted-foreground">
     {error || t('ui_audit.wait_for_data')}
-    <Button variant="outline" onClick={() => void load()}>{t('ui_refresh.retry')}</Button>
+    <Button variant="outline" onClick={() => void load()}>{t('common.retry')}</Button>
   </div>;
   return { ready, status };
 }
@@ -224,7 +215,7 @@ const BotMessageCard: React.FC<ScopedCardProps> = (scopeProps) => {
         <p className="text-xs text-muted-foreground">{t('bot_message.language', { locale })}</p>
         <div className="flex flex-wrap justify-end gap-2">
           {scopeProps.scope !== 'global' && overridden && <Button size="sm" variant="outline" onClick={() => void save(true)}>
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}
+            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(scopeProps.scope))}
           </Button>}
           <Button size="sm" onClick={() => void save()} disabled={scopeUnavailable(scopeProps)}>{t('common.save')}</Button>
         </div>
@@ -332,7 +323,7 @@ const SnBannerCard: React.FC<ScopedCardProps> = (scopeProps) => {
         <p className="text-xs text-muted-foreground">{t('qq_sn.fallback')}</p>
         <div className="flex flex-wrap justify-end gap-2">
           {scopeProps.scope !== 'global' && overridden && <Button size="sm" variant="outline" onClick={() => void save(true)}>
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}
+            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(scopeProps.scope))}
           </Button>}
           <Button size="sm" disabled={!valid || scopeUnavailable(scopeProps)} onClick={() => void save()}>{t('common.save')}</Button>
         </div>
@@ -396,7 +387,7 @@ const ImageSendCard: React.FC<ScopedCardProps> = (scopeProps) => {
           </div>
         )}
         <div className="flex justify-end gap-2">
-          {scopeProps.overridden && <Button size="sm" variant="outline" onClick={scopeProps.onReset}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}</Button>}
+          {scopeProps.overridden && <Button size="sm" variant="outline" onClick={scopeProps.onReset}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(scopeProps.scope))}</Button>}
           <Button size="sm" onClick={save} disabled={saving || scopeUnavailable(scopeProps)}>{t('common.save')}</Button>
         </div>
       </CardContent>
@@ -498,7 +489,7 @@ const MessageFormatCard: React.FC<ScopedCardProps> = (scopeProps) => {
         {scopeProps.overridden && (
           <div className="flex justify-end">
             <Button size="sm" variant="outline" onClick={scopeProps.onReset}>
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(scopeProps.scope))}
             </Button>
           </div>
         )}
@@ -584,7 +575,7 @@ const ImageHostCard: React.FC<ScopedCardProps> = (scopeProps) => {
                   <SelectTrigger aria-label={t('settings.imghost_provider')}><SelectValue placeholder={t('settings.imghost_choose_provider')} /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(imageHostPresets).map(([id, value]) => <SelectItem key={id} value={id}>{value.name}</SelectItem>)}
-                    <SelectItem value="custom">{t('settings.imghost_custom')}</SelectItem>
+                    <SelectItem value="custom">{t('common.custom')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -596,7 +587,7 @@ const ImageHostCard: React.FC<ScopedCardProps> = (scopeProps) => {
               <Input type="password" autoComplete="off" aria-label={t('settings.imghost_api_key')} value={c.api_key || ''} onChange={(e) => setC({ ...c, api_key: e.target.value })} />
             </div>}
             <details className="rounded-md border p-3" open={provider === 'custom' ? true : undefined}>
-              <summary className="cursor-pointer text-sm">{t('ui_refresh.advanced')}</summary>
+              <summary className="cursor-pointer text-sm">{t('settings.sec_network_system')}</summary>
               <div className="mt-3 space-y-3">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div><Label className="text-xs">{t('settings.imghost_field')}</Label>
@@ -622,7 +613,7 @@ const ImageHostCard: React.FC<ScopedCardProps> = (scopeProps) => {
           </div>
         )}
         <div className="flex justify-end gap-2">
-          {scopeProps.overridden && <Button size="sm" variant="outline" onClick={scopeProps.onReset}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}</Button>}
+          {scopeProps.overridden && <Button size="sm" variant="outline" onClick={scopeProps.onReset}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(scopeProps.scope))}</Button>}
           <Button size="sm" onClick={save} disabled={saving || scopeUnavailable(scopeProps)}>{t('common.save')}</Button>
         </div>
       </CardContent>
@@ -779,7 +770,7 @@ const SensitiveWordCard: React.FC = () => {
           <div className="flex gap-2">
             <Input value={testText} onChange={(event) => { setTestText(event.target.value); setTestResult(null); }}
               placeholder={t('settings.censor_test_placeholder')} onKeyDown={(event) => { if (event.key === 'Enter') void test(); }} />
-            <Button variant="outline" onClick={() => void test()} disabled={!testText.trim()}>{t('settings.censor_test')}</Button>
+            <Button variant="outline" onClick={() => void test()} disabled={!testText.trim()}>{t('common.test')}</Button>
           </div>
           {testResult && <p className={testResult.matched ? 'text-sm text-amber-600 dark:text-amber-400' : 'text-sm text-green-600 dark:text-green-400'}>
             {testResult.matched
@@ -1049,7 +1040,7 @@ export const SettingsPage: React.FC = () => {
   };
   const savePrefixes = async () => {
     const cleaned = prefixes.map((p) => p.trim()).filter(Boolean);
-    if (cleaned.length === 0) { toast({ title: '至少需要一个前缀', variant: 'destructive' }); return; }
+    if (cleaned.length === 0) { toast({ title: t('global_opts.prefix_required'), variant: 'destructive' }); return; }
     setSavingPrefix(true);
     try {
       const r = await fetch('/api/system/prefixes', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: cleaned }) });
@@ -1199,9 +1190,9 @@ export const SettingsPage: React.FC = () => {
     const current = scopeGate.capture();
     if (key === 'allow_official_direct_bind' && value === true) {
       const accepted = await dlg.confirm({
-        title: '高风险操作',
-        description: 'QQ 官方机器人无法验证群管理身份。开启后可能有人冒认群号，造成群数据被错误关联或访问。此开关只影响未核验的官方群号直绑，个人 QQ 仍须验证。仅在人工协助绑定时临时开启，完成后请立即关闭。是否继续？',
-        destructive: true, confirmText: '仍然开启',
+        title: t('global_opts.high_risk'),
+        description: t('global_opts.official_direct_bind_confirm'),
+        destructive: true, confirmText: t('global_opts.enable_anyway'),
       });
       if (!accepted || !current()) return;
     }
@@ -1286,31 +1277,33 @@ export const SettingsPage: React.FC = () => {
   const currentScopeProps: ScopedCardProps = {
     scope: settingsScope, target: settingsTarget, platform: settingsPlatform,
   };
-  const renderGlobalGroup = (title: string) => {
-    const group = GLOBAL_GROUPS.find((item) => item.title === title);
-    if (!group) return null;
+  const renderGlobalGroup = (id: GGroupId) => {
+    const group = GLOBAL_GROUPS[id];
     const keys = group.opts.map((option) => option.key);
     const hasOverride = settingsScope !== 'global'
       && keys.some((key) => Object.prototype.hasOwnProperty.call(globalOverrides, key));
     return (
-      <fieldset key={group.title} disabled={!scopedReady} className="min-w-0 disabled:opacity-60">
-      <Card key={group.title} data-setting-anchor={GLOBAL_GROUP_SEARCH_ANCHORS[group.title]}>
+      <fieldset key={id} disabled={!scopedReady} className="min-w-0 disabled:opacity-60">
+      <Card data-setting-anchor={group.anchor}>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-base flex items-center gap-2"><Server className="h-4 w-4" />{group.title}</CardTitle>
+            <CardTitle className="text-base flex items-center gap-2"><Server className="h-4 w-4" />{t(`global_opts.${id}`)}</CardTitle>
             <div className="flex items-center gap-2">
               <Badge variant={hasOverride ? 'default' : 'secondary'}>{globalScopeLabel(keys)}</Badge>
-              {hasOverride && <Button size="sm" variant="outline" onClick={() => void resetGlobalScope(keys)}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}</Button>}
+              {hasOverride && <Button size="sm" variant="outline" onClick={() => void resetGlobalScope(keys)}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(settingsScope))}</Button>}
             </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-2.5">
-          {group.opts.map((option) => (
+          {group.opts.map((option) => {
+            const label = t(`global_opts.${option.label ?? option.key}`);
+            const hint = option.hint ? t(`global_opts.${option.label ?? option.key}_hint`) : '';
+            return (
             <div key={option.key} className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                {option.hint ? <HelpLabel htmlFor={`g-${option.key}`} title={option.label} description={<p>{option.hint}</p>} labelClassName="font-normal" />
-                  : <Label htmlFor={`g-${option.key}`} className="font-normal">{option.label}</Label>}
-                {option.hint && option.key !== 'deck_hide_underscore' && <p className="text-[11px] text-muted-foreground">{option.hint}</p>}
+                {hint ? <HelpLabel htmlFor={`g-${option.key}`} title={label} description={<p>{hint}</p>} labelClassName="font-normal" />
+                  : <Label htmlFor={`g-${option.key}`} className="font-normal">{label}</Label>}
+                {hint && option.key !== 'deck_hide_underscore' && <p className="text-[11px] text-muted-foreground">{hint}</p>}
               </div>
               {option.type === 'bool' ? (
                 <Switch id={`g-${option.key}`} checked={!!globals[option.key]} onCheckedChange={(value) => void saveGlobal(option.key, value)} />
@@ -1320,7 +1313,8 @@ export const SettingsPage: React.FC = () => {
                   onBlur={(event) => void saveGlobal(option.key, Number(event.target.value))} />
               )}
             </div>
-          ))}
+            );
+          })}
         </CardContent>
       </Card>
       </fieldset>
@@ -1390,7 +1384,7 @@ export const SettingsPage: React.FC = () => {
       <SettingsWorkspace scope={scopeSelector}>
       {!scopedReady && <div role="status" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         {scopeError || t('ui_audit.wait_for_data')}
-        <Button variant="outline" onClick={() => { setScopeError(''); void loadEvents(); void loadExpression(); void loadGlobals(); }}>{t('ui_refresh.retry')}</Button>
+        <Button variant="outline" onClick={() => { setScopeError(''); void loadEvents(); void loadExpression(); void loadGlobals(); }}>{t('common.retry')}</Button>
       </div>}
       <SettingsPanel value="basic">
       <SectionHeading>{t('settings.sec_basic')}</SectionHeading>
@@ -1413,7 +1407,7 @@ export const SettingsPage: React.FC = () => {
                     {m.adapter_id ? (
                       <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded bg-muted px-2 py-0.5 text-xs font-medium">{masterAccountLabel(masterAccounts.find((a) => a.id === m.adapter_id)) || m.adapter_id}</span>
                     ) : (
-                      <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{t('settings.master_all_accounts')}</span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{t('common.global')}</span>
                     )}
                     <span className="min-w-0 break-all font-mono text-sm">{m.nickname ? `${m.nickname}(${m.id})` : m.id}</span>
                   </div>
@@ -1432,7 +1426,7 @@ export const SettingsPage: React.FC = () => {
             <Select value={mPlatform === 'qq_official' ? (mAdapter || '__none__') : (mAdapter || '__all__')} onValueChange={(v) => setMAdapter(v === '__all__' ? '' : v)}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {mPlatform !== 'qq_official' && <SelectItem value="__all__">{t('settings.master_all_accounts')}</SelectItem>}
+                {mPlatform !== 'qq_official' && <SelectItem value="__all__">{t('common.global')}</SelectItem>}
                 {masterAccounts.filter((a) => a.type === mPlatform).map((a) => (
                   <SelectItem key={a.id} value={a.id} className="pr-2">
                     <span className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -1444,7 +1438,7 @@ export const SettingsPage: React.FC = () => {
               </SelectContent>
             </Select>
             <Input className="col-span-2 min-w-0 xl:col-span-1" placeholder={mPlatform === 'qq_official' ? t('settings.master_id_placeholder_qq') : t('settings.master_id_placeholder')} value={mId} onChange={(e) => setMId(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void addMaster(); }} />
-            <Button className="col-span-2 xl:col-span-1" onClick={addMaster}><Plus className="mr-2 h-4 w-4" />{t('settings.master_add')}</Button>
+            <Button className="col-span-2 xl:col-span-1" onClick={addMaster}><Plus className="mr-2 h-4 w-4" />{t('common.add')}</Button>
           </div>
           <div className="flex items-center justify-between rounded border p-2.5">
             <div className="space-y-0.5">
@@ -1555,7 +1549,7 @@ export const SettingsPage: React.FC = () => {
           <div className="flex flex-wrap justify-end gap-2">
             {settingsScope !== 'global' && hasExpressionOverride && (
               <Button size="sm" variant="outline" onClick={() => void resetExpressionScope()}>
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(settingsScope))}
               </Button>
             )}
             <Button size="sm" onClick={saveExpression}
@@ -1631,7 +1625,7 @@ export const SettingsPage: React.FC = () => {
             <Button size="sm" onClick={saveEvents} disabled={savingEvents || (settingsScope !== 'global' && !settingsTarget)}>{t('common.save')}</Button>
             {settingsScope !== 'global' && hasScopeOverride(APPROVAL_SCOPE_KEYS) && (
               <Button size="sm" variant="outline" onClick={() => void resetEventScope(APPROVAL_SCOPE_KEYS)}>
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}
+                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(settingsScope))}
               </Button>
             )}
             <span className="text-xs text-muted-foreground">{t('settings.approval_note')}</span>
@@ -1662,7 +1656,7 @@ export const SettingsPage: React.FC = () => {
           </div>
           <div className="flex justify-end">
             {settingsScope !== 'global' && hasScopeOverride(['welcome_min_delay', 'welcome_min_cooldown']) && (
-              <Button size="sm" variant="outline" onClick={() => void resetEventScope(['welcome_min_delay', 'welcome_min_cooldown'])}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}</Button>
+              <Button size="sm" variant="outline" onClick={() => void resetEventScope(['welcome_min_delay', 'welcome_min_cooldown'])}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(settingsScope))}</Button>
             )}
             <Button size="sm" onClick={saveWelcomeMinimums} disabled={savingEvents || scopeUnavailable(currentScopeProps)}>{t('common.save')}</Button>
           </div>
@@ -1674,7 +1668,7 @@ export const SettingsPage: React.FC = () => {
       <UserGroupCard key={`UserGroupCard:${scopeKey}`} {...currentScopeProps}
         overridden={settingsScope !== 'global' && ['user_group', 'user_group_enforce', 'user_group_invite'].some((key) => Object.prototype.hasOwnProperty.call(globalOverrides, key))}
         onReset={() => void resetGlobalScope(['user_group', 'user_group_enforce', 'user_group_invite'])} />
-      {renderGlobalGroup('事件响应')}
+      {renderGlobalGroup('event_response')}
       {/* 自动清理好友与群聊 */}
       <CleanupSettingsCard />
       </SettingsPanel>
@@ -1722,15 +1716,15 @@ export const SettingsPage: React.FC = () => {
         onReset={() => void resetGlobalScope(['message_format'])} />
       <BotMessageCard key={`BotMessageCard:${scopeKey}`} {...currentScopeProps} />
       <SnBannerCard key={`SnBannerCard:${scopeKey}`} {...currentScopeProps} />
-      {renderGlobalGroup('响应开关')}
-      {renderGlobalGroup('牌堆 / 显示')}
+      {renderGlobalGroup('response_switches')}
+      {renderGlobalGroup('deck_display')}
       </SettingsPanel>
       <SettingsPanel value="media">
       <SectionHeading>{t('settings.sec_data')}</SectionHeading>
 
       <SettingGroup searchId="settings-data">
         <SettingSwitch help searchId="settings-save-images" title={t('settings.save_images')} desc={t('settings.save_images_desc')} checked={!!globals.save_log_images} onToggle={(value) => void saveGlobal('save_log_images', value)} />
-        {settingsScope !== 'global' && Object.prototype.hasOwnProperty.call(globalOverrides, 'save_log_images') && <div className="flex justify-end py-3"><Button size="sm" variant="outline" onClick={() => void resetGlobalScope(['save_log_images'])}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}</Button></div>}
+        {settingsScope !== 'global' && Object.prototype.hasOwnProperty.call(globalOverrides, 'save_log_images') && <div className="flex justify-end py-3"><Button size="sm" variant="outline" onClick={() => void resetGlobalScope(['save_log_images'])}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(settingsScope))}</Button></div>}
       </SettingGroup>
 
       {/* 图片发送方式 */}
@@ -1772,7 +1766,7 @@ export const SettingsPage: React.FC = () => {
           </div>
         </CardContent>
       </Card>
-      {renderGlobalGroup('外部请求（自定义回复 {api:URL}）')}
+      {renderGlobalGroup('external_request')}
 
       <SectionHeading>{t('settings.sec_maintenance')}</SectionHeading>
 
@@ -1796,7 +1790,7 @@ export const SettingsPage: React.FC = () => {
           <div className="flex justify-end"><Button size="sm" onClick={() => void savePluginVerify()}>{t('common.save')}</Button></div>
         </CardContent>
       </Card>
-      {renderGlobalGroup('身份绑定（高风险）')}
+      {renderGlobalGroup('identity_binding')}
       <IdentityEmailSettings />
       <SensitiveWordCard />
       </SettingsPanel>
@@ -1898,7 +1892,7 @@ const ChatRetentionCard: React.FC<ScopedCardProps> = (scopeProps) => {
           <Input type="number" min={0} max={3650} className="h-9 w-28"
             value={days} onChange={(e) => setDays(Math.max(0, parseInt(e.target.value) || 0))} />
         </div>
-        {scopeProps.overridden && <Button size="sm" variant="outline" onClick={scopeProps.onReset}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}</Button>}
+        {scopeProps.overridden && <Button size="sm" variant="outline" onClick={scopeProps.onReset}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(scopeProps.scope))}</Button>}
         <Button size="sm" onClick={save} disabled={saving || scopeUnavailable(scopeProps)}>{t('common.save')}</Button>
         </div>
       </CardContent>
@@ -1948,7 +1942,7 @@ const UserGroupCard: React.FC<ScopedCardProps> = (scopeProps) => {
             <Label className="text-xs">{t('usergroup.group')}</Label>
             <Input className="h-9" placeholder={t('usergroup.group_ph')} value={group} onChange={(e) => setGroup(e.target.value)} />
           </div>
-          {scopeProps.overridden && <Button size="sm" variant="outline" onClick={scopeProps.onReset}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t('settings.scope_reset')}</Button>}
+          {scopeProps.overridden && <Button size="sm" variant="outline" onClick={scopeProps.onReset}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />{t(scopeResetKey(scopeProps.scope))}</Button>}
           <Button size="sm" onClick={save} disabled={saving || scopeUnavailable(scopeProps)}>{t('common.save')}</Button>
         </div>
         <div className="flex items-center gap-2">

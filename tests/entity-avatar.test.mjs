@@ -17,7 +17,7 @@ function load(path, modules) {
 }
 function harness() {
   let failedSource;
-  const platform = load('components/platform-icon.tsx', { '@/lib/utils': {}, 'react/jsx-runtime': {} });
+  const platform = load('components/platform-icon.tsx', { i18next: { t: key => key }, '@/lib/utils': {}, 'react/jsx-runtime': {} });
   return load('components/entity-avatar.tsx', {
     react: { useState: () => [failedSource, value => { failedSource = value; }] },
     'react/jsx-runtime': { jsx: (type, props) => ({ type, props }) },
@@ -85,7 +85,7 @@ test('user lists and details share the same avatar; every group view uses the sh
   assert.equal((groups.match(/<GroupAvatar /g) || []).length, 4);
   assert.match(groups, /<EntityAvatar kind="group"/);
   assert.equal(players.includes("style.display = 'none'"), false);
-  const tableAvatar = groups.slice(groups.indexOf('<td data-label={t(\'groups.col_avatar\')}'), groups.indexOf('<td data-label={t(\'groups.col_group\')}'));
+  const tableAvatar = groups.slice(groups.indexOf('<td data-label={t(\'groups.col_avatar\')}'), groups.indexOf('<td data-label={t(\'common.group_chat\')}'));
   assert.match(tableAvatar, /<GroupAvatar /);
   assert.equal(tableAvatar.includes('<img'), false);
 });

@@ -156,7 +156,7 @@ export const AdapterCard: React.FC<AdapterCardProps> = ({
           <dd className="flex min-w-0 items-center justify-end gap-1.5"><PlatformIcon platform={adapter.type} className="h-3.5 w-3.5" /><span className="truncate">{platformLabel(adapter.type)}</span></dd>
           <dt className="text-muted-foreground">{t('adapters.connection_mode')}</dt><dd className="text-right">{modeLabel}</dd>
           <dt className="text-muted-foreground">{identityLabel}</dt><dd className="truncate text-right font-mono" title={identityValue}>{identityValue || '—'}</dd>
-          {(adapter.type === 'onebot_v11' || adapter.type === 'milky') && <><dt className="text-muted-foreground">{adapter.connectionMode === 'reverse_ws' ? t('adapters.port') : t('adapters.address')}</dt><dd className="truncate text-right font-mono" title={adapter.endpoint}>{adapter.endpoint || '—'}</dd></>}
+          {(adapter.type === 'onebot_v11' || adapter.type === 'milky') && <><dt className="text-muted-foreground">{adapter.connectionMode === 'reverse_ws' ? t('common.port') : t('adapters.address')}</dt><dd className="truncate text-right font-mono" title={adapter.endpoint}>{adapter.endpoint || '—'}</dd></>}
         </dl>
 
         {/* Footer */}
@@ -226,7 +226,7 @@ export const AdapterCard: React.FC<AdapterCardProps> = ({
             <DetailRow label={t('adapters.detail_connection_status')}>
               <span className="inline-flex items-center gap-2"><ConnectionStatus status={effectiveStatus} />{t(STATUS_LABEL_KEYS[effectiveStatus])}</span>
             </DetailRow>
-            <DetailRow label={t('adapters.detail_enabled')}>{adapter.enabled ? t('adapters.status_on') : t('adapters.status_off')}</DetailRow>
+            <DetailRow label={t('common.enabled_state')}>{adapter.enabled ? t('common.enabled') : t('common.disabled')}</DetailRow>
             <DetailRow label={t('adapters.detail_bdc_cloud')}>
               <Badge variant={adapter.heartApiKeyConfigured ? 'success' : 'warning'} className="gap-1.5 whitespace-nowrap text-[10px]">
                 <Cloud className="h-3 w-3" />
@@ -234,7 +234,7 @@ export const AdapterCard: React.FC<AdapterCardProps> = ({
               </Badge>
             </DetailRow>
             <DetailRow label={t('adapters.last_active')}>{adapter.lastActive ? formatDateTime(adapter.lastActive) : '—'}</DetailRow>
-            <DetailRow label={t('adapters.detail_created')}>{adapter.createdAt ? formatDateTime(adapter.createdAt) : '—'}</DetailRow>
+            <DetailRow label={t('common.created_at')}>{adapter.createdAt ? formatDateTime(adapter.createdAt) : '—'}</DetailRow>
             <DetailRow label={t('adapters.detail_internal_id')} mono>{adapter.id}</DetailRow>
           </dl>
         </DialogContent>

@@ -21,8 +21,8 @@ export function ItemActions({ index, count, disabled, onMove, onRemove }: {
 }) {
   const { t } = useTranslation();
   return <div className="flex shrink-0 gap-1">
-    <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={disabled || index === 0} aria-label={t('qq_editor.up')} onClick={() => onMove(-1)}><ArrowUp className="h-4 w-4" /></Button>
-    <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={disabled || index === count - 1} aria-label={t('qq_editor.down')} onClick={() => onMove(1)}><ArrowDown className="h-4 w-4" /></Button>
+    <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={disabled || index === 0} aria-label={t('common.move_up')} onClick={() => onMove(-1)}><ArrowUp className="h-4 w-4" /></Button>
+    <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={disabled || index === count - 1} aria-label={t('common.move_down')} onClick={() => onMove(1)}><ArrowDown className="h-4 w-4" /></Button>
     <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive" disabled={disabled} aria-label={t('common.delete')} onClick={onRemove}><Trash2 className="h-4 w-4" /></Button>
   </div>;
 }

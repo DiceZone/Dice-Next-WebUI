@@ -145,7 +145,7 @@ const PermTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del:
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>{t('banlist.perm_add_platform')}</Label>
+              <Label>{t('common.platform')}</Label>
               <Select value={dlgPlatform} onValueChange={(v) => { setDlgPlatform(v); setDlgUser(''); }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -155,7 +155,7 @@ const PermTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del:
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>{t('banlist.perm_add_user')}</Label>
+              <Label>{t('common.user')}</Label>
               <Input value={dlgUser} onChange={(e) => setDlgUser(e.target.value)} placeholder={t('banlist.perm_add_user_ph')} />
               {searchResults.length > 0 && (
                 <div className="rounded-md border max-h-40 overflow-auto">
@@ -220,7 +220,7 @@ const PermTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del:
                 <thead className="bg-muted/50 border-b text-xs text-muted-foreground">
                   <tr>
                     <th className="p-2 text-left w-12"></th>
-                    <th className="p-2 text-left">{t('banlist.perm_col_user')}</th>
+                    <th className="p-2 text-left">{t('common.user')}</th>
                     {/* C#97：身份列已删（与信任等级下拉重复） */}
                     <th className="p-2 text-left">{t('banlist.perm_col_trust')}</th>
                   </tr>
@@ -233,7 +233,7 @@ const PermTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del:
                           className="h-8 w-8 rounded-full object-cover"
                           onError={(ev) => { (ev.target as HTMLImageElement).style.display = 'none'; }} />}
                       </td>
-                      <td data-label={t('banlist.perm_col_user')} className="rt-title p-2">
+                      <td data-label={t('common.user')} className="rt-title p-2">
                         <span className="inline-flex items-center gap-1.5 font-mono"><PlatformIcon platform={p.platform} className="h-3.5 w-3.5" />{p.userId}</span>
                         {p.nickname && <span className="ml-2 text-muted-foreground">{p.nickname}</span>}
                       </td>
@@ -311,7 +311,7 @@ const PermTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del:
                           className="h-8 w-8 rounded-full object-cover"
                           onError={(ev) => { (ev.target as HTMLImageElement).style.display = 'none'; }} />
                       ) : (
-                        <Badge variant="secondary" className="text-[10px]">{t('banlist.user')}</Badge>
+                        <Badge variant="secondary" className="text-[10px]">{t('common.user')}</Badge>
                       )}
                     </td>
                     <td data-label={t('banlist.id')} className="rt-title p-2 font-mono">{e.targetId}</td>
@@ -404,7 +404,7 @@ const BlackTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>{t('banlist.perm_add_platform')}</Label>
+              <Label>{t('common.platform')}</Label>
               <Select value={dlgPlatform} onValueChange={(v) => { setDlgPlatform(v); setDlgId(''); }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -414,17 +414,17 @@ const BlackTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>{t('banlist.target')}</Label>
+              <Label>{t('common.target')}</Label>
               <Select value={String(dlgType)} onValueChange={(v) => { setDlgType(Number(v)); setDlgId(''); }}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="0">{t('banlist.user')}</SelectItem>
-                  <SelectItem value="1">{t('banlist.group')}</SelectItem>
+                  <SelectItem value="0">{t('common.user')}</SelectItem>
+                  <SelectItem value="1">{t('common.group')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>{dlgType === 1 ? t('banlist.group_id') : t('banlist.perm_add_user')}</Label>
+              <Label>{dlgType === 1 ? t('banlist.group_id') : t('common.user')}</Label>
               <Input value={dlgId} onChange={(e) => setDlgId(e.target.value)} placeholder={t('banlist.perm_add_user_ph')} />
               {searchResults.length > 0 && (
                 <div className="rounded-md border max-h-40 overflow-auto">
@@ -471,8 +471,8 @@ const BlackTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del
                 <thead className="bg-muted/50 border-b text-xs text-muted-foreground">
                   <tr>
                     <th className="p-2 text-left w-12"></th>
-                    <th className="p-2 text-left">{t('banlist.perm_col_user')}</th>
-                    <th className="p-2 text-left">{t('banlist.target')}</th>
+                    <th className="p-2 text-left">{t('common.user')}</th>
+                    <th className="p-2 text-left">{t('common.target')}</th>
                     <th className="p-2 text-left">{t('banlist.reason')}</th>
                     <th className="p-2 text-left">{t('banlist.time')}</th>
                     <th className="p-2"></th>
@@ -489,13 +489,13 @@ const BlackTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del
                           alt="" className="h-8 w-8 rounded-full object-cover"
                           onError={(ev) => { (ev.target as HTMLImageElement).style.display = 'none'; }} />
                       </td>
-                      <td data-label={t('banlist.perm_col_user')} className="rt-title p-2">
+                      <td data-label={t('common.user')} className="rt-title p-2">
                         <span className="font-mono">{e.targetId}</span>
                         {nameOf(e) && <span className="ml-2 text-muted-foreground">{nameOf(e)}</span>}
                       </td>
-                      <td data-label={t('banlist.target')} className="p-2">
+                      <td data-label={t('common.target')} className="p-2">
                         <Badge variant="outline" className="text-[10px]">
-                          {e.targetType === 1 ? t('banlist.group') : t('banlist.user')}
+                          {e.targetType === 1 ? t('common.group') : t('common.user')}
                         </Badge>
                       </td>
                       <td data-label={t('banlist.reason')} className="rt-body p-2 text-muted-foreground">

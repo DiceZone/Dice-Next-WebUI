@@ -155,7 +155,7 @@ export const DecksPage: React.FC = () => {
   const remove = async () => {
     if (!current || readOnly || busy || !(await dlg.confirm({ title: t('common.confirm_delete'), description: t('decks.confirm_delete', { title: current.title, filename: current.filename, count: current.entries.length }), destructive: true, confirmText: t('common.delete') }))) return;
     setBusy(true);
-    try { await deckRequest(`/file/${encodeURIComponent(current.filename)}`, { method: 'DELETE' }); toast({ title: t('decks.deleted') }); await fetchDecks(); }
+    try { await deckRequest(`/file/${encodeURIComponent(current.filename)}`, { method: 'DELETE' }); toast({ title: t('common.delete_success') }); await fetchDecks(); }
     catch (error) { notifyError(error, t('common.delete_fail')); }
     finally { setBusy(false); }
   };
@@ -184,7 +184,7 @@ export const DecksPage: React.FC = () => {
       setSelected(deckFileKey({ filename: data.filename, source: 'user' }));
       setSearch(''); setGroup(entry); setEntryPage(1); setRevision((n) => n + 1);
       await fetchDecks();
-    } catch (error) { notifyError(error, t('decks.copy_fail')); }
+    } catch (error) { notifyError(error, t('common.copy_fail')); }
     finally { copying.current = false; setBusy(false); }
   };
 
@@ -200,7 +200,7 @@ export const DecksPage: React.FC = () => {
       <TabsList variant="page" aria-label={t('decks.title')}><TabsTrigger value="library"><FolderKanban className="h-4 w-4" />{t('ui_refresh.library')}</TabsTrigger><TabsTrigger value="transfer"><Upload className="h-4 w-4" />{t('ui_refresh.transfer')}</TabsTrigger></TabsList>
       <TabsContent value="library" className="space-y-4" data-tour="decks-list">
         <div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label={t('ui_refresh.search')} placeholder={t('ui_refresh.search')} value={search} onChange={(event) => { setSearch(event.target.value); setEntryPage(1); }} className="bg-card pl-10 pr-10" />{search && <Button variant="ghost" size="icon" className="absolute right-0 top-0" aria-label={t('ui_refresh.clear')} onClick={() => setSearch('')}><X className="h-4 w-4" /></Button>}</div>
-        {loading ? <div className="flex justify-center py-24" role="status"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div> : loadError ? <Card className="space-y-3 p-10 text-center"><p>{t('common.load_fail')}</p><Button variant="outline" onClick={() => void fetchDecks()}>{t('ui_refresh.retry')}</Button></Card> : !matching.length ? <Card className="flex flex-col items-center gap-3 px-6 py-20 text-center"><FileJson className="h-10 w-10 text-muted-foreground/40" /><h2 className="font-medium">{t(files.length ? 'ui_refresh.no_match' : 'decks.no_decks')}</h2><p className="text-sm text-muted-foreground">{t('decks.no_decks_hint')}</p><Button variant="outline" onClick={() => files.length ? setSearch('') : setTab('transfer')}>{t(files.length ? 'ui_refresh.clear' : 'ui_refresh.choose_file')}</Button></Card> : <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
+        {loading ? <div className="flex justify-center py-24" role="status"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div> : loadError ? <Card className="space-y-3 p-10 text-center"><p>{t('common.load_fail')}</p><Button variant="outline" onClick={() => void fetchDecks()}>{t('common.retry')}</Button></Card> : !matching.length ? <Card className="flex flex-col items-center gap-3 px-6 py-20 text-center"><FileJson className="h-10 w-10 text-muted-foreground/40" /><h2 className="font-medium">{t(files.length ? 'ui_refresh.no_match' : 'decks.no_decks')}</h2><p className="text-sm text-muted-foreground">{t('decks.no_decks_hint')}</p><Button variant="outline" onClick={() => files.length ? setSearch('') : setTab('transfer')}>{t(files.length ? 'ui_refresh.clear' : 'ui_refresh.choose_file')}</Button></Card> : <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]">
           <Card className="overflow-hidden shadow-none">
             <div className="flex justify-between border-b px-4 py-3 text-xs font-medium text-muted-foreground"><span>{t('ui_refresh.all')}</span><span>{matching.length}</span></div>
             <div className="max-h-[260px] overflow-y-auto p-2 lg:max-h-[65vh]" aria-label={t('ui_refresh.files')}>
@@ -219,7 +219,7 @@ export const DecksPage: React.FC = () => {
             </div>
             <div className="space-y-5 p-5 sm:p-6">
               <div className="flex flex-wrap gap-2">{groups.map((name) => <button key={name} className={`max-w-full break-words rounded-md border px-3 py-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${activeGroup === name ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted'} ${name.startsWith('_') ? 'border-dashed' : ''}`} onClick={() => { setGroup(name); setEntryPage(1); }} aria-pressed={activeGroup === name}>{name}</button>)}</div>
-              {readError ? <div role="alert" className="rounded-lg border border-destructive/20 p-4 text-sm"><p>{t('ui_refresh.read_error')}</p><p className="mt-2 break-words text-xs text-muted-foreground">{readError}</p><Button size="sm" variant="outline" className="mt-3" onClick={() => setRevision((n) => n + 1)}>{t('ui_refresh.retry')}</Button></div> : currentContent === undefined ? <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" /> : !document ? <p className="text-sm text-destructive">{t('ui_refresh.invalid_json')}</p> : <>
+              {readError ? <div role="alert" className="rounded-lg border border-destructive/20 p-4 text-sm"><p>{t('ui_refresh.read_error')}</p><p className="mt-2 break-words text-xs text-muted-foreground">{readError}</p><Button size="sm" variant="outline" className="mt-3" onClick={() => setRevision((n) => n + 1)}>{t('common.retry')}</Button></div> : currentContent === undefined ? <Loader2 className="mx-auto my-10 h-6 w-6 animate-spin text-muted-foreground" /> : !document ? <p className="text-sm text-destructive">{t('ui_refresh.invalid_json')}</p> : <>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h3 className="min-w-0 break-words text-sm font-medium">{activeGroup || t('decks.no_entries')} <span className="ml-2 text-xs font-normal text-muted-foreground">{t('ui_refresh.entries', { count: entries.length })}</span></h3>
                   {canCopyDeckGroup({ ...current, readonly: readOnly }, activeGroup, document) && <Button size="sm" variant="outline" disabled={busy || touring} onClick={() => void copyGroup()}><CopyPlus className="mr-2 h-4 w-4" />{t('decks.copy_entry')}</Button>}

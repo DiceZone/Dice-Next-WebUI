@@ -35,7 +35,7 @@ export function AiMemoryDialog({ kind, onClose }: { kind: 'summary' | 'fact' | '
   const matches = items.filter((item) => item.scope_id === group && [item.content, item.meta?.term].some((value) => value?.toLowerCase().includes(query.toLowerCase())));
   const visible = matches.slice(page * 8, page * 8 + 8);
   const select = async (item: Memory | null) => {
-    if (selected && draft !== selected.content && !await dialogs.confirm({ title: t('ai.memory_discard'), description: t('ai.memory_discard_desc') })) return false;
+    if (selected && draft !== selected.content && !await dialogs.confirm({ title: t('common.discard_title'), description: t('ai.memory_discard_desc') })) return false;
     const version = ++selection.current;
     setSelected(item); setDraft(item?.content || '');
     if (item) {
@@ -73,7 +73,7 @@ export function AiMemoryDialog({ kind, onClose }: { kind: 'summary' | 'fact' | '
   };
   const height = Math.max(180, visible.length * 76);
   return <>{dialogs.node}<Dialog open={!!kind} onOpenChange={async (open) => {
-    if (!open && !busy && (!selected || draft === selected.content || await dialogs.confirm({ title: t('ai.memory_discard'), description: t('ai.memory_discard_desc') }))) onClose();
+    if (!open && !busy && (!selected || draft === selected.content || await dialogs.confirm({ title: t('common.discard_title'), description: t('ai.memory_discard_desc') }))) onClose();
   }}><DialogContent layout="editor" className="max-w-6xl"><DialogHeader><DialogTitle>{t(kind === 'alias' ? 'ai.group_terms' : kind === 'fact' ? 'ai.mlong_stored' : 'ai.mem_stored')}</DialogTitle></DialogHeader>
     <div className="grid gap-3 sm:grid-cols-2"><Select disabled={busy} value={group || undefined} onValueChange={async (value) => { if (await select(null)) { setGroup(value); setPage(0); } }}><SelectTrigger aria-label={t('ai.memory_scope')}><SelectValue placeholder={t('ai.memory_scope')} /></SelectTrigger><SelectContent>{groups.map((id) => <SelectItem key={id} value={id}>{id}</SelectItem>)}</SelectContent></Select><Input aria-label={t('ai.memory_search')} placeholder={t('ai.memory_search')} value={query} onChange={(e) => { setQuery(e.target.value); setPage(0); }} /></div>
     <DialogBody className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">

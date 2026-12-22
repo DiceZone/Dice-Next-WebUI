@@ -50,7 +50,7 @@ export function WeightedTemplateEditor({ options = templateVariables, items, onC
     <div className="rounded-lg border bg-muted/10 p-3 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex items-center gap-2 text-xs">
-          {t('weighted.weight')}
+          {t('common.weight')}
           <Input type="number" inputMode="numeric" min={0} max={MAX_TEMPLATE_WEIGHT} step={1}
             aria-label={t('weighted.reply_weight', { n: index + 1 })} className="h-8 w-24"
             value={Number.isFinite(items[index].weight) ? items[index].weight : ''}

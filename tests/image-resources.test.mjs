@@ -80,7 +80,7 @@ function browserHarness({ uploadError, operation }={}) {
 }
 test('real browser component does not mount or fetch image content until explicit Preview',async()=>{
   const h=browserHarness();const initial=h.render();assert.equal(initial.filter(node=>node.type==='img').length,0);assert.equal(h.blobs.length,0);
-  h.button('image_resources.preview').props.onClick();h.render();h.preview();await flush();assert.equal(h.blobs.length,1);assert.equal(h.blobs[0].id,'1'.repeat(32));
+  h.button('common.preview').props.onClick();h.render();h.preview();await flush();assert.equal(h.blobs.length,1);assert.equal(h.blobs[0].id,'1'.repeat(32));
   assert.equal(h.preview().filter(node=>node.type==='img').length,1);h.unmount();assert.equal(h.blobs[0].signal.aborted,true);assert.deepEqual(h.revoked,['blob:fixture']);
 });
 test('picker selects the same canonical resource and never fetches it just for inserting a code',()=>{
@@ -93,11 +93,11 @@ test('failed shared uploads report the error, release busy state and never inser
 });
 test('paste retains resource-operation warnings and clears the clipboard only after success',async()=>{
   const calls=[],h=browserHarness({operation:async(...args)=>{calls.push(args);return {completed:1,warnings:['dynamic plugin references require checking']};}});
-  h.render();h.selectFirst();h.render();h.textButton('image_resources.copy').props.onClick();h.render();
-  h.textButton('image_resources.paste').props.onClick();await flush();h.render();
+  h.render();h.selectFirst();h.render();h.textButton('common.copy').props.onClick();h.render();
+  h.textButton('common.paste').props.onClick();await flush();h.render();
   assert.equal(calls.length,1);assert.equal(calls[0][0],'copy');
   assert.equal(h.toasts.find(value=>value.title==='resource_transfer.warnings')?.description,'dynamic plugin references require checking');
-  assert.equal(h.textButton('image_resources.paste'),undefined);h.unmount();
+  assert.equal(h.textButton('common.paste'),undefined);h.unmount();
 });
 test('reply, text, deck and chat editors all use the common resource picker rather than legacy upload',()=>{
   const integrations = [

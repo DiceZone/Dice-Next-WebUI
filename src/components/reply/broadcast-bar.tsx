@@ -58,7 +58,7 @@ export const BroadcastBar: React.FC<{ render?: 'both' | 'banner' | 'button' }> =
         <p className="text-sm mt-1 whitespace-pre-wrap break-words">{st.content}</p>
       </div>
       <div className="flex gap-2 shrink-0">
-        <Button size="sm" variant="outline" onClick={() => { setText(st.content); setOpen(true); }}>{t('broadcast.replace')}</Button>
+        <Button size="sm" variant="outline" onClick={() => { setText(st.content); setOpen(true); }}>{t('common.replace')}</Button>
         <Button size="sm" variant="ghost" className="text-destructive" onClick={cancel}><X className="mr-1 h-4 w-4" />{t('broadcast.cancel')}</Button>
       </div>
     </div>

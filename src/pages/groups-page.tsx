@@ -5,6 +5,7 @@ import { useWorkspaceView } from '@/hooks/use-workspace-view';
 import { useDetailScroll } from '@/hooks/use-detail-scroll';
 ﻿import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import i18next from 'i18next';
 import { Button } from '@/components/ui/button';
 import { ImageResourcePicker } from '@/components/image-resource-picker';
 import { managedImageSource } from '@/lib/image-resources';
@@ -76,7 +77,7 @@ const accountPayload = (g: Group, adapterId?: string) => {
 
 function roleLabel(t: (k: string) => string, role: string) {
   return role === 'owner' ? t('groups.role_owner') : role === 'admin' ? t('groups.role_admin')
-    : role === 'member' ? t('groups.role_member') : t('groups.role_unknown');
+    : role === 'member' ? t('groups.role_member') : t('common.unknown');
 }
 
 async function jget<T>(path: string): Promise<T> {
@@ -102,8 +103,8 @@ const StatusBadge: React.FC<{ g: Group; t: (k: string) => string }> = ({ g, t })
   // C#62: 指令退群/网页退群后（记录保留）→ 已退群
   if (g.left) return <Badge variant="outline" className="rounded h-5 px-2 py-0 text-[11px] leading-5 whitespace-nowrap shrink-0 text-muted-foreground">{t('groups.status_left')}</Badge>;
   if (g.locked) return <Badge variant="destructive" className="rounded h-5 px-2 py-0 text-[11px] leading-5 whitespace-nowrap shrink-0">{t('groups.status_locked')}</Badge>;
-  if (!g.enabled) return <Badge variant="secondary" className="rounded h-5 px-2 py-0 text-[11px] leading-5 whitespace-nowrap shrink-0">{t('groups.status_off')}</Badge>;
-  return <Badge variant="success" className="rounded h-5 px-2 py-0 text-[11px] leading-5 whitespace-nowrap shrink-0">{t('groups.status_on')}</Badge>;
+  if (!g.enabled) return <Badge variant="secondary" className="rounded h-5 px-2 py-0 text-[11px] leading-5 whitespace-nowrap shrink-0">{t('common.off')}</Badge>;
+  return <Badge variant="success" className="rounded h-5 px-2 py-0 text-[11px] leading-5 whitespace-nowrap shrink-0">{t('common.on')}</Badge>;
 };
 
 const GroupCommandTime: React.FC<{ value?: string; locale: string; t: (key: string) => string }> = ({ value, locale, t }) => {
@@ -291,7 +292,7 @@ export const GroupsPage: React.FC = () => {
     <div className={col ? 'flex flex-col gap-1.5 shrink-0' : 'flex flex-wrap items-center gap-1.5'}>
       {!g.left && (g.locked ? (
         <Button size="sm" variant="outline" className="h-7 px-2 text-xs text-emerald-700 dark:text-emerald-400 border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50" onClick={() => toggleLock(g)}>
-          <Power className="mr-1 h-3.5 w-3.5" />{t('groups.unlock')}
+          <Power className="mr-1 h-3.5 w-3.5" />{t('common.undisable')}
         </Button>
       ) : (
         <Button size="sm" variant="destructive" className="h-7 px-2 text-xs" onClick={() => toggleLock(g)}>
@@ -306,7 +307,7 @@ export const GroupsPage: React.FC = () => {
       )}
 
       <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => openGroup(g)}>
-        <Settings2 className="mr-1 h-3.5 w-3.5" />{t('groups.manage')}
+        <Settings2 className="mr-1 h-3.5 w-3.5" />{t('common.manage')}
       </Button>
     </div>
   );
@@ -319,14 +320,14 @@ export const GroupsPage: React.FC = () => {
           actions={<div data-tour="groups-view-actions" className="flex flex-wrap items-center gap-2">
             <Button variant={batchMode ? 'secondary' : 'outline'} disabled={batchBusy || loading || showingSamples}
               onClick={() => { setBatchMode(!batchMode); clearBatchSelection(); }}>
-              {tab === 'archived' ? <Trash2 className="mr-2 h-4 w-4" /> : <LogOut className="mr-2 h-4 w-4" />}{t(batchMode ? 'group_management.exit_select' : tab === 'archived' ? 'group_management.batch_remove' : 'group_management.batch')}
+              {tab === 'archived' ? <Trash2 className="mr-2 h-4 w-4" /> : <LogOut className="mr-2 h-4 w-4" />}{t(batchMode ? 'common.exit_selection' : tab === 'archived' ? 'group_management.batch_remove' : 'group_management.batch')}
             </Button>
             <Select value={preference} onValueChange={setViewPreference}>
               <SelectTrigger aria-label={t('workspace.view')} className="w-36"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="auto">{t('workspace.auto_view')}</SelectItem>
                 <SelectItem value="split"><span className="flex items-center gap-2"><Columns2 className="h-4 w-4" />{t('workspace.split')}</span></SelectItem>
-                <SelectItem value="card"><span className="flex items-center gap-2"><LayoutGrid className="h-4 w-4" />{t('groups.view_card')}</span></SelectItem>
+                <SelectItem value="card"><span className="flex items-center gap-2"><LayoutGrid className="h-4 w-4" />{t('common.card_view')}</span></SelectItem>
                 <SelectItem value="table"><span className="flex items-center gap-2"><Table2 className="h-4 w-4" />{t('groups.view_table')}</span></SelectItem>
               </SelectContent>
             </Select>
@@ -450,22 +451,22 @@ export const GroupsPage: React.FC = () => {
                 <thead className="bg-muted/50 text-muted-foreground">
                   <tr>
                     {batchMode && <th className="p-2.5 w-12"><span className="sr-only">{t('group_management.batch')}</span></th>}
-                    <th className="text-left font-medium p-2.5 w-24">{t('groups.col_status')}</th>
+                    <th className="text-left font-medium p-2.5 w-24">{t('common.status')}</th>
                     <th className="text-left font-medium p-2.5 w-10">{t('groups.col_avatar')}</th>
-                    <th className="text-left font-medium p-2.5">{t('groups.col_group')}</th>
+                    <th className="text-left font-medium p-2.5">{t('common.group_chat')}</th>
                     <th className="text-left font-medium p-2.5 w-16">{t('groups.members_label')}</th>
                     <th className="text-left font-medium p-2.5 w-20">{t('groups.perm_label')}</th>
                     <th className="text-left font-medium p-2.5">{t('group_management.last_command')}</th>
-                    <th className="text-right font-medium p-2.5">{t('groups.col_actions')}</th>
+                    <th className="text-right font-medium p-2.5">{t('common.actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {shown.map((g) => (
                     <tr key={`${g.platform}/${g.groupId}`} className="border-t hover:bg-muted/30">
                       {batchMode && <td data-label={t('group_management.batch')} className="p-2.5">{groupSelection(g)}</td>}
-                      <td data-label={t('groups.col_status')} className="rt-status p-2.5"><StatusBadge g={g} t={t} /></td>
+                      <td data-label={t('common.status')} className="rt-status p-2.5"><StatusBadge g={g} t={t} /></td>
                       <td data-label={t('groups.col_avatar')} className="rt-avatar p-2.5"><GroupAvatar groupId={g.groupId} platform={g.platform} className="h-8 w-8" /></td>
-                      <td data-label={t('groups.col_group')} className="rt-title p-2.5">
+                      <td data-label={t('common.group_chat')} className="rt-title p-2.5">
                         <button onClick={() => openGroup(g)} className="font-medium hover:text-primary transition-colors">{g.name}</button>
                         <div className="mt-1"><Tags g={g} compact /></div>
                       </td>
@@ -577,7 +578,7 @@ const GroupDetail: React.FC<{ group: Group; embedded?: boolean; initialAdapterId
             </span>
             {group.bindings && group.bindings.length > 0 && (
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                <span>已绑定：</span>
+                <span>{t('panel_misc.bound')}</span>
                 {group.bindings.map((b) => (
                   <span key={`${b.adapterType}:${b.adapterAccount}:${b.endpointId}`} className="inline-flex items-center gap-1">
                     <PlatformIcon platform={b.adapterType} className="h-3.5 w-3.5" />
@@ -616,7 +617,7 @@ const GroupDetail: React.FC<{ group: Group; embedded?: boolean; initialAdapterId
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)} className="space-y-5">
       <TabsList variant="page" aria-label={t('groups.title')}>
-        {([['function', Settings2, t('groups.tab_function')], ['ai', Sparkles, t('groups.tab_ai')], ['plugins', Blocks, t('groups.tab_plugins')], ['members', Users, t('groups.tab_members')], ['qqadmin', ShieldCheck, '官方群管'], ['logs', ScrollText, t('groups.tab_logs')], ['files', FolderOpen, t('groups.tab_files')], ['chat', MessagesSquare, t('groups.tab_chat')]] as const).filter(([k]) => tabVisible(k)).map(([k, Icon, label]) => (
+        {([['function', Settings2, t('groups.tab_function')], ['ai', Sparkles, t('groups.tab_ai')], ['plugins', Blocks, t('groups.tab_plugins')], ['members', Users, t('groups.tab_members')], ['qqadmin', ShieldCheck, t('qq_manage.tab')], ['logs', ScrollText, t('groups.tab_logs')], ['files', FolderOpen, t('groups.tab_files')], ['chat', MessagesSquare, t('groups.tab_chat')]] as const).filter(([k]) => tabVisible(k)).map(([k, Icon, label]) => (
           <TabsTrigger key={k} value={k}>
             <Icon className="h-4 w-4" />{label}
           </TabsTrigger>
@@ -693,7 +694,7 @@ const AiGroupTab: React.FC<any> = ({ group, base, scopedBody, onChanged, t, toas
         <div className="flex items-center justify-between">
           <HelpLabel title={t('groups.ai_memory')} description={<p>{t('groups.ai_memory_note')}</p>} labelClassName="text-sm font-medium" />
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy} onClick={loadMem}>{t('groups.ai_refresh')}</Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs" disabled={busy} onClick={loadMem}>{t('common.refresh')}</Button>
             <Button size="sm" variant="outline" className="h-7 text-xs text-destructive" disabled={busy || empty} onClick={clearMem}>{t('groups.ai_clear')}</Button>
           </div>
         </div>
@@ -918,7 +919,7 @@ const FunctionTab: React.FC<any> = ({ group, base, scopedBody, onChanged, onBack
             </Button>
             <Button variant={group.locked ? 'outline' : 'destructive'} disabled={savingSwitch || group.left}
               onClick={() => { void toggleGroupLock(); }}>
-              <ShieldBan className="mr-2 h-4 w-4" />{t(group.locked ? 'groups.unlock' : 'groups.lock')}
+              <ShieldBan className="mr-2 h-4 w-4" />{t(group.locked ? 'common.undisable' : 'groups.lock')}
             </Button>
           </div>
         </div>
@@ -1128,7 +1129,7 @@ const MembersTab: React.FC<any> = ({ base, adapterId, endpointId, t, toast, dlg 
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {t('groups.bot_role')}: <b>{roleLabel(t, botRole)}</b> · {members.length} {t('groups.members_count')}
+          {t('groups.bot_role')}: <b>{roleLabel(t, botRole)}</b> · {members.length} {t('common.people_unit')}
           {!canManage && <span className="ml-2 text-amber-600">{t('groups.no_perm')}</span>}
         </p>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />{t('common.refresh')}</Button>
@@ -1194,6 +1195,7 @@ interface QQJoinStrategy {
   created_at?: string; updated_at?: string; remark?: string;
 }
 const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast, dlg }) => {
+  const { t } = useTranslation();
   const [section, setSection] = useState<'requests' | 'mute' | 'strategies'>('requests');
   const [loading, setLoading] = useState(false);
   const [muteData, setMuteData] = useState<any>({ global_rule: {}, members: [] });
@@ -1212,19 +1214,19 @@ const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast,
       else if (section === 'requests') setRequests(d?.list || []);
       else setStrategies(d?.strategies || []);
     } catch (e) {
-      toast({ title: '加载 QQ 官方群管理数据失败', description: String(e), variant: 'destructive' });
+      toast({ title: t('qq_manage.load_failed'), description: String(e), variant: 'destructive' });
     } finally { setLoading(false); }
   }, [section, adapterId, endpointId, apiPath, toast]);
   useEffect(() => { void load(); }, [load]);
 
-  const post = async (body: Record<string, unknown>, success = '操作成功') => {
+  const post = async (body: Record<string, unknown>, success = t('qq_manage.done')) => {
     try {
       await jsend('POST', apiPath, { adapterId, endpointId, ...body });
       toast({ title: success });
       await load();
       return true;
     } catch (e) {
-      toast({ title: '操作失败', description: String(e), variant: 'destructive' });
+      toast({ title: t('common.operation_fail'), description: String(e), variant: 'destructive' });
       return false;
     }
   };
@@ -1232,51 +1234,51 @@ const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast,
     const minutes = Math.max(1, Number.parseInt(muteMinutes, 10) || 10);
     if (!memberOpenId.trim()) return;
     const expire = new Date(Date.now() + minutes * 60_000).toISOString();
-    if (await post({ action: 'setMute', members: [{ op: 'add', member_openid: memberOpenId.trim(), mute_expire_at: expire }] }, '已设置禁言')) setMemberOpenId('');
+    if (await post({ action: 'setMute', members: [{ op: 'add', member_openid: memberOpenId.trim(), mute_expire_at: expire }] }, t('qq_manage.mute_set'))) setMemberOpenId('');
   };
-  const unmute = (id: string) => post({ action: 'setMute', members: [{ op: 'del', member_openid: id, mute_expire_at: '' }] }, '已解除禁言');
-  const approve = (r: QQJoinRequest) => post({ action: 'approveJoin', memberOpenId: r.member_openid, joinRequestId: r.join_request_id, op: 'approve' }, '已通过入群申请');
+  const unmute = (id: string) => post({ action: 'setMute', members: [{ op: 'del', member_openid: id, mute_expire_at: '' }] }, t('qq_manage.unmuted'));
+  const approve = (r: QQJoinRequest) => post({ action: 'approveJoin', memberOpenId: r.member_openid, joinRequestId: r.join_request_id, op: 'approve' }, t('qq_manage.approved'));
   const decline = async (r: QQJoinRequest) => {
-    const reason = await dlg.prompt({ title: '拒绝入群申请', description: '可填写拒绝理由；留空也可拒绝。', defaultValue: '' });
+    const reason = await dlg.prompt({ title: t('qq_manage.decline_title'), description: t('qq_manage.decline_reason'), defaultValue: '' });
     if (reason === null) return;
-    await post({ action: 'approveJoin', memberOpenId: r.member_openid, joinRequestId: r.join_request_id, op: 'decline', rejectReason: reason }, '已拒绝入群申请');
+    await post({ action: 'approveJoin', memberOpenId: r.member_openid, joinRequestId: r.join_request_id, op: 'decline', rejectReason: reason }, t('qq_manage.declined'));
   };
   const createStrategy = async () => {
-    const remark = await dlg.prompt({ title: '创建自动审批策略', description: '策略将关联当前官方群；命中白名单 QQ 的申请会自动通过。', defaultValue: '' });
+    const remark = await dlg.prompt({ title: t('qq_manage.create_strategy'), description: t('qq_manage.create_desc'), defaultValue: '' });
     if (remark === null) return;
-    await post({ action: 'createStrategy', body: { group_openids: [endpointId], is_enable: 'on', remark } }, '已创建自动审批策略');
+    await post({ action: 'createStrategy', body: { group_openids: [endpointId], is_enable: 'on', remark } }, t('qq_manage.strategy_created'));
   };
   const editRemark = async (s: QQJoinStrategy) => {
-    const remark = await dlg.prompt({ title: '修改策略备注', defaultValue: s.remark || '' });
+    const remark = await dlg.prompt({ title: t('qq_manage.strategy_remark'), defaultValue: s.remark || '' });
     if (remark !== null) await post({ action: 'updateStrategy', strategyId: s.strategy_id, body: { remark } });
   };
   const whitelist = async (s: QQJoinStrategy, op: 'add' | 'del') => {
-    const value = await dlg.prompt({ title: op === 'add' ? '增加白名单 QQ' : '移除白名单 QQ', description: '可用逗号、空格或换行分隔多个 QQ 号。', defaultValue: '' });
+    const value = await dlg.prompt({ title: op === 'add' ? t('qq_manage.add_whitelist') : t('qq_manage.del_whitelist'), description: t('qq_manage.whitelist_hint'), defaultValue: '' });
     if (value === null) return;
     const users = value.split(/[\s,，]+/).map((v: string) => v.trim()).filter((v: string) => /^\d+$/.test(v));
     if (!users.length) return;
-    await post({ action: 'updateWhitelist', strategyId: s.strategy_id, op, whitelistUsers: users }, '白名单已更新');
+    await post({ action: 'updateWhitelist', strategyId: s.strategy_id, op, whitelistUsers: users }, t('qq_manage.whitelist_updated'));
   };
   const verifyText = (r: QQJoinRequest) => {
     const v = r.verify_info;
-    if (!v) return '无验证信息';
+    if (!v) return t('qq_manage.no_verify_info');
     if (v.verify_message) return v.verify_message;
-    const qa = (v.review_qa_list || []).map((x) => `${x.question || '问题'}：${x.answer || '—'}`).join('\n');
-    return qa || '无验证信息';
+    const qa = (v.review_qa_list || []).map((x) => `${x.question || t('qq_manage.question')}：${x.answer || '—'}`).join('\n');
+    return qa || t('qq_manage.no_verify_info');
   };
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 rounded-lg border bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="text-sm font-medium">QQ 官方群管理</div>
-          <p className="text-xs text-muted-foreground">机器人必须是群管理员；接口权限和频率限制由 QQ 官方平台控制。</p>
+          <div className="text-sm font-medium">{t('qq_manage.title')}</div>
+          <p className="text-xs text-muted-foreground">{t('qq_manage.desc')}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className={cn('mr-2 h-4 w-4', loading && 'animate-spin')} />刷新</Button>
+        <Button variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className={cn('mr-2 h-4 w-4', loading && 'animate-spin')} />{t('common.refresh')}</Button>
       </div>
       <Tabs value={section} onValueChange={(value) => setSection(value as typeof section)} className="space-y-4">
-      <TabsList aria-label="QQ 官方群管理">
-        {([['requests', UserPlus, '入群申请'], ['mute', ShieldBan, '群禁言'], ['strategies', ShieldCheck, '自动审批策略']] as const).map(([key, Icon, label]) => (
+      <TabsList aria-label={t('qq_manage.title')}>
+        {([['requests', UserPlus, t('qq_manage.requests')], ['mute', ShieldBan, t('qq_manage.mute')], ['strategies', ShieldCheck, t('qq_manage.strategies')]] as const).map(([key, Icon, label]) => (
           <TabsTrigger key={key} value={key}>
             <Icon className="h-4 w-4" />{label}
           </TabsTrigger>
@@ -1285,22 +1287,22 @@ const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast,
       <TabsContent value={section} className="mt-0">
       {loading ? <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : section === 'requests' ? (
         <div className="space-y-2">
-          {requests.length === 0 ? <div className="rounded-lg border py-12 text-center text-sm text-muted-foreground">当前没有待处理的入群申请</div> : requests.map((r) => (
+          {requests.length === 0 ? <div className="rounded-lg border py-12 text-center text-sm text-muted-foreground">{t('qq_manage.no_requests')}</div> : requests.map((r) => (
             <div key={r.join_request_id} className="rounded-lg border p-3 space-y-2">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <div className="font-medium">{r.username || '申请人'} <span className="font-mono text-xs text-muted-foreground">{r.member_openid}</span></div>
+                  <div className="font-medium">{r.username || t('qq_manage.applicant')} <span className="font-mono text-xs text-muted-foreground">{r.member_openid}</span></div>
                   <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{verifyText(r)}</p>
                   <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-                    <span>{r.apply_source === 'invited' ? '受邀加入' : '主动申请'}</span>
+                    <span>{r.apply_source === 'invited' ? t('qq_manage.invited') : t('qq_manage.applied')}</span>
                     {r.apply_at && <span>{new Date(r.apply_at).toLocaleString()}</span>}
-                    {r.invited_by && <span>邀请人：{r.invited_by}</span>}
+                    {r.invited_by && <span>{t('qq_manage.inviter', { name: r.invited_by })}</span>}
                     {r.risk_tips && <span className="text-amber-600">{r.risk_tips}</span>}
                   </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                  <Button size="sm" onClick={() => void approve(r)}>通过</Button>
-                  <Button size="sm" variant="destructive" onClick={() => void decline(r)}>拒绝</Button>
+                  <Button size="sm" onClick={() => void approve(r)}>{t('qq_manage.approve')}</Button>
+                  <Button size="sm" variant="destructive" onClick={() => void decline(r)}>{t('qq_manage.decline')}</Button>
                 </div>
               </div>
             </div>
@@ -1309,36 +1311,36 @@ const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast,
       ) : section === 'mute' ? (
         <div className="space-y-4">
           <div className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_140px_auto] sm:items-end">
-            <div className="space-y-1"><Label>成员 OpenID</Label><Input value={memberOpenId} onChange={(e) => setMemberOpenId(e.target.value)} placeholder="member_openid" /></div>
-            <div className="space-y-1"><Label>禁言分钟数</Label><Input inputMode="numeric" value={muteMinutes} onChange={(e) => setMuteMinutes(e.target.value.replace(/\D/g, ''))} /></div>
-            <Button onClick={() => void setMute()} disabled={!memberOpenId.trim()}>设置禁言</Button>
+            <div className="space-y-1"><Label>{t('qq_manage.member_openid')}</Label><Input value={memberOpenId} onChange={(e) => setMemberOpenId(e.target.value)} placeholder="member_openid" /></div>
+            <div className="space-y-1"><Label>{t('qq_manage.mute_minutes')}</Label><Input inputMode="numeric" value={muteMinutes} onChange={(e) => setMuteMinutes(e.target.value.replace(/\D/g, ''))} /></div>
+            <Button onClick={() => void setMute()} disabled={!memberOpenId.trim()}>{t('qq_manage.set_mute')}</Button>
           </div>
-          <div className="rounded-lg border p-3 text-sm">全员禁言模式：<b>{muteData.global_rule?.mode || 'none'}</b></div>
-          {(muteData.members as QQMuteMember[]).length === 0 ? <div className="rounded-lg border py-10 text-center text-sm text-muted-foreground">当前没有处于禁言中的成员</div> : (
-            <div className="rt-frame rounded-lg border overflow-x-auto"><table className="rt rt-record w-full text-sm"><thead className="bg-muted/50"><tr><th className="p-2.5 text-left">成员</th><th className="p-2.5 text-left">OpenID</th><th className="p-2.5 text-left">到期时间</th><th className="p-2.5 text-right">操作</th></tr></thead><tbody>
-              {(muteData.members as QQMuteMember[]).map((m) => <tr key={m.member_openid} className="border-t"><td data-label="成员" className="rt-title p-2.5">{m.username || '—'}</td><td data-label="OpenID" className="p-2.5 font-mono text-xs">{m.member_openid}</td><td data-label="到期时间" className="p-2.5">{m.mute_expire_at ? new Date(m.mute_expire_at).toLocaleString() : '—'}</td><td data-label="操作" className="rt-footer p-2.5 text-right"><Button size="sm" variant="outline" onClick={() => void unmute(m.member_openid)}>解除</Button></td></tr>)}
+          <div className="rounded-lg border p-3 text-sm">{t('qq_manage.global_mute', { mode: muteData.global_rule?.mode || 'none' })}</div>
+          {(muteData.members as QQMuteMember[]).length === 0 ? <div className="rounded-lg border py-10 text-center text-sm text-muted-foreground">{t('qq_manage.no_muted')}</div> : (
+            <div className="rt-frame rounded-lg border overflow-x-auto"><table className="rt rt-record w-full text-sm"><thead className="bg-muted/50"><tr><th className="p-2.5 text-left">{t('groups.members_label')}</th><th className="p-2.5 text-left">OpenID</th><th className="p-2.5 text-left">{t('common.expires_at')}</th><th className="p-2.5 text-right">{t('common.actions')}</th></tr></thead><tbody>
+              {(muteData.members as QQMuteMember[]).map((m) => <tr key={m.member_openid} className="border-t"><td data-label={t('groups.members_label')} className="rt-title p-2.5">{m.username || '—'}</td><td data-label="OpenID" className="p-2.5 font-mono text-xs">{m.member_openid}</td><td data-label={t('common.expires_at')} className="p-2.5">{m.mute_expire_at ? new Date(m.mute_expire_at).toLocaleString() : '—'}</td><td data-label={t('common.actions')} className="rt-footer p-2.5 text-right"><Button size="sm" variant="outline" onClick={() => void unmute(m.member_openid)}>{t('qq_manage.unmute')}</Button></td></tr>)}
             </tbody></table></div>
           )}
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="flex justify-end"><Button size="sm" onClick={() => void createStrategy()}><Plus className="mr-2 h-4 w-4" />为当前群创建策略</Button></div>
-          {strategies.length === 0 ? <div className="rounded-lg border py-12 text-center text-sm text-muted-foreground">尚未创建自动审批策略</div> : strategies.map((s) => (
+          <div className="flex justify-end"><Button size="sm" onClick={() => void createStrategy()}><Plus className="mr-2 h-4 w-4" />{t('qq_manage.create_strategy')}</Button></div>
+          {strategies.length === 0 ? <div className="rounded-lg border py-12 text-center text-sm text-muted-foreground">{t('qq_manage.no_strategies')}</div> : strategies.map((s) => (
             <div key={s.strategy_id} className="rounded-lg border p-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{s.remark || '未命名策略'}</span><Badge variant={s.is_enable === 'on' ? 'success' : 'secondary'}>{s.is_enable === 'on' ? '启用' : '停用'}</Badge></div>
+                  <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{s.remark || t('qq_manage.unnamed')}</span><Badge variant={s.is_enable === 'on' ? 'success' : 'secondary'}>{s.is_enable === 'on' ? t('common.enable') : t('qq_manage.disable')}</Badge></div>
                   <div className="font-mono text-xs text-muted-foreground">{s.strategy_id}</div>
-                  <div className="text-xs text-muted-foreground">关联 OpenID 群：{(s.group_openids || []).length} · 关联 QQ 群：{(s.group_ids || []).length} · 白名单约 {s.whitelist_user_count || 0} 个</div>
-                  {s.expire_at && <div className="text-xs text-muted-foreground">到期：{new Date(s.expire_at).toLocaleString()}</div>}
+                  <div className="text-xs text-muted-foreground">{t('qq_manage.strategy_info', { openids: (s.group_openids || []).length, groups: (s.group_ids || []).length, users: s.whitelist_user_count || 0 })}</div>
+                  {s.expire_at && <div className="text-xs text-muted-foreground">{t('qq_manage.expires', { time: new Date(s.expire_at).toLocaleString() })}</div>}
                 </div>
                 <div className="flex max-w-full flex-wrap gap-1.5 sm:justify-end">
-                  <Button size="sm" variant="outline" onClick={() => void post({ action: 'updateStrategy', strategyId: s.strategy_id, body: { is_enable: s.is_enable === 'on' ? 'off' : 'on' } })}>{s.is_enable === 'on' ? '停用' : '启用'}</Button>
-                  <Button size="sm" variant="outline" onClick={() => void editRemark(s)}><Pencil className="mr-1 h-3.5 w-3.5" />备注</Button>
-                  <Button size="sm" variant="outline" onClick={() => void whitelist(s, 'add')}>加白名单</Button>
-                  <Button size="sm" variant="outline" onClick={() => void whitelist(s, 'del')}>移出白名单</Button>
-                  <Button size="sm" variant="outline" onClick={() => void post({ action: 'executeStrategy', strategyId: s.strategy_id }, '已提交全量扫描任务')}><Play className="mr-1 h-3.5 w-3.5" />执行</Button>
-                  <Button size="sm" variant="destructive" onClick={async () => { if (await dlg.confirm({ title: '删除自动审批策略', description: `确定删除「${s.remark || s.strategy_id}」吗？`, destructive: true, confirmText: '删除' })) await post({ action: 'deleteStrategy', strategyId: s.strategy_id }, '策略已删除'); }}><Trash2 className="mr-1 h-3.5 w-3.5" />删除</Button>
+                  <Button size="sm" variant="outline" onClick={() => void post({ action: 'updateStrategy', strategyId: s.strategy_id, body: { is_enable: s.is_enable === 'on' ? 'off' : 'on' } })}>{s.is_enable === 'on' ? t('qq_manage.disable') : t('common.enable')}</Button>
+                  <Button size="sm" variant="outline" onClick={() => void editRemark(s)}><Pencil className="mr-1 h-3.5 w-3.5" />{t('common.remark')}</Button>
+                  <Button size="sm" variant="outline" onClick={() => void whitelist(s, 'add')}>{t('qq_manage.add_whitelist')}</Button>
+                  <Button size="sm" variant="outline" onClick={() => void whitelist(s, 'del')}>{t('qq_manage.del_whitelist')}</Button>
+                  <Button size="sm" variant="outline" onClick={() => void post({ action: 'executeStrategy', strategyId: s.strategy_id }, t('qq_manage.executed'))}><Play className="mr-1 h-3.5 w-3.5" />{t('qq_manage.execute_strategy')}</Button>
+                  <Button size="sm" variant="destructive" onClick={async () => { if (await dlg.confirm({ title: t('qq_manage.delete_strategy_title'), description: t('qq_manage.delete_strategy_confirm', { name: s.remark || s.strategy_id }), destructive: true, confirmText: t('common.delete') })) await post({ action: 'deleteStrategy', strategyId: s.strategy_id }, t('qq_manage.strategy_deleted')); }}><Trash2 className="mr-1 h-3.5 w-3.5" />{t('common.delete')}</Button>
                 </div>
               </div>
             </div>
@@ -1382,7 +1384,7 @@ const LogsTab: React.FC<any> = ({ group, t, toast, dlg }) => {
       const url = j.data?.url || '';
       try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
       toast({ title: t('groups.log_uploaded'), description: url });
-    } catch (e) { toast({ title: t('groups.log_upload_fail'), description: String(e), variant: 'destructive' }); }
+    } catch (e) { toast({ title: t('common.upload_fail'), description: String(e), variant: 'destructive' }); }
     finally { setUploading(null); }
   };
   const del = async (row: LogRow) => {
@@ -1410,7 +1412,7 @@ const LogsTab: React.FC<any> = ({ group, t, toast, dlg }) => {
             <th className="text-left font-medium px-1.5 py-2.5 whitespace-nowrap md:w-36">{t('groups.log_start')}</th>
             <th className="text-left font-medium px-1.5 py-2.5 whitespace-nowrap md:w-36">{t('groups.log_last')}</th>
             <th className="text-left font-medium p-2.5 md:w-16">{t('groups.log_count')}</th>
-            <th className="text-center font-medium p-2.5 md:w-56">{t('groups.log_actions')}</th>
+            <th className="text-center font-medium p-2.5 md:w-56">{t('common.actions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -1518,15 +1520,15 @@ const renderMessage = (content: string, onZoom: (src: string) => void,
         out.push(
           // referrerPolicy=no-referrer：QQ 图床(gchat.qpic.cn 等)有防盗链，带 Referer 会 400；
           // 不发 Referer 即可像直接访问那样加载。
-          <img key={`i${k++}`} src={src} alt="图片" loading="lazy" referrerPolicy="no-referrer"
+          <img key={`i${k++}`} src={src} alt={i18next.t('panel_misc.image')} loading="lazy" referrerPolicy="no-referrer"
             onClick={() => onZoom(src)}
             className="my-1 max-h-32 max-w-[200px] rounded-md cursor-zoom-in object-cover block border" />
         );
-      } else out.push(<span key={`i${k++}`} className="opacity-70">[图片]</span>);
+      } else out.push(<span key={`i${k++}`} className="opacity-70">{i18next.t('panel_misc.image')}</span>);
     } else if (tok.startsWith('[CQ:at')) {
       out.push(<span key={`a${k++}`} className="text-primary">@{m[1]}</span>);
     } else {
-      out.push(<span key={`f${k++}`} className="opacity-70">[表情]</span>);
+      out.push(<span key={`f${k++}`} className="opacity-70">{i18next.t('panel_misc.face')}</span>);
     }
   }
   pushText(content.slice(last));
@@ -1617,7 +1619,7 @@ const FilesTab: React.FC<any> = ({ base, t, toast }) => {
         <input ref={upRef} type="file" className="hidden"
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void uploadFile(f); }} />
         <Button variant="outline" size="sm" onClick={() => upRef.current?.click()} disabled={uploading || loading}>
-          {uploading ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Upload className="mr-1 h-3.5 w-3.5" />}{t('groups.files_upload')}
+          {uploading ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Upload className="mr-1 h-3.5 w-3.5" />}{t('common.upload')}
         </Button>
         <Button variant="outline" size="sm" onClick={() => jump(crumbs.length - 1)} disabled={loading}>
           <RefreshCw className={`mr-1 h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />{t('common.refresh')}
@@ -1634,8 +1636,8 @@ const FilesTab: React.FC<any> = ({ base, t, toast }) => {
           <table className="rt rt-record w-full text-sm">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
-                <th className="text-left font-medium p-2.5">{t('groups.files_name')}</th>
-                <th className="text-left font-medium p-2.5 w-24">{t('groups.files_size')}</th>
+                <th className="text-left font-medium p-2.5">{t('common.name')}</th>
+                <th className="text-left font-medium p-2.5 w-24">{t('common.size')}</th>
                 <th className="text-left font-medium p-2.5 w-40">{t('groups.files_uploader')}</th>
                 <th className="text-left font-medium p-2.5 w-40">{t('groups.files_time')}</th>
                 <th className="p-2.5 w-20"></th>
@@ -1644,8 +1646,8 @@ const FilesTab: React.FC<any> = ({ base, t, toast }) => {
             <tbody>
               {folders.map((f) => (
                 <tr key={'d' + f.folderId} className="border-t hover:bg-muted/30 cursor-pointer" onClick={() => enter(f)}>
-                  <td data-label={t('groups.files_name')} className="rt-title p-2.5"><span className="flex items-center gap-2"><FolderOpen className="h-4 w-4 text-amber-500" />{f.name}<span className="text-xs text-muted-foreground">({f.count})</span></span></td>
-                  <td data-label={t('groups.files_size')} className="p-2.5 text-muted-foreground">—</td>
+                  <td data-label={t('common.name')} className="rt-title p-2.5"><span className="flex items-center gap-2"><FolderOpen className="h-4 w-4 text-amber-500" />{f.name}<span className="text-xs text-muted-foreground">({f.count})</span></span></td>
+                  <td data-label={t('common.size')} className="p-2.5 text-muted-foreground">—</td>
                   <td data-label={t('groups.files_uploader')} className="p-2.5"></td>
                   <td data-label={t('groups.files_time')} className="rt-body p-2.5"></td>
                   <td className="rt-footer p-2.5"></td>
@@ -1653,8 +1655,8 @@ const FilesTab: React.FC<any> = ({ base, t, toast }) => {
               ))}
               {files.map((f) => (
                 <tr key={f.fileId} className="border-t hover:bg-muted/30">
-                  <td data-label={t('groups.files_name')} className="rt-title p-2.5"><span className="flex items-center gap-2"><FileText className="h-4 w-4 opacity-60" /><span className="break-all">{f.name}</span></span></td>
-                  <td data-label={t('groups.files_size')} className="p-2.5 text-xs text-muted-foreground whitespace-nowrap">{fmtSize(f.size)}</td>
+                  <td data-label={t('common.name')} className="rt-title p-2.5"><span className="flex items-center gap-2"><FileText className="h-4 w-4 opacity-60" /><span className="break-all">{f.name}</span></span></td>
+                  <td data-label={t('common.size')} className="p-2.5 text-xs text-muted-foreground whitespace-nowrap">{fmtSize(f.size)}</td>
                   <td data-label={t('groups.files_uploader')} className="p-2.5 text-xs text-muted-foreground">{f.uploaderName || f.uploader}</td>
                   <td data-label={t('groups.files_time')} className="rt-body p-2.5 text-xs text-muted-foreground whitespace-nowrap">{f.uploadTime ? new Date(f.uploadTime * 1000).toLocaleString() : '—'}</td>
                   <td data-label={t('common.actions')} className="rt-footer p-2.5">
@@ -1681,7 +1683,7 @@ export const ChatTab: React.FC<any> = ({ base, platform, t, toast, privateChat =
   // C#43: only auto-stick to the bottom when the user is already there, so
   // scrolling up to read history isn't yanked back down by the 3s poll.
   const [stick, setStick] = useState(true);
-  const fallbackChannel = { key: `${platform}:default`, platform, adapterAccount: '', endpointId: '', base, label: platform === 'qq_official' ? 'QQ 官方机器人' : 'OneBot' };
+  const fallbackChannel = { key: `${platform}:default`, platform, adapterAccount: '', endpointId: '', base, label: platform === 'qq_official' ? platformLabel('qq_official') : 'OneBot' };
   const availableChannels = channels.length ? channels : [fallbackChannel];
   const [channelKey, setChannelKey] = useState(() => (availableChannels.find((c: any) => c.platform === platform)?.key ?? availableChannels[0].key));
   const isControlled = controlledKey != null;
@@ -1754,7 +1756,7 @@ export const ChatTab: React.FC<any> = ({ base, platform, t, toast, privateChat =
     <div className="relative flex flex-col h-[60vh] rounded-lg border">
       {availableChannels.length > 1 && !isControlled && (
         <div className="flex items-center gap-2 border-b bg-muted/20 px-3 py-2 text-xs">
-          <span className="text-muted-foreground">发送渠道</span>
+          <span className="text-muted-foreground">{t('panel_misc.send_channel')}</span>
           <Select value={channelKey} onValueChange={setChannelKey}>
             <SelectTrigger className="h-7 w-auto min-w-[120px] text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -1843,7 +1845,7 @@ export const ChatTab: React.FC<any> = ({ base, platform, t, toast, privateChat =
           onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void sendFile(f); }} />
         <Input value={input} placeholder={t('groups.chat_placeholder')} onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
-        <Button onClick={send}><Send className="mr-2 h-4 w-4" />{t('groups.chat_send')}</Button>
+        <Button onClick={send}><Send className="mr-2 h-4 w-4" />{t('common.send')}</Button>
       </div>
       {zoom && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 cursor-zoom-out p-6"

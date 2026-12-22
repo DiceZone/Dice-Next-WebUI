@@ -94,7 +94,7 @@ export const CloudBanCard: React.FC = () => {
         <div className="space-y-1">
           <HelpLabel title="Access Token" description={<p>{t('banlist.cloudban_token_hint')}</p>} labelClassName="text-xs" />
           <Input className="h-8 text-sm" type="password" value={token} onChange={(e) => setToken(e.target.value)}
-            placeholder={c.token_set ? t('banlist.cloudban_token_set_ph', { tail: c.token_tail }) : t('banlist.cloudban_token_unset_ph')} />
+            placeholder={c.token_set ? t('banlist.cloudban_token_set_ph', { tail: c.token_tail }) : t('common.not_configured')} />
         </div>
         <div className="flex items-center justify-between gap-4">
           <div>

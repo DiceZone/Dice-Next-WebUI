@@ -40,10 +40,11 @@ interface ReplyFormProps {
   eventTrigger?: 'poke';
   headerSlot?: React.ReactNode;
   onReset?: () => Promise<void>;
+  resetLabel?: string;
   disabled?: boolean;
 }
 
-export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubmit, reply, eventTrigger, headerSlot, onReset, disabled }) => {
+export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubmit, reply, eventTrigger, headerSlot, onReset, resetLabel, disabled }) => {
   const { t } = useTranslation();
   const isEdit = !!reply;
   const [conditions, setConditions] = React.useState<ReplyCondition[]>([{ type: 'keyword', content: '' }]);
@@ -228,7 +229,7 @@ export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubm
             <p className="text-xs text-muted-foreground">{t('replies.result_weight_hint')}</p>
           </div>
           </div>
-          <AdvancedOptions title={t('ui_refresh.advanced_options')} description={t('ui_refresh.reply_advanced_hint')} sessionOpen={open} revealToken={revealAdvanced}>
+          <AdvancedOptions title={t('common.advanced_options')} description={t('ui_refresh.reply_advanced_hint')} sessionOpen={open} revealToken={revealAdvanced}>
           <div className="space-y-4">
           <div className="flex items-center justify-between rounded-lg border bg-card px-3 py-2">
             <Label htmlFor="reply-enabled">{t('common.enabled')}</Label>
@@ -323,9 +324,9 @@ export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubm
         <DialogFooter className="shrink-0 border-t pt-4 gap-2">
           {onReset && <Button type="button" variant="ghost" className="sm:mr-auto" disabled={submitting || disabled} onClick={async () => {
             setSubmitting(true); try { await onReset(); onOpenChange(false); } catch (e) { setError(String(e)); } finally { setSubmitting(false); }
-          }}>{t('settings.scope_reset')}</Button>}
+          }}>{resetLabel ?? t('settings.scope_reset')}</Button>}
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>{t('common.cancel')}</Button>
-          <Button type="button" onClick={submit} disabled={submitting || disabled}>{submitting ? t('common.saving') : eventTrigger ? t('common.save') : isEdit ? t('replies.save_edit') : t('common.add')}</Button>
+          <Button type="button" onClick={submit} disabled={submitting || disabled}>{submitting ? t('common.saving') : eventTrigger ? t('common.save') : isEdit ? t('common.save_changes') : t('common.add')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

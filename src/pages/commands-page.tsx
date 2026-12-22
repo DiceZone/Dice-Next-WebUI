@@ -193,7 +193,7 @@ export const CommandsPage: React.FC = () => {
     const source = reply.effective;
     if (!source) return t('outcome.unavailable');
     const name = source.key.startsWith('dice.outcome.') || reasonReplyBase(reply.key) ? replyLabel(source.key) : t('outcome.original');
-    return t('outcome.inherited', { source: source.layer === 'global' && personaId > 0 ? `${t('outcome.global')} · ${name}` : name });
+    return t('outcome.inherited', { source: source.layer === 'global' && personaId > 0 ? `${t('common.global')} · ${name}` : name });
   };
   // When a persona is selected, swap each key's `override` for that persona's entry
   // (or null if it hasn't overridden the key) so the whole page shows / edits THAT persona.
@@ -358,8 +358,8 @@ export const CommandsPage: React.FC = () => {
             { id: 'personas', label: t('commands.persona_manage'), icon: Users, onAction: () => setMgrOpen(true) },
             { id: 'access', label: t('commands.persona_access'), icon: UserCheck, disabled: tourActive, onAction: () => setAccessOpen(true) },
             { id: 'markdown', label: t('visual_editor.convert_all'), icon: WandSparkles, disabled: tourActive || !!editing, onAction: convertAllToMarkdown },
-            { id: 'export', label: t('commands.export'), icon: Download, onAction: doExport },
-            { id: 'import', label: t('commands.import'), icon: Upload, onAction: () => fileRef.current?.click() },
+            { id: 'export', label: t('common.export'), icon: Download, onAction: doExport },
+            { id: 'import', label: t('common.import'), icon: Upload, onAction: () => fileRef.current?.click() },
           ]} />
           <input ref={fileRef} type="file" accept="application/json,.json" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void doImport(f); e.target.value = ''; }} />
@@ -441,7 +441,7 @@ export const CommandsPage: React.FC = () => {
                 <thead className="bg-muted/50 text-muted-foreground">
                   {cat === ALL_TAB ? <tr>
                     <SortHead field="example" label={t('commands.col_command_example')} />
-                    <SortHead field="description" label={t('commands.col_description')} />
+                    <SortHead field="description" label={t('common.description')} />
                     <SortHead field="key" label={t('commands.col_key')} help={<V2Help />} />
                     <SortHead field="text" label={t('commands.col_text')} />
                     <th className="p-2.5 text-left font-medium w-20">{t('common.actions')}</th>
@@ -458,7 +458,7 @@ export const CommandsPage: React.FC = () => {
                     <td data-label={t('commands.col_command_example')} className="rt-body p-2.5">
                       {text.example ? <code className="text-xs font-mono break-words">{text.example}</code> : <span className="text-xs text-muted-foreground">{t('commands.no_command_example')}</span>}
                     </td>
-                    <td data-label={t('commands.col_description')} className="rt-title p-2.5 font-medium break-words">
+                    <td data-label={t('common.description')} className="rt-title p-2.5 font-medium break-words">
                       {text.description}
                       {text.override != null && <span className="ml-1 text-amber-600" title={t('commands.modified')}>●</span>}
                     </td>
@@ -471,7 +471,7 @@ export const CommandsPage: React.FC = () => {
                     </td>
                     <td data-label={t('common.actions')} className="rt-footer p-2.5">
                       <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => editKey(text)}>
-                        <Pencil className="mr-1 h-3.5 w-3.5" />{t('commands.edit')}
+                        <Pencil className="mr-1 h-3.5 w-3.5" />{t('common.edit')}
                       </Button>
                     </td>
                   </tr>)}
@@ -509,7 +509,7 @@ export const CommandsPage: React.FC = () => {
                       <td data-label={t('common.actions')} className="rt-footer p-2.5">
                         <div className="flex items-center gap-1">
                           <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => editKey(k)}>
-                            <Pencil className="mr-1 h-3.5 w-3.5" />{t('commands.edit')}
+                            <Pencil className="mr-1 h-3.5 w-3.5" />{t('common.edit')}
                           </Button>
                           {cat === ORPHAN_TAB && (
                             <Button size="sm" variant="ghost" className="h-7 px-2 text-xs text-destructive" onClick={() => void delKey(k)}>
@@ -540,7 +540,7 @@ export const CommandsPage: React.FC = () => {
               <tr>
                 <th className="text-left font-medium p-2.5 w-8"></th>
                 <th className="text-left font-medium p-2.5 whitespace-nowrap">{t('commands.col_title')}</th>
-                <th className="text-left font-medium p-2.5 whitespace-nowrap">{t('commands.col_cmd')}</th>
+                <th className="text-left font-medium p-2.5 whitespace-nowrap">{t('common.command')}</th>
                 <th className="text-left font-medium p-2.5">{t('commands.col_example')}</th>
                 <th className="text-left font-medium p-2.5">{t('commands.col_desc')}</th>
                 <th className="text-left font-medium p-2.5 w-28">{t('commands.col_reply')}</th>
@@ -570,7 +570,7 @@ export const CommandsPage: React.FC = () => {
                           {c.cmd === '.alias' && <FeatureHelp title={t('shortcuts.title')} description={<div className="whitespace-pre-line">{t('shortcuts.help')}</div>} />}
                         </span>
                       </td>
-                      <td data-label={t('commands.col_cmd')} className="command-name p-2.5 font-mono whitespace-nowrap">
+                      <td data-label={t('common.command')} className="command-name p-2.5 font-mono whitespace-nowrap">
                         {c.cmd || <span className="text-xs font-sans text-muted-foreground">{t('commands.automatic_event')}</span>}{hasOverride && <span className="ml-1 text-[11px] text-amber-600">●</span>}
                       </td>
                       <td data-label={t('commands.col_example')} className="command-example p-2.5">
@@ -586,8 +586,8 @@ export const CommandsPage: React.FC = () => {
                       <td data-label={t('commands.col_reply')} data-empty={c.replies.length === 0} className="command-actions p-2.5">
                         {c.replies.length === 0 ? <span className="text-xs text-muted-foreground">—</span>
                           : multi
-                            ? <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => toggle(rowId)} aria-expanded={isOpen}><Pencil className="mr-1 h-3.5 w-3.5" />{t('commands.edit')} ({c.replies.length}){isOpen ? <ChevronDown className="ml-1 h-3.5 w-3.5" /> : <ChevronRight className="ml-1 h-3.5 w-3.5" />}</Button>
-                            : <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => beginEdit({ cmd: c.cmd, reply: c.replies[0] })}><Pencil className="mr-1 h-3.5 w-3.5" />{t('commands.edit')}</Button>}
+                            ? <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => toggle(rowId)} aria-expanded={isOpen}><Pencil className="mr-1 h-3.5 w-3.5" />{t('common.edit')} ({c.replies.length}){isOpen ? <ChevronDown className="ml-1 h-3.5 w-3.5" /> : <ChevronRight className="ml-1 h-3.5 w-3.5" />}</Button>
+                            : <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => beginEdit({ cmd: c.cmd, reply: c.replies[0] })}><Pencil className="mr-1 h-3.5 w-3.5" />{t('common.edit')}</Button>}
                       </td>
                     </tr>
                     {isOpen && multi && c.replies.map((rep) => (
@@ -607,7 +607,7 @@ export const CommandsPage: React.FC = () => {
                           <span className="font-mono whitespace-pre-wrap break-words">{templateSummary(rep.effective?.value ?? rep.override ?? rep.default)}</span>
                         </td>
                         <td data-label={t('common.actions')} className="p-2">
-                          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => beginEdit({ cmd: c.cmd, reply: rep })}><Pencil className="mr-1 h-3.5 w-3.5" />{t('commands.edit')}</Button>
+                          <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => beginEdit({ cmd: c.cmd, reply: rep })}><Pencil className="mr-1 h-3.5 w-3.5" />{t('common.edit')}</Button>
                         </td>
                       </tr>
                     ))}
@@ -697,7 +697,7 @@ const EditReplyModal: React.FC<{ lang: string; cmd: string; description: string;
     ? `${t(`outcome.families.${reply.inherited.key.split('.')[2]}`)} · ${t(`outcome.grades.${reply.inherited.key.split('.')[3]}`)}`
     : reasonBase && reply.inherited?.key === reasonBase ? t('commands.reason_base') : t('outcome.original');
   const inheritedLabel = t('outcome.inherited', { source: reply.inherited?.layer === 'global' && personaId > 0
-    ? `${t('outcome.global')} · ${inheritedSource}` : inheritedSource });
+    ? `${t('common.global')} · ${inheritedSource}` : inheritedSource });
   const previewKey = useInherited ? reply.inherited?.key ?? reply.key : reply.key;
 
   // Starting from a plain default (traditional style): convert it once so the
@@ -830,14 +830,14 @@ const EditReplyModal: React.FC<{ lang: string; cmd: string; description: string;
           <DialogDescription className={reply.v2key ? undefined : 'sr-only'}>{t('commands.var_insert_hint')}{reply.v2key ? `　${t('commands.v2_label')}: ${reply.v2key}` : ''}</DialogDescription>
         </DialogHeader>
         {/* Narrow screens switch between the two panes; wide screens show both side by side. */}
-        <div role="tablist" aria-label={`${t('commands.edit')} / ${t('commands.preview_title')}`} className="grid shrink-0 grid-cols-2 gap-1 rounded-lg bg-muted p-1 lg:hidden">
+        <div role="tablist" aria-label={`${t('common.edit')} / ${t('commands.preview_title')}`} className="grid shrink-0 grid-cols-2 gap-1 rounded-lg bg-muted p-1 lg:hidden">
           {(['edit', 'preview'] as const).map(name => <button key={name} type="button" role="tab" aria-selected={pane === name}
             onClick={() => setPane(name)} className={cn('rounded-md px-3 py-1.5 text-sm transition-colors',
               pane === name ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-            {t(name === 'edit' ? 'commands.edit' : 'commands.preview_title')}</button>)}
+            {t(name === 'edit' ? 'common.edit' : 'commands.preview_title')}</button>)}
         </div>
         <DialogBody className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
-        <section aria-label={t('commands.edit')} data-editor-pane="edit"
+        <section aria-label={t('common.edit')} data-editor-pane="edit"
           className={cn('min-w-0 space-y-4 lg:h-full lg:overflow-y-auto lg:pr-2 lg:[scrollbar-gutter:stable]', pane !== 'edit' && 'hidden lg:block')}>
           {hasInheritance && <div className="space-y-2 rounded-lg border bg-primary/5 p-3">
             <div className="flex items-center justify-between gap-3">
@@ -877,7 +877,7 @@ const EditReplyModal: React.FC<{ lang: string; cmd: string; description: string;
             imageDirectory={personaId > 0 ? `text/persona-${personaId}` : 'text/default'} imageDisabled={saving} />
           {unknown.length > 0 && <p role="alert" className="text-xs text-destructive">{t('commands.err_unknown', { vars: unknown.map((u) => `{${u}}`).join(' ') })}</p>}
           {missing.length > 0 && unknown.length === 0 && <p className="text-xs text-amber-600">{t('commands.warn_missing', { vars: missing.map((m) => `{${m}}`).join(' ') })}</p>}
-          <AdvancedOptions defaultExpanded={false} title={t('ui_refresh.advanced_options')} description={t('ui_refresh.template_advanced_hint')}>
+          <AdvancedOptions defaultExpanded={false} title={t('common.advanced_options')} description={t('ui_refresh.template_advanced_hint')}>
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-3">
                 <HelpLabel title={t('commands.format_label')} description={<><p>{t('commands.format_hint')}</p><p>{t('commands.presentation_component_hint')}</p></>} labelClassName="text-sm font-medium shrink-0" />
@@ -891,7 +891,7 @@ const EditReplyModal: React.FC<{ lang: string; cmd: string; description: string;
               </div>
               <p className="text-[11px] text-muted-foreground">{t('commands.format_hint')}</p>
               <p className="text-[11px] text-muted-foreground">{t('commands.presentation_component_hint')}</p>
-              <p className="break-all text-[11px] text-muted-foreground">{t('commands.default_label')}: <span className="font-mono">{reply.default}</span></p>
+              <p className="break-all text-[11px] text-muted-foreground">{t('common.default')}: <span className="font-mono">{reply.default}</span></p>
             </div>
           </AdvancedOptions>
           </>}

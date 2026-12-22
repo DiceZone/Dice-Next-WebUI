@@ -145,7 +145,7 @@ const StoragePanel: React.FC<{ name: string; file: string }> = ({ name, file }) 
           {!loading && entries && entries.length === 0 && <p className="text-xs text-muted-foreground">{t('modules.storage_empty')}</p>}
           {!loading && entries && entries.length > 0 && (
             <>
-              <div className="rt-frame max-h-48 overflow-y-auto rounded-md border"><table className="rt rt-flat w-full text-xs"><tbody>{entries.map((e) => (<tr key={e.fullKey} className="border-b last:border-0 align-top"><td data-label={t('players.col_key')} className="w-1/3 break-all p-1.5 font-mono text-muted-foreground">{e.key}</td><td data-label={t('players.col_value')} className="break-all p-1.5 font-mono">{e.value}</td></tr>))}</tbody></table></div>
+              <div className="rt-frame max-h-48 overflow-y-auto rounded-md border"><table className="rt rt-flat w-full text-xs"><tbody>{entries.map((e) => (<tr key={e.fullKey} className="border-b last:border-0 align-top"><td data-label={t('common.key')} className="w-1/3 break-all p-1.5 font-mono text-muted-foreground">{e.key}</td><td data-label={t('common.value')} className="break-all p-1.5 font-mono">{e.value}</td></tr>))}</tbody></table></div>
               <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={exportJson}><Download className="mr-2 h-4 w-4" />{t('modules.storage_export')}</Button>
                 {confirmClear ? (<><Button variant="destructive" size="sm" onClick={clear}>{t('modules.storage_clear_confirm')}</Button><Button variant="ghost" size="sm" onClick={() => setConfirmClear(false)}>{t('common.cancel')}</Button></>) : (<Button variant="ghost" size="sm" className="text-destructive" onClick={() => setConfirmClear(true)}><Trash2 className="mr-2 h-4 w-4" />{t('modules.storage_clear')}</Button>)}
               </div>
@@ -239,7 +239,7 @@ const PluginCard: React.FC<{
             {up?.hasUpdate && <Badge variant="warning" className="text-xs">{t('modules.new_version', { v: up.latest })}</Badge>}
             {p.ruleCompat && <Badge className="bg-violet-500/15 text-violet-700 dark:text-violet-400 text-xs">{t('modules.rule_compat')}</Badge>}
             {p.superseded && <Badge variant="outline" className="text-xs">{t('modules.superseded', { v: p.supersededBy })}</Badge>}
-            {!p.enabled && !p.superseded && <Badge variant="outline" className="text-xs">{t('modules.disabled')}</Badge>}
+            {!p.enabled && !p.superseded && <Badge variant="outline" className="text-xs">{t('common.disabled')}</Badge>}
           </div>
           {p.description ? (
             <p className="mt-0.5 truncate text-xs text-muted-foreground">{p.description}</p>
@@ -327,7 +327,7 @@ export const ModulesPage: React.FC = () => {
       if (ext === 'js') {
         const content = await file.text();
         await jsend('POST', '/plugins/js/upload', { filename: file.name, content });
-        toast({ title: t('modules.uploaded', { name: file.name }) });
+        toast({ title: t('common.uploaded_name', { name: file.name }) });
       } else if (ext === 'lua' || ext === 'zip' || ext === 'json') {
         const content = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(file); });
         // 安全预检：权限声明 + 静态风险扫描，人工确认后才真正安装。
@@ -407,7 +407,7 @@ export const ModulesPage: React.FC = () => {
           <input ref={fileRef} type="file" accept=".js,.lua,.zip,.json" className="hidden" onChange={onFileChosen} />
           <ResponsiveActions actions={[
             { id: 'check', label: t('modules.check_all'), icon: ArrowUpCircle, disabled: busy, onAction: checkAll },
-            { id: 'reload', label: t('modules.reload'), icon: RefreshCw, iconClassName: busy ? 'animate-spin' : '', disabled: busy, onAction: reload },
+            { id: 'reload', label: t('common.reload'), icon: RefreshCw, iconClassName: busy ? 'animate-spin' : '', disabled: busy, onAction: reload },
           ]} />
           <Button onClick={onPickFile} disabled={busy}><Upload className="mr-2 h-4 w-4" />{t('modules.upload')}</Button>
         </div>} />
@@ -441,7 +441,7 @@ export const ModulesPage: React.FC = () => {
           {totalPages > 1 && (
             <PaginationBar total={shown.length} page={safePage} pageSize={pageSize}
               onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
-              label={`${shown.length} 个插件`} />
+              label={t('panel_misc.plugin_count', { count: shown.length })} />
           )}
         </>
       )}

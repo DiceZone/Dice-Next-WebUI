@@ -17,8 +17,8 @@ export function useFormLeaveGuard(dirty: boolean, saving: boolean, discard?: () 
   const dialogs = useDialogs(t);
   const tour = useTourActive();
   const confirmDiscard = () => dialogs.confirm({
-    title: t('ui_refresh.discard'), description: t('common.unsaved_leave_hint'),
-    cancelText: t('ui_refresh.keep_editing'), confirmText: t('ui_refresh.discard_edits'), destructive: true,
+    title: t('common.discard_title'), description: t('common.unsaved_leave_hint'),
+    cancelText: t('common.keep_editing'), confirmText: t('common.discard_changes'), destructive: true,
   });
   useUnsavedChanges(!tour && (dirty || saving), async () => !saving && (!dirty || await confirmDiscard()), discard);
   return { node: dialogs.node, confirmDiscard };

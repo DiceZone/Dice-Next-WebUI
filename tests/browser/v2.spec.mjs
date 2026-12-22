@@ -1211,7 +1211,7 @@ test('help library selection and editing work inside the new reading workspace',
   await page.locator('article').getByRole('button', { name: '编辑', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('dialog').locator('textarea')).not.toHaveValue('');
-  await page.getByRole('dialog').getByRole('button', { name: '放弃', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '取消', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
 });
 

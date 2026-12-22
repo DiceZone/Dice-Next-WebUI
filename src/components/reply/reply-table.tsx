@@ -178,13 +178,13 @@ export const ReplyTable: React.FC<ReplyTableProps> = ({
         size: 90,
       }),
       columnHelper.accessor('enabled', {
-        header: ({ column }) => <SortableHeader column={column} label={t('replies.col_status')} hint={t('replies.sort_hint')} />,
+        header: ({ column }) => <SortableHeader column={column} label={t('common.status')} hint={t('replies.sort_hint')} />,
         cell: (info) => {
           const row = info.row.original;
           return (
             <Switch
               checked={info.getValue()}
-              aria-label={`${t('replies.col_status')} · ${row.matchContent}`}
+              aria-label={`${t('common.status')} · ${row.matchContent}`}
               onCheckedChange={() => onToggle(row.id)}
             />
           );
@@ -193,7 +193,7 @@ export const ReplyTable: React.FC<ReplyTableProps> = ({
       }),
       columnHelper.display({
         id: 'actions',
-        header: t('replies.col_actions'),
+        header: t('common.actions'),
         cell: (info) => (
           <div className="flex items-center gap-1">
             <Button
@@ -243,7 +243,7 @@ export const ReplyTable: React.FC<ReplyTableProps> = ({
           </SelectContent>
         </Select>
         <Button variant="outline" disabled={!sorting.length} onClick={() => setSorting(([first]) => first ? [{ ...first, desc: !first.desc }] : [])}>
-          {sorting[0]?.desc ? <ArrowDown className="mr-1.5 h-4 w-4" /> : <ArrowUp className="mr-1.5 h-4 w-4" />}{t(sorting[0]?.desc ? 'ui_audit.descending' : 'ui_audit.ascending')}
+          {sorting[0]?.desc ? <ArrowDown className="mr-1.5 h-4 w-4" /> : <ArrowUp className="mr-1.5 h-4 w-4" />}{t(sorting[0]?.desc ? 'common.descending' : 'common.ascending')}
         </Button>
       </div>
       {table.getRowModel().rows.length === 0 ? (
@@ -258,7 +258,7 @@ export const ReplyTable: React.FC<ReplyTableProps> = ({
               <div className="flex flex-wrap items-center gap-1.5"><Badge variant="secondary" className="text-[11px]">{t('replies.mt_' + conditions[0].type, conditions[0].type)}</Badge>{conditions.length > 1 && <Badge variant="outline" className="text-[11px]">+{conditions.length - 1} {t('replies.match_type')}</Badge>}</div>
               <h3 className="mt-2 whitespace-pre-wrap break-words font-mono text-sm font-semibold leading-5">{conditions[0].content}</h3>
             </div>
-            <Switch checked={row.enabled} aria-label={`${t('replies.col_status')} · ${row.matchContent}`} onCheckedChange={() => onToggle(row.id)} />
+            <Switch checked={row.enabled} aria-label={`${t('common.status')} · ${row.matchContent}`} onCheckedChange={() => onToggle(row.id)} />
           </div>
           <div className="space-y-3 px-4 py-3">
             {conditions.length > 1 && <p className="line-clamp-2 break-words text-xs text-muted-foreground">{conditions.slice(1).map((condition) => `${t('replies.mt_' + condition.type, condition.type)}: ${condition.content}`).join(' · ')}</p>}

@@ -101,7 +101,7 @@ export const SsoSettingsCard: React.FC = () => {
     await run(() => call('DELETE', `/api/auth/sso/providers/${encodeURIComponent(provider.id)}/bindings`, { sub: binding.sub }));
   };
   const copy = async (value: string) => {
-    try { await navigator.clipboard.writeText(value); toast({ title: t('sso.copied') }); } catch { /* clipboard optional */ }
+    try { await navigator.clipboard.writeText(value); toast({ title: t('common.copied') }); } catch { /* clipboard optional */ }
   };
 
   const bdc = config?.bdc;
@@ -160,7 +160,7 @@ export const SsoSettingsCard: React.FC = () => {
                   <div className="flex min-w-0 items-center gap-2">
                     {provider.logo ? <img src={provider.logo} alt="" className="h-6 w-6 shrink-0 rounded object-contain" /> : <LogIn className="h-5 w-5 shrink-0 text-muted-foreground" />}
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{provider.name}{!provider.enabled && <span className="ml-2 text-xs text-muted-foreground">{t('sso.disabled')}</span>}</p>
+                      <p className="truncate text-sm font-medium">{provider.name}{!provider.enabled && <span className="ml-2 text-xs text-muted-foreground">{t('common.inactive')}</span>}</p>
                       <p className="truncate font-mono text-xs text-muted-foreground">{provider.issuer}</p>
                     </div>
                   </div>
@@ -180,9 +180,9 @@ export const SsoSettingsCard: React.FC = () => {
               </div>
             ))}
           <div className="flex items-center gap-2 rounded bg-muted/40 px-2.5 py-1.5 text-xs">
-            <span className="shrink-0 text-muted-foreground">{t('sso.callback_label')}</span>
+            <span className="shrink-0 text-muted-foreground">{t('common.callback_url')}</span>
             <span className="min-w-0 flex-1 break-all font-mono">{callback}</span>
-            <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={t('sso.copy')} onClick={() => void copy(callback)}><Copy className="h-3.5 w-3.5" /></Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={t('common.copy')} onClick={() => void copy(callback)}><Copy className="h-3.5 w-3.5" /></Button>
           </div>
         </section>
       </CardContent>
@@ -193,7 +193,7 @@ export const SsoSettingsCard: React.FC = () => {
           {draft && <DialogBody className="space-y-3">
             <div className="space-y-1"><Label className="text-xs">{t('sso.field_id')}</Label>
               <Input value={draft.id} disabled={editing} maxLength={32} onChange={(e) => setDraft({ ...draft, id: e.target.value.replace(/[^A-Za-z0-9_-]/g, '') })} placeholder="github" /></div>
-            <div className="space-y-1"><Label className="text-xs">{t('sso.field_name')}</Label>
+            <div className="space-y-1"><Label className="text-xs">{t('common.display_name')}</Label>
               <Input value={draft.name} maxLength={60} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></div>
             <div className="space-y-1"><Label className="text-xs">{t('sso.field_issuer')}</Label>
               <Input value={draft.issuer} onChange={(e) => setDraft({ ...draft, issuer: e.target.value.trim() })} placeholder="https://accounts.example.com" /></div>

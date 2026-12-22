@@ -608,7 +608,7 @@ test('deck copy errors preserve selection and release the operation lock', async
     notifyError: (error, title) => { errors.push([error.message, title]); },
   });
   await handler('pages/decks-page.tsx', 'copyGroup', ctx)();
-  assert.deepEqual(errors, [['同名用户牌堆文件已存在', 'decks.copy_fail']]);
+  assert.deepEqual(errors, [['同名用户牌堆文件已存在', 'common.copy_fail']]);
   assert.equal(selected, false); assert.equal(success, false); assert.equal(ctx.copying.current, false);
 });
 // Execute the actual component handlers with controlled responses. This catches

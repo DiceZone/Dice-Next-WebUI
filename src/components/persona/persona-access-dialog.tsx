@@ -61,8 +61,8 @@ export function PersonaAccessDialog({ onClose }: { onClose: () => void }) {
     busy.current = true;
     try {
       return await dlg.confirm({
-        title: t('ui_refresh.discard'), description: t('workspace.discard_hint'),
-        cancelText: t('ui_refresh.keep_editing'), confirmText: t('ui_refresh.discard_edits'), destructive: true,
+        title: t('common.discard_title'), description: t('common.discard_hint'),
+        cancelText: t('common.keep_editing'), confirmText: t('common.discard_changes'), destructive: true,
       });
     } finally { busy.current = false; }
   };

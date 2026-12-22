@@ -476,7 +476,7 @@ export const AboutPage: React.FC = () => {
                     </div>
                     {pendingOutdated && (
                       <p className="text-xs text-amber-700 dark:text-amber-300">
-                        {t('about.package_outdated_hint')}
+                        {t('about.package_outdated_hint', { staged: updateStatus.pendingTag, latest: updateStatus.latest?.tag })}
                       </p>
                     )}
                   </div>
@@ -494,10 +494,10 @@ export const AboutPage: React.FC = () => {
                     size="sm"
                     className="h-7 shrink-0 gap-1 px-2 text-destructive hover:text-destructive"
                     onClick={() => void copyUpdateError()}
-                    title={t('about.update_error_copy')}
+                    title={t('common.copy')}
                   >
                     {errorCopied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    {t(errorCopied ? 'about.update_error_copied' : 'about.update_error_copy')}
+                    {t(errorCopied ? 'common.copied' : 'common.copy')}
                   </Button>
                   <Button
                     type="button"
@@ -785,14 +785,14 @@ function ReleaseChangelog() {
         {state === 'error' && (
           <p>
             {t('about.changelog_unavailable')}{' '}
-            <Button variant="link" size="sm" onClick={() => setAttempt(value => value + 1)}>{t('about.changelog_retry')}</Button>{' '}
+            <Button variant="link" size="sm" onClick={() => setAttempt(value => value + 1)}>{t('common.retry')}</Button>{' '}
             <a className="text-primary hover:underline" href={RELEASES_PAGE} target="_blank" rel="noopener noreferrer">
               {t('about.changelog_all')}
             </a>
           </p>
         )}
         {state === 'ready' && cached && <p>{t('about.changelog_cached')}{' '}
-          <Button variant="link" size="sm" onClick={() => setAttempt(value => value + 1)}>{t('about.changelog_retry')}</Button>
+          <Button variant="link" size="sm" onClick={() => setAttempt(value => value + 1)}>{t('common.retry')}</Button>
         </p>}
         {state === 'ready' && notes.map((release, index) => (
           <div key={release.tag}>

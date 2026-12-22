@@ -88,7 +88,7 @@ export function QQMaterials({ adapterId, onBusy }: Props) {
           {item.expires_at > 0 && <p className="text-xs text-muted-foreground">{t('qq_editor.expires')} {new Date(item.expires_at * 1000).toLocaleDateString()}</p>}
           <div className="flex flex-wrap items-center justify-between gap-1 pt-1">
             <Button size="sm" variant="outline" className="h-8 px-2 text-xs" disabled={busy} onClick={() => void run(async () => {
-              await navigator.clipboard.writeText('![image](' + item.url + ')'); setNotice(t('qq_editor.copied'));
+              await navigator.clipboard.writeText('![image](' + item.url + ')'); setNotice(t('common.copied'));
             })}>{t('qq_editor.copy_image')}</Button>
             <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="h-8 w-8" disabled={busy} aria-label={t('common.more')}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -96,7 +96,7 @@ export function QQMaterials({ adapterId, onBusy }: Props) {
                   await qqOfficialAction(adapterId, 'qq_material_pin', { imageId: item.image_id, url: item.url, source: 'manual' });
                   await load(cursors); setNotice(t('qq_editor.material_pinned'));
                 })}>{t('qq_editor.material_pin')}</DropdownMenuItem>}
-                <DropdownMenuItem onSelect={() => { setReplaceId(item.image_id); replaceRef.current?.click(); }}>{t('qq_editor.material_replace')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => { setReplaceId(item.image_id); replaceRef.current?.click(); }}>{t('common.replace')}</DropdownMenuItem>
                 <DropdownMenuItem className="text-destructive" onSelect={() => void run(async () => {
                   if (!await confirm({ title: t('common.delete'), description: t('qq_editor.material_delete'), destructive: true })) return;
                   await qqOfficialAction(adapterId, 'qq_material_delete', { imageId: item.image_id }); await load();
@@ -111,12 +111,12 @@ export function QQMaterials({ adapterId, onBusy }: Props) {
       const chosen = e.target.files?.[0]; e.target.value = '';
       if (!chosen || !replaceId) return;
       void run(async () => {
-        if (!await confirm({ title: t('qq_editor.material_replace'), description: t('qq_editor.material_replace_hint'), destructive: true })) return;
+        if (!await confirm({ title: t('common.replace'), description: t('qq_editor.material_replace_hint'), destructive: true })) return;
         await qqOfficialAction(adapterId, 'qq_material_delete', { imageId: replaceId });
         await uploadFile(chosen);
       });
     }} />
-    <div className="flex gap-2"><Button variant="outline" disabled={busy || cursors.length < 2} onClick={() => void run(() => load(cursors.slice(0, -1)))}>{t('qq_editor.previous')}</Button><Button variant="outline" disabled={busy || !next} onClick={() => void run(() => load([...cursors, next]))}>{t('qq_editor.next')}</Button></div>
+    <div className="flex gap-2"><Button variant="outline" disabled={busy || cursors.length < 2} onClick={() => void run(() => load(cursors.slice(0, -1)))}>{t('common.previous_page')}</Button><Button variant="outline" disabled={busy || !next} onClick={() => void run(() => load([...cursors, next]))}>{t('common.next_page')}</Button></div>
     <Dialog open={!!preview} onOpenChange={open => { if (!open) setPreview(undefined); }}><DialogContent><DialogHeader><DialogTitle>{preview?.file_name || t('qq_editor.image_preview')}</DialogTitle></DialogHeader>{preview?.preview_url && https(preview.preview_url) && <img src={preview.preview_url} alt={preview.file_name} referrerPolicy="no-referrer" className="max-h-[65vh] w-full object-contain" />}</DialogContent></Dialog>
   </section>;
 }
@@ -140,7 +140,7 @@ export function QQMessageComposer({ adapterId, onBusy }: Props) {
     <fieldset disabled={busy} className="min-w-0 space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <EditorSelect label={t('qq_editor.type')} value={mode} onChange={setMode} options={[{ value: 'card', label: t('qq_editor.picture_card') }, { value: 'markdown', label: 'Markdown' }]} />
-        <EditorSelect label={t('qq_editor.scope')} value={scope} onChange={setScope} options={[{ value: 'group', label: t('qq_editor.group') }, { value: 'c2c', label: t('qq_editor.c2c') }]} />
+        <EditorSelect label={t('qq_editor.scope')} value={scope} onChange={setScope} options={[{ value: 'group', label: t('common.group_chat') }, { value: 'c2c', label: t('qq_editor.c2c') }]} />
       </div>
       {mode === 'card' ? <div className="grid gap-4 sm:grid-cols-2">
         {[[title, setTitle, 'card_title'], [description, setDescription, 'card_description'], [url, setUrl, 'card_link'], [pic, setPic, 'card_image']].map(([value, setter, key]) => <div key={String(key)} className="space-y-2"><Label htmlFor={`qq-${key}`}>{t(`qq_editor.${key}`)}</Label><Input id={`qq-${key}`} value={String(value)} onChange={e => (setter as (value: string) => void)(e.target.value)} /></div>)}
@@ -154,7 +154,7 @@ export function QQMessageComposer({ adapterId, onBusy }: Props) {
           if (!await confirm({ title: t('qq_editor.send_confirm'), description: `${t(`qq_editor.${scope}`)}: ${target}` })) return;
           await qqOfficialAction(adapterId, 'qq_send_message', { [scope === 'group' ? 'groupId' : 'userOpenId']: target.trim(), body: { ...body, msg_seq: sequence.current++, ...(msgId.trim() ? { msg_id: msgId.trim() } : {}) } }); setSent(true); setSavedDraft(draft); }
         catch (e) { setError(String(e instanceof Error ? e.message : e)); } finally { setBusy(false); }
-      }}>{t('qq_editor.send')}</Button>
+      }}>{t('common.send')}</Button>
     </fieldset>
     <details><summary className="cursor-pointer text-sm">{t('qq_editor.raw')}</summary><pre className="max-h-72 overflow-auto whitespace-pre-wrap break-all text-xs">{JSON.stringify(body, null, 2)}</pre></details>
   </section>;

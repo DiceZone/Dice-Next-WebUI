@@ -93,7 +93,7 @@ export const LogsPage: React.FC = () => {
   const [endingSession, setEndingSession] = useState<string | null>(null);
   const [deletingSession, setDeletingSession] = useState<string | null>(null);
 
-  const groupName = useCallback((id: string, name?: string) => name || `${t('logs.group')} ${id}`, [t]);
+  const groupName = useCallback((id: string, name?: string) => name || `${t('common.group')} ${id}`, [t]);
   const sessionGroupLabel = useCallback((session: GameSession, id: string) =>
     `${groupName(id, session.groupNames?.[id])} (${id})`, [groupName]);
 
@@ -166,7 +166,7 @@ export const LogsPage: React.FC = () => {
       try { await navigator.clipboard.writeText(url); } catch { /* Clipboard access is optional. */ }
       toast({ title: t('groups.log_uploaded'), description: url });
     } catch (error) {
-      toast({ title: t('groups.log_upload_fail'), description: String(error), variant: 'destructive' });
+      toast({ title: t('common.upload_fail'), description: String(error), variant: 'destructive' });
     } finally { setUploading(null); }
   };
 
@@ -197,7 +197,7 @@ export const LogsPage: React.FC = () => {
       try { await navigator.clipboard.writeText(url); } catch { /* Clipboard access is optional. */ }
       toast({ title: t('groups.log_uploaded'), description: url });
     } catch (error) {
-      toast({ title: t('groups.log_upload_fail'), description: String(error), variant: 'destructive' });
+      toast({ title: t('common.upload_fail'), description: String(error), variant: 'destructive' });
     } finally { setUploadingCross(null); }
   };
 
@@ -292,24 +292,24 @@ export const LogsPage: React.FC = () => {
                 <thead className="bg-muted/50 text-muted-foreground"><tr className="border-b">
                   <th className="p-3 text-center"><SortHeader column="name">{t('logs.col_name')}</SortHeader></th>
                   <th className="p-3 text-center"><SortHeader column="group">{t('logs.col_group')}</SortHeader></th>
-                  <th className="p-3 text-center"><SortHeader column="status">{t('logs.col_status')}</SortHeader></th>
+                  <th className="p-3 text-center"><SortHeader column="status">{t('common.status')}</SortHeader></th>
                   <th className="p-3 text-center"><SortHeader column="count">{t('logs.col_count')}</SortHeader></th>
                   <th className="p-3 text-center"><div className="flex items-center justify-center gap-1.5"><SortHeader column="storage">{t('logs.col_storage')}</SortHeader><FeatureHelp title={t('logs.col_storage')} description={<p>{t('logs.storage_hint')}</p>} /></div></th>
                   <th className="p-3 text-center"><SortHeader column="game">{t('logs.col_game')}</SortHeader></th>
                   <th className="p-3 text-center"><SortHeader column="creator">{t('logs.col_creator')}</SortHeader></th>
-                  <th className="p-3 text-center"><SortHeader column="createdAt">{t('logs.col_created')}</SortHeader></th>
+                  <th className="p-3 text-center"><SortHeader column="createdAt">{t('common.created_at')}</SortHeader></th>
                   <th className="p-3 text-center"><SortHeader column="lastAt">{t('logs.col_last')}</SortHeader></th>
-                  <th className="p-3 text-center">{t('logs.col_actions')}</th>
+                  <th className="p-3 text-center">{t('common.actions')}</th>
                 </tr></thead>
                 <tbody>{logs.map((log) => <tr key={log.id} className="border-b last:border-0 hover:bg-muted/30">
                   <td data-label={t('logs.col_name')} className="rt-title p-3 text-center font-medium">#{log.id} · {log.name}</td>
                   <td data-label={t('logs.col_group')} className="rt-body p-3 text-center"><div>{groupName(log.groupId, log.groupName)}</div><div className="font-mono text-xs text-muted-foreground">{log.groupId}</div></td>
-                  <td data-label={t('logs.col_status')} className="rt-status p-3 whitespace-nowrap text-center">{status(log.status)}</td>
+                  <td data-label={t('common.status')} className="rt-status p-3 whitespace-nowrap text-center">{status(log.status)}</td>
                   <td data-label={t('logs.col_count')} className="p-3 text-center tabular-nums">{log.count}</td>
                   <td data-label={t('logs.col_storage')} className="p-3 whitespace-nowrap text-center tabular-nums"><div>{formatBytes(log.storageBytes)}</div>{log.imageBytes > 0 && <div className="text-xs text-muted-foreground">{t('logs.storage_images', { size: formatBytes(log.imageBytes) })}</div>}</td>
                   <td data-label={t('logs.col_game')} className="p-3 text-center">{log.gameCode ? <><div>{log.gameName || t('logs.unnamed_session')}</div><div className="font-mono text-xs text-muted-foreground">{log.gameCode}</div></> : <span className="text-muted-foreground">—</span>}</td>
                   <td data-label={t('logs.col_creator')} className="p-3 text-center font-mono text-xs">{log.gmId || '—'}</td>
-                  <td data-label={t('logs.col_created')} className="p-3 whitespace-nowrap text-center text-xs">{log.createdAt || '—'}</td>
+                  <td data-label={t('common.created_at')} className="p-3 whitespace-nowrap text-center text-xs">{log.createdAt || '—'}</td>
                   <td data-label={t('logs.col_last')} className="p-3 whitespace-nowrap text-center text-xs">{log.lastAt || '—'}</td>
                   <td data-label={t('common.actions')} className="rt-footer p-3 text-center"><LogActions log={log} /></td>
                 </tr>)}</tbody>
@@ -328,13 +328,13 @@ export const LogsPage: React.FC = () => {
                 <SelectItem value="status">{t('logs.session_status')}</SelectItem>
                 <SelectItem value="name">{t('logs.session_name')}</SelectItem>
                 <SelectItem value="code">{t('logs.session_code')}</SelectItem>
-                <SelectItem value="createdAt">{t('logs.col_created')}</SelectItem>
+                <SelectItem value="createdAt">{t('common.created_at')}</SelectItem>
                 <SelectItem value="logCount">{t('logs.log_stats')}</SelectItem>
               </SelectContent>
             </Select>
             <Button variant="outline" size="sm" onClick={() => { setSessionDirection((old) => old === 'asc' ? 'desc' : 'asc'); setSessionPage(1); }}>
               {sessionDirection === 'asc' ? <ArrowUp className="mr-1 h-4 w-4" /> : <ArrowDown className="mr-1 h-4 w-4" />}
-              {t(sessionDirection === 'asc' ? 'logs.sort_asc' : 'logs.sort_desc')}
+              {t(sessionDirection === 'asc' ? 'common.ascending' : 'common.descending')}
             </Button>
           </div>
           {!touring && sessionList.error ? <div role="alert" className="rounded-lg border border-destructive/40 p-5 text-sm"><p>{t('common.load_fail')}</p><Button className="mt-3" variant="outline" onClick={() => void loadSessions()}>{t('common.retry')}</Button></div> :
@@ -357,7 +357,7 @@ export const LogsPage: React.FC = () => {
                   </div>
                 </div>
                 <dl className="mt-4 grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
-                  <div><dt className="text-xs text-muted-foreground">{t('logs.col_created')}</dt><dd className="mt-1">{session.createdAt || '—'}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">{t('common.created_at')}</dt><dd className="mt-1">{session.createdAt || '—'}</dd></div>
                   <div><dt className="text-xs text-muted-foreground">{t('logs.session_status')}</dt><dd className="mt-1">{session.active ? t('logs.session_active') : t('logs.session_ended')}</dd></div>
                   <div><dt className="text-xs text-muted-foreground">GM</dt><dd className="mt-1 break-all">{session.gms?.join('、') || '—'}</dd></div>
                   <div><dt className="text-xs text-muted-foreground">{t('logs.players')}</dt><dd className="mt-1 break-all">{session.players?.join('、') || '—'}</dd></div>

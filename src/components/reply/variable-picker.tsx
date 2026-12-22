@@ -83,7 +83,7 @@ export function VariablePicker({ options, field, onChange }: Props) {
           setOpen(false);
         }}><code className="block break-all text-xs text-primary">{token}</code>
           <span className="mt-1 block break-words text-xs leading-relaxed text-muted-foreground">{label}</span></button>)}</div>
-        {!filtered.length && <p className="text-sm text-muted-foreground">{t('persona.ed.no_match')}</p>}
+        {!filtered.length && <p className="text-sm text-muted-foreground">{t('common.no_match')}</p>}
       </DialogBody>
     </DialogContent>
   </Dialog>;
@@ -113,7 +113,7 @@ export function VariableTextarea({ options, onValueChange, value, imageDirectory
   return <div className="min-w-0 space-y-1.5">
     <div className="flex flex-wrap items-center gap-1.5">
       {imageDirectory && <ImageResourcePicker directory={imageDirectory} disabled={imageDisabled || props.disabled || props.readOnly} className="h-8 text-xs"
-        onSelect={image => insertImage(image.code)}>{t('commands.insert_image')}</ImageResourcePicker>}
+        onSelect={image => insertImage(image.code)}>{t('common.insert_image')}</ImageResourcePicker>}
       <VariablePicker options={options} field={field} onChange={onValueChange} />
       {extraTools}
     </div>

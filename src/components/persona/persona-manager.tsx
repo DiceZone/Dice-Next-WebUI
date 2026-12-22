@@ -210,7 +210,7 @@ export const PersonaManagerCard: React.FC<{ onChanged?: () => void }> = ({ onCha
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={() => setCreateOpen(true)}><Plus className="mr-2 h-4 w-4" />{t('persona.new')}</Button>
           <ResponsiveActions size="sm" actions={[
-            { id: 'import', label: t('persona.import'), icon: Upload, onAction: () => setImportOpen(true) },
+            { id: 'import', label: t('common.import'), icon: Upload, onAction: () => setImportOpen(true) },
             { id: 'refresh', label: t('common.refresh'), onAction: fetchPersonas },
           ]} />
         </div>
@@ -229,7 +229,7 @@ export const PersonaManagerCard: React.FC<{ onChanged?: () => void }> = ({ onCha
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{p.name}</span>
-                    {p.isBuiltin && <Badge variant="secondary" className="text-xs">{t('persona.builtin')}</Badge>}
+                    {p.isBuiltin && <Badge variant="secondary" className="text-xs">{t('common.builtin')}</Badge>}
                     {(poolActive ? activeInfo.pool?.some(item => item.id === p.id && item.weight > 0) : globalId === p.id) && <Badge variant="success" className="text-xs">{t('persona.current_badge')}</Badge>}
                   </div>
                   {p.description && <p className="text-xs text-muted-foreground mt-0.5 truncate">{p.description}</p>}
@@ -245,14 +245,14 @@ export const PersonaManagerCard: React.FC<{ onChanged?: () => void }> = ({ onCha
                     <Edit3 className="h-4 w-4" />
                   </Button>
                   <ResponsiveActions size="sm" actions={[
-                    { id: 'copy', label: t('persona.copy'), icon: Copy, onAction: () => handleCopy(p) },
-                    { id: 'export', label: t('persona.export'), icon: FileDown, onAction: () => handleExport(p) },
+                    { id: 'copy', label: t('common.copy'), icon: Copy, onAction: () => handleCopy(p) },
+                    { id: 'export', label: t('common.export'), icon: FileDown, onAction: () => handleExport(p) },
                     ...(!p.isBuiltin ? [{ id: 'delete', label: t('common.delete'), icon: Trash2, destructive: true, onAction: () => handleDelete(p) }] : []),
                   ]} desktop={<>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" title={t('persona.copy')} onClick={() => handleCopy(p)}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" title={t('common.copy')} onClick={() => handleCopy(p)}>
                     <Copy className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" title={t('persona.export')} onClick={() => handleExport(p)}>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" title={t('common.export')} onClick={() => handleExport(p)}>
                     <FileDown className="h-4 w-4" />
                   </Button>
                   {!p.isBuiltin && (
@@ -323,7 +323,7 @@ export const PersonaManagerCard: React.FC<{ onChanged?: () => void }> = ({ onCha
           />
           <DialogFooter>
             <Button variant="outline" onClick={() => setImportOpen(false)}>{t('common.cancel')}</Button>
-            <Button onClick={handleImport} disabled={!importText.trim()}>{t('persona.import')}</Button>
+            <Button onClick={handleImport} disabled={!importText.trim()}>{t('common.import')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

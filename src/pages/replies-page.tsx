@@ -169,7 +169,7 @@ export const RepliesPage: React.FC = () => {
         <div className="ml-auto flex flex-wrap gap-2"><PokeReplyButton scope={scope} scopeLabel={scopeLabel} onEditingChange={setPokeEditing} /><BroadcastBar render="button" /></div>
         {adaptersError && <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-destructive">
           {t('common.load_fail')}：{adaptersError}
-          <Button variant="outline" size="sm" onClick={() => void fetchAdapters()}>{t('ui_refresh.retry')}</Button>
+          <Button variant="outline" size="sm" onClick={() => void fetchAdapters()}>{t('common.retry')}</Button>
         </div>}
       </div>}
 
@@ -213,15 +213,15 @@ export const RepliesPage: React.FC = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t('replies.filter_status_all')}</SelectItem>
-                <SelectItem value="enabled">{t('replies.filter_enabled')}</SelectItem>
-                <SelectItem value="disabled">{t('replies.filter_disabled')}</SelectItem>
+                <SelectItem value="enabled">{t('common.enabled')}</SelectItem>
+                <SelectItem value="disabled">{t('common.inactive')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div data-tour="replies-list">{error ? (
             <div role="alert" className="space-y-2 rounded-lg border border-destructive/40 p-4">
               <p className="text-sm text-destructive">{t('common.load_fail')}：{error}</p>
-              <Button variant="outline" onClick={() => void fetchReplies()}>{t('ui_refresh.retry')}</Button>
+              <Button variant="outline" onClick={() => void fetchReplies()}>{t('common.retry')}</Button>
             </div>
           ) : loading ? (
             <div className="h-64 animate-pulse rounded-lg bg-muted" />

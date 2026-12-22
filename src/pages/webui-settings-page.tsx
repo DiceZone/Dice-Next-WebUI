@@ -118,7 +118,7 @@ export const WebuiSettingsPage: React.FC = () => {
       const result = await response.json();
       if (!response.ok || result.code !== 0) {
         if (mountedRef.current) setRestarting(false);
-        toast({ title: result.message || t('common.error'), variant: 'destructive' });
+        toast({ title: result.message || t('common.operation_fail'), variant: 'destructive' });
         return;
       }
     } catch {
@@ -242,7 +242,7 @@ export const WebuiSettingsPage: React.FC = () => {
           <p className="text-sm">
             {t('settings.webpw_status')}：
             <span className={pwEnabled ? 'text-green-600 dark:text-green-400 font-medium' : 'text-muted-foreground'}>
-              {pwEnabled ? t('settings.webpw_on') : t('settings.webpw_off')}
+              {pwEnabled ? t('common.enabled') : t('settings.webpw_off')}
             </span>
           </p>
           <div className="flex gap-2">

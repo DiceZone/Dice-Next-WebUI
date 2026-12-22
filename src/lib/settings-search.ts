@@ -354,7 +354,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   e('page-statistics', '/statistics', 'nav.statistics', 'statistics.title', '数据统计 數據統計 statistics analytics metrics report trend 活跃用户 活躍使用者 活跃群组 活躍群組 骰点分布 骰點分佈 在线粒度 在線粒度', 'statistics.subtitle', true),
   e('page-playground', '/playground', 'nav.playground', 'nav.playground', '指令测试 指令測試 测试台 測試台 playground sandbox debug message 调试 調試'),
   e('page-help', '/help', 'nav.help', 'helpdoc.title', '帮助文档 幫助文件 help docs documentation topic 规则速查 規則速查', 'helpdoc.desc'),
-  e('page-logs', '/logs', 'nav.logs', 'logs.title', '跑团记录 跑團記錄 日志 日誌 log record game export 导出 匯出', 'logs.subtitle'),
+  e('page-logs', '/logs', 'nav.logs', 'logs.title', '跑团记录 跑團記錄 跨群团务 跨群團務 日志 日誌 log record game export 导出 匯出', 'logs.subtitle'),
   e('page-roadmap', '/roadmap', 'nav.roadmap', 'roadmap.title', '开发计划 開發計畫 roadmap progress todo changelog 更新日志 更新日誌', 'roadmap.subtitle'),
   e('page-settings', '/settings', 'nav.settings', 'settings.title', '系统设置 系統設定 settings configuration preferences 全局 全域', 'settings.subtitle'),
   e('page-feedback', '/feedback', 'feedbackCenter.title', 'feedbackCenter.title', '反馈 反馈中心 转交 骰主 bug 建议 回饋 意見 開発者 フィードバック feedback reports ticket', 'feedbackCenter.help', true),

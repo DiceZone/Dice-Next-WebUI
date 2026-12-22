@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import i18n from 'i18next';
 import apiClient from '@/lib/api-client';
 import type { DashboardStats, RecentLogEntry } from '@/types/dashboard';
 
@@ -26,7 +27,7 @@ export const zustandDashboardStore = create<DashboardState>()((set) => ({
       set({ stats: res.data, loading: false });
     } catch (error) {
       // Preserve the last real snapshot; never replace it with invented zeroes.
-      set({ loading: false, error: error instanceof Error ? error.message : '获取运行概览失败' });
+      set({ loading: false, error: error instanceof Error ? error.message : i18n.t('panel_misc.overview_failed') });
     }
   },
 

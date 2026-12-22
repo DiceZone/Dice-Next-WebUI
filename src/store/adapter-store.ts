@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import i18n from 'i18next';
 import apiClient from '@/lib/api-client';
 import type { Adapter, AdapterFormData } from '@/types/adapter';
 import { panelQueryClient, panelKeys } from '@/lib/query-client';
@@ -30,7 +31,7 @@ export const zustandAdapterStore = create<AdapterState>()((set, get) => ({
         queryFn: () => apiClient.get<Adapter[]>('/adapters'), staleTime: 0 });
       set({ adapters: res.data, loading: false });
     } catch (err) {
-      const message = err instanceof Error ? err.message : '获取适配器列表失败';
+      const message = err instanceof Error ? err.message : i18n.t('panel_misc.adapters_failed');
       set({ error: message, loading: false });
     }
   },

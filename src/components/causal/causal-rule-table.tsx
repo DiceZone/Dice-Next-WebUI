@@ -26,7 +26,7 @@ interface Props {
 const scopeLabel = (scope: string, t: TFunction): string => {
   if (scope === 'group') return t('causal.scope_group');
   if (scope === 'user') return t('causal.scope_user');
-  return t('causal.scope_global');
+  return t('common.global');
 };
 
 const condTypeLabel = (type: string, t: TFunction): string => {
@@ -78,7 +78,7 @@ export const CausalRuleTable: React.FC<Props> = ({
               <CardContent className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="w-full break-words font-semibold sm:w-auto">{rule.name || t('causal.unnamed')}</span>
+                    <span className="w-full break-words font-semibold sm:w-auto">{rule.name || t('common.unnamed')}</span>
                     <Badge variant="secondary" className="text-xs">{scopeLabel(rule.scope, t)}</Badge>
                     <Badge variant="outline" className="text-xs">{t('causal.priority')} {rule.priority}</Badge>
                     <Badge variant="outline" className="text-xs">{rule.logic.toUpperCase()}</Badge>
@@ -95,7 +95,7 @@ export const CausalRuleTable: React.FC<Props> = ({
                   </div>
                 </div>
                 <div className="flex w-full items-center justify-end gap-1 border-t pt-2 sm:w-auto sm:shrink-0 sm:border-0 sm:pt-0">
-                  <Switch className="mr-auto sm:mr-0" checked={rule.enabled} aria-label={`${t('common.enabled')} · ${rule.name || t('causal.unnamed')}`} onCheckedChange={() => onToggle(rule.id)} />
+                  <Switch className="mr-auto sm:mr-0" checked={rule.enabled} aria-label={`${t('common.enabled')} · ${rule.name || t('common.unnamed')}`} onCheckedChange={() => onToggle(rule.id)} />
                   <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={t('common.edit')} title={t('common.edit')} onClick={() => onEdit(rule)}>
                     <Edit3 className="h-4 w-4" />
                   </Button>

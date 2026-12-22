@@ -39,13 +39,13 @@ export function DeckEditor({ filename, title, initialContent, initialGroup, onCl
   const offset = (currentPage - 1) * 30;
 
   useUnsavedChanges(dirty || saving, async () => !saving && await dlg.confirm({
-    title: t('ui_refresh.discard'), description: t('ui_refresh.discard_hint'),
-    cancelText: t('ui_refresh.keep_editing'), confirmText: t('ui_refresh.discard_edits'), destructive: true,
+    title: t('common.discard_title'), description: t('ui_refresh.discard_hint'),
+    cancelText: t('common.keep_editing'), confirmText: t('common.discard_changes'), destructive: true,
   }));
 
   const close = async () => {
     if (saving) return;
-    if (dirty && !(await dlg.confirm({ title: t('ui_refresh.discard'), description: t('ui_refresh.discard_hint'), cancelText: t('ui_refresh.keep_editing'), confirmText: t('ui_refresh.discard_edits'), destructive: true }))) return;
+    if (dirty && !(await dlg.confirm({ title: t('common.discard_title'), description: t('ui_refresh.discard_hint'), cancelText: t('common.keep_editing'), confirmText: t('common.discard_changes'), destructive: true }))) return;
     onClose();
   };
   const addGroup = async () => {
@@ -117,7 +117,7 @@ export function DeckEditor({ filename, title, initialContent, initialGroup, onCl
                 </div>)}
                 {!entries.length && <p className="py-6 text-center text-sm text-muted-foreground">{t('ui_refresh.empty_group')}</p>}
                 <Button disabled={saving} variant="outline" className="w-full border-dashed" onClick={() => { update([...entries, '']); setPage(Math.ceil((entries.length + 1) / 30)); }}><Plus className="mr-2 h-4 w-4" />{t('ui_refresh.add_entry')}</Button>
-                {totalPages > 1 && <div className="flex items-center justify-center gap-3"><Button size="sm" variant="ghost" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>{t('ui_refresh.previous')}</Button><span className="text-xs">{t('ui_refresh.page', { page: currentPage, total: totalPages })}</span><Button size="sm" variant="ghost" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>{t('ui_refresh.next')}</Button></div>}
+                {totalPages > 1 && <div className="flex items-center justify-center gap-3"><Button size="sm" variant="ghost" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>{t('common.previous_page')}</Button><span className="text-xs">{t('ui_refresh.page', { page: currentPage, total: totalPages })}</span><Button size="sm" variant="ghost" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>{t('common.next_page')}</Button></div>}
               </div> : <p className="py-8 text-center text-sm text-muted-foreground">{t(parsed.document && keys.length ? 'ui_refresh.source_only' : 'ui_refresh.choose_group')}</p>}
             </div>
           </div>}

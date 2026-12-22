@@ -86,7 +86,7 @@ export function TraySettingsCard() {
           <>
             {settings && !settings.supported && <p className="text-sm text-muted-foreground">{t('settings.tray_unsupported')}</p>}
             <div className="space-y-2 max-w-md">
-              <Label htmlFor="tray-text">{t('settings.tray_label')}</Label>
+              <Label htmlFor="tray-text">{t('common.display_name')}</Label>
               <Input id="tray-text" value={text} placeholder="Dice!Next" onChange={event => setText(event.target.value)}
                 disabled={!settings?.supported || saving} aria-invalid={!!error} aria-describedby="tray-text-hint tray-text-count" />
               <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">

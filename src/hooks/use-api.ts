@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import i18n from 'i18next';
 
 /**
  * Generic API hook that provides `{ data, loading, error, refetch }`.
@@ -38,7 +39,7 @@ export function useApi<T>(
       const result = await fetcherRef.current();
       setData(result);
     } catch (err) {
-      const message = err instanceof Error ? err.message : '请求失败';
+      const message = err instanceof Error ? err.message : i18n.t('panel_misc.request_failed');
       setError(message);
     } finally {
       setLoading(false);

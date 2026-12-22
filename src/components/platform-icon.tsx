@@ -1,16 +1,17 @@
 import type { ImgHTMLAttributes } from 'react';
+import i18n from 'i18next';
 import { cn } from '@/lib/utils';
 
 // Vite base 固定为 './'。这里写死相对路径，避免 Node 把组件当脚本执行时碰到 import.meta。
 const platformIcon = (name: string) => `./platform-icons/${name}`;
 
-const PLATFORM_META: Record<string, { label: string; icon: string }> = {
+const PLATFORM_META: Record<string, { label: string; icon: string; localized?: boolean }> = {
   onebot_v11: { label: 'QQ / OneBot', icon: platformIcon('onebot.svg') },
   milky: { label: 'Milky', icon: platformIcon('milky.svg') },
-  qq_official: { label: 'QQ 官方机器人', icon: platformIcon('qq-official.svg') },
+  qq_official: { label: 'platforms.qq_official', localized: true, icon: platformIcon('qq-official.svg') },
   discord: { label: 'Discord', icon: platformIcon('discord.svg') },
   kook: { label: 'KOOK', icon: platformIcon('kook.svg') },
-  openopq: { label: 'QQ 内置登录', icon: platformIcon('onebot.svg') },
+  openopq: { label: 'platforms.openopq', localized: true, icon: platformIcon('onebot.svg') },
 };
 
 const PLATFORM_ALIASES: Record<string, string> = {
@@ -29,7 +30,9 @@ export function normalizePlatform(platform?: string | null): string {
 
 export function platformLabel(platform?: string | null): string {
   const normalized = normalizePlatform(platform);
-  return PLATFORM_META[normalized]?.label || platform || '未知平台';
+  const known = PLATFORM_META[normalized];
+  if (known) return known.localized ? i18n.t(known.label) : known.label;
+  return platform || i18n.t('platforms.unknown');
 }
 
 type PlatformIconProps = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'alt'> & {
@@ -44,7 +47,7 @@ export function PlatformIcon({ platform, className, alt, title, ...props }: Plat
     <img
       src={meta.icon}
       alt={alt ?? ''}
-      title={title ?? meta.label}
+      title={title ?? platformLabel(platform)}
       className={cn('inline-block h-4 w-4 shrink-0 object-contain', className)}
       draggable={false}
       {...props}

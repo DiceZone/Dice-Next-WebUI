@@ -221,7 +221,7 @@ export const StatisticsPage: React.FC = () => {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all_platforms__">{t('statistics.all_platforms')}</SelectItem>
+              <SelectItem value="__all_platforms__">{t('common.all_platforms')}</SelectItem>
               {data.filters.platforms.map((item) => <SelectItem key={item} value={item}>{platformLabel(item)}</SelectItem>)}
             </SelectContent>
           </Select></div>
@@ -448,7 +448,7 @@ function RankingCard({ title, kind, rows }: {
         <thead><tr className="border-b text-xs text-muted-foreground">
           <th className="px-2 py-2 text-left">#</th>
           <th className="px-2 py-2 text-left">{kind === 'group' ? t('statistics.group') : t('statistics.user')}</th>
-          <th className="px-2 py-2 text-left">{t('statistics.platform')}</th>
+          <th className="px-2 py-2 text-left">{t('common.platform')}</th>
           {kind === 'group' && <th className="px-2 py-2 text-right">{t('statistics.players')}</th>}
           <th className="px-2 py-2 text-right">{t('statistics.commands')}</th>
           <th className="px-2 py-2 text-right">{t('statistics.last_used')}</th>
@@ -460,7 +460,7 @@ function RankingCard({ title, kind, rows }: {
           return <tr key={key} className="border-b last:border-0">
             <td data-label="#" className="rt-avatar rt-rank px-2 py-2 text-muted-foreground">{index + 1}</td>
             <td data-label={kind === 'group' ? t('statistics.group') : t('statistics.user')} className="rt-title max-w-48 truncate px-2 py-2 font-medium" title={name}>{name}</td>
-            <td data-label={t('statistics.platform')} className="px-2 py-2 text-muted-foreground">{platformLabel(row.platform)}</td>
+            <td data-label={t('common.platform')} className="px-2 py-2 text-muted-foreground">{platformLabel(row.platform)}</td>
             {kind === 'group' && <td data-label={t('statistics.players')} className="px-2 py-2 text-right tabular-nums">{number(row.active_users)}</td>}
             <td data-label={t('statistics.commands')} className="px-2 py-2 text-right tabular-nums">{number(row.command_count)}</td>
             <td data-label={t('statistics.last_used')} className="rt-body px-2 py-2 text-right text-xs text-muted-foreground">{lastUsed(row.last_command_at)}</td>

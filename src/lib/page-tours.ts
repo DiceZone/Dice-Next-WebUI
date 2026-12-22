@@ -74,7 +74,7 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
     step('[data-tour="playground-context"]', 'playground.scene', 'prepare', 'playground.welcome'),
     step('[data-tour="playground-chat"]', 'nav.playground', 'inspect', 'playground.welcome'),
     step('[data-tour="playground-shortcuts"]', 'commands.col_example', 'test'),
-    step('[data-tour="playground-composer"]', 'playground.send', 'test', 'playground.input_placeholder'),
+    step('[data-tour="playground-composer"]', 'common.send', 'test', 'playground.input_placeholder'),
   ]),
   '/adapters': profile('adapters.title', [
     step(heading, 'adapters.title', 'overview', 'adapters.subtitle'),
@@ -85,7 +85,7 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
     step(heading, 'replies.title', 'overview', 'replies.subtitle'),
     step('[data-tour="replies-tabs"]', 'replies.tab_replies', 'switch'),
     step('[data-tour="replies-toolbar"]', 'replies.add', 'create', 'replies.form_desc'),
-    step('[data-tour="replies-list"]', 'replies.col_actions', 'manage'),
+    step('[data-tour="replies-list"]', 'common.actions', 'manage'),
     step('[data-tour="replies-preview"]', 'replies.preview_title', 'test', 'replies.preview_hint'),
   ]),
   '/decks': profile('decks.title', [
@@ -96,7 +96,7 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
   '/groups': profile('groups.title', [
     step(heading, 'groups.title', 'overview', 'groups.subtitle'),
     step('[data-tour="groups-toolbar"]', 'groups.search_placeholder', 'filter'),
-    step('[data-tour="groups-list"]', 'groups.manage', 'manage', 'groups.subtitle'),
+    step('[data-tour="groups-list"]', 'common.manage', 'manage', 'groups.subtitle'),
     step('[data-tour="groups-view-actions"]', 'groups.view_table', 'switch'),
   ]),
   '/players': profile('players.title', [
@@ -120,7 +120,7 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
     step(heading, 'commands.title', 'overview', 'commands.subtitle'),
     step('[data-tour="commands-toolbar"]', 'commands.persona_manage', 'configure', 'commands.persona_manage_desc'),
     step('[data-tour="commands-filters"]', 'commands.all_search', 'filter'),
-    step('[data-tour="commands-list"]', 'commands.edit', 'manage', 'commands.preview_hint'),
+    step('[data-tour="commands-list"]', 'common.edit', 'manage', 'commands.preview_hint'),
   ]),
   '/help': profile('helpdoc.title', [
     step(heading, 'helpdoc.title', 'overview', 'helpdoc.desc'),
@@ -229,7 +229,7 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
     step(heading, 'logs.title', 'overview', 'logs.subtitle'),
     step('[data-tour="logs-search"]', 'logs.search_ph', 'filter'),
     step('[data-tour="logs-tabs"]', 'logs.tab_sessions', 'switch'),
-    step('[data-tour="logs-content"]', 'logs.col_actions', 'manage', 'logs.session_delete_keeps_logs'),
+    step('[data-tour="logs-content"]', 'common.actions', 'manage', 'logs.session_delete_keeps_logs'),
   ]),
 };
 

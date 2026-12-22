@@ -1,6 +1,6 @@
 const en = {
   backend_required: 'Update Dice!Next backend and WebUI together to use weighted replies.',
-  replies: 'Reply variants', reply_number: 'Reply {{n}}', weight: 'Weight', reply_weight: 'Reply {{n}} weight',
+  replies: 'Reply variants', reply_number: 'Reply {{n}}', reply_weight: 'Reply {{n}} weight',
   disabled: 'Disabled', add_reply: 'Add reply', remove_reply: 'Remove reply',
   reply_hint: 'One reply is drawn on each use. Weights 1 and 3 mean 25% and 75%; zero disables a reply. Every reply may contain nested {sample:option A|option B}.',
   invalid_weights: 'Use integer weights from 0 to 999999, with at least one positive weight.',
@@ -14,7 +14,7 @@ export const weightedTemplates = {
   en,
   'zh-Hans': {
     backend_required: '请同步升级 Dice!Next 后端与 WebUI，再使用多条概率回复。',
-    replies: '多条回复', reply_number: '回复 {{n}}', weight: '权重', reply_weight: '回复 {{n}} 的权重',
+    replies: '多条回复', reply_number: '回复 {{n}}', reply_weight: '回复 {{n}} 的权重',
     disabled: '停用', add_reply: '添加回复', remove_reply: '删除此条',
     reply_hint: '每次随机抽取一条回复。权重 1 和 3 对应 25% 和 75%；0 表示停用。每条回复内都可嵌套 {sample:分项1|分项2}。',
     invalid_weights: '权重须为 0～999999 的整数，且至少一项大于 0。',
@@ -26,7 +26,7 @@ export const weightedTemplates = {
   },
   'zh-Hant': {
     backend_required: '請同步升級 Dice!Next 後端與 WebUI，再使用多條機率回覆。',
-    replies: '多條回覆', reply_number: '回覆 {{n}}', weight: '權重', reply_weight: '回覆 {{n}} 的權重',
+    replies: '多條回覆', reply_number: '回覆 {{n}}', reply_weight: '回覆 {{n}} 的權重',
     disabled: '停用', add_reply: '新增回覆', remove_reply: '刪除此條',
     reply_hint: '每次隨機抽取一條回覆。權重 1 和 3 對應 25% 和 75%；0 表示停用。每條回覆內都可巢狀使用 {sample:分項1|分項2}。',
     invalid_weights: '權重須為 0～999999 的整數，且至少一項大於 0。',
@@ -38,7 +38,7 @@ export const weightedTemplates = {
   },
   ja: {
     backend_required: '重み付き返信を使うには Dice!Next 本体と WebUI を一緒に更新してください。',
-    replies: '複数の返信', reply_number: '返信 {{n}}', weight: '重み', reply_weight: '返信 {{n}} の重み',
+    replies: '複数の返信', reply_number: '返信 {{n}}', reply_weight: '返信 {{n}} の重み',
     disabled: '無効', add_reply: '返信を追加', remove_reply: 'この返信を削除',
     reply_hint: '毎回一つの返信を抽選します。重み 1 と 3 は 25% と 75%、0 は無効です。各返信で {sample:項目1|項目2} を入れ子にできます。',
     invalid_weights: '重みは 0～999999 の整数で、少なくとも一つを正の値にしてください。',

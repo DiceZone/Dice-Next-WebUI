@@ -168,7 +168,7 @@ export const PersonaEditor: React.FC<Props> = ({ persona, onClose, onChanged }) 
             <div className="h-32 animate-pulse rounded-lg bg-muted" />
           ) : filtered.length === 0 ? (
             <div className="flex items-center justify-center h-32 text-sm text-muted-foreground">
-              {entries.length === 0 ? t('persona.ed.empty') : t('persona.ed.no_match')}
+              {entries.length === 0 ? t('persona.ed.empty') : t('common.no_match')}
             </div>
           ) : (
             filtered.map((entry) => {

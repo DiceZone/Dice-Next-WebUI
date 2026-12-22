@@ -181,7 +181,8 @@ test('session controls use shared frontend pagination/select and all four locale
   assert.ok(!source.includes('sessions.filter(')); assert.ok(!source.includes('getJson<GameSession[]>'));
   assert.ok(!/<select\b/.test(source)); assert.match(source,/<PaginationBar total=\{sessionTotal\}/);
   for (const language of ['zh-Hans','zh-Hant','en','ja']) {
-    const copy=JSON.parse(readFileSync(new URL(`../src/i18n/locales/${language}.json`,import.meta.url),'utf8')).logs;
-    for (const key of ['session_search_ph','session_name','sort_asc','sort_desc','no_matching_sessions']) assert.ok(copy[key]?.trim(),`${language}.${key}`);
+    const {logs:copy,common}=JSON.parse(readFileSync(new URL(`../src/i18n/locales/${language}.json`,import.meta.url),'utf8'));
+    for (const key of ['session_search_ph','session_name','no_matching_sessions']) assert.ok(copy[key]?.trim(),`${language}.${key}`);
+    for (const key of ['sort','ascending','descending']) assert.ok(common[key]?.trim(),`${language}.common.${key}`);
   }
 });

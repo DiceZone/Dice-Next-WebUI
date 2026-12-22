@@ -77,7 +77,7 @@ const PlayerDetailView: React.FC<{
   const [newAttr, setNewAttr] = useState<Record<string, { k: string; v: string }>>({});
   const [tab, setTab] = useState<'info' | 'cards' | 'settings' | 'plugins' | 'chat'>('info');
 
-  const confirmLeave = async () => !saving && (!Object.keys(drafts).length || await dlg.confirm({ title: t('ui_refresh.discard'), description: t('workspace.discard_hint'), cancelText: t('ui_refresh.keep_editing'), confirmText: t('ui_refresh.discard_edits'), destructive: true }));
+  const confirmLeave = async () => !saving && (!Object.keys(drafts).length || await dlg.confirm({ title: t('common.discard_title'), description: t('common.discard_hint'), cancelText: t('common.keep_editing'), confirmText: t('common.discard_changes'), destructive: true }));
   useUnsavedChanges(Object.keys(drafts).length > 0 || saving, confirmLeave);
   useEffect(() => {
     if (leaveGuard) leaveGuard.current = confirmLeave;
@@ -198,12 +198,12 @@ const PlayerDetailView: React.FC<{
               {isMaster && <Badge variant="outline" className="border-red-300 text-red-600 dark:border-red-700 dark:text-red-400">{t('banlist.perm_master')}</Badge>}
             </div>
             <div className="flex min-w-0 items-start gap-1.5 break-all text-xs text-muted-foreground font-mono"><PlatformIcon platform={player.platform} className="h-3.5 w-3.5" />{player.userId}</div>
-            {player.virtualId && <div className="text-xs text-amber-600 dark:text-amber-400">虚拟 QQ 号（尚未绑定真实 QQ）</div>}
-            <div className="text-xs text-muted-foreground">{t('players.col_count')}: {player.cmdCount} · {t('players.col_favor')}: {player.favor}</div>
+            {player.virtualId && <div className="text-xs text-amber-600 dark:text-amber-400">{t('panel_misc.virtual_qq')}</div>}
+            <div className="text-xs text-muted-foreground">{t('common.command_count')}: {player.cmdCount} · {t('players.col_favor')}: {player.favor}</div>
           </div>
         </div>
         {(player.bindings?.length ?? 0) > 0 && <div className="rounded border bg-muted/30 px-3 py-2 text-xs">
-          <div className="mb-1 text-muted-foreground">已绑定身份来源</div>
+          <div className="mb-1 text-muted-foreground">{t('panel_misc.bound_identities')}</div>
           {player.bindings!.map((b, i) => <div key={`${b.adapterType}-${b.adapterAccount}-${b.endpointId}-${i}`} className="flex items-center gap-1.5 font-mono break-all"><PlatformIcon platform={b.adapterType} className="h-3.5 w-3.5" />{platformLabel(b.adapterType)} / {b.adapterAccount || '—'} / {b.endpointId}</div>)}
         </div>}
         <span className="flex-1" />
@@ -234,7 +234,7 @@ const PlayerDetailView: React.FC<{
         <div className="text-sm">
           {tab === 'info' && <>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5 rounded-lg border p-3 text-xs">
-            <div><p className="text-muted-foreground">{t('players.col_count')}</p><p className="font-medium text-sm">{player.cmdCount}</p></div>
+            <div><p className="text-muted-foreground">{t('common.command_count')}</p><p className="font-medium text-sm">{player.cmdCount}</p></div>
             <div><p className="text-muted-foreground">{t('players.col_favor')}</p><p className="font-medium text-sm">{player.favor}</p></div>
             <div><p className="text-muted-foreground">{t('players.col_last')}</p><p className="font-medium text-sm">{fmtTime(player.lastCmdAt)}</p></div>
             <div><p className="text-muted-foreground">{t('players.detail_last_message')}</p><p className="font-medium text-sm">{fmtUnixTime(detail.lastMessageAt)}</p></div>
@@ -242,7 +242,7 @@ const PlayerDetailView: React.FC<{
           </div>
           {/* 所在群 */}
           {sectionTitle(t('players.detail_groups'), detail.groups.length)}
-          {detail.groups.length === 0 ? <p className="text-xs text-muted-foreground">{t('players.detail_none')}</p> : (
+          {detail.groups.length === 0 ? <p className="text-xs text-muted-foreground">{t('common.none')}</p> : (
             <div className="flex flex-wrap gap-1.5">
               {detail.groups.map((g) => (
                 <Badge key={g.id} variant="secondary" className="font-normal">
@@ -256,7 +256,7 @@ const PlayerDetailView: React.FC<{
           {/* 人物卡（C#96：默认折叠，点卡头展开；卡头带「复制 .st」） */}
           {tab === 'cards' && <>
           {sectionTitle(t('players.detail_cards'), detail.cards.length)}
-          {detail.cards.length === 0 ? <p className="text-xs text-muted-foreground">{t('players.detail_none')}</p> : detail.cards.map((c) => {
+          {detail.cards.length === 0 ? <p className="text-xs text-muted-foreground">{t('common.none')}</p> : detail.cards.map((c) => {
             const cardKey = 'card:' + c.name;
             const open = !!openCards[cardKey];
             const na = newAttr[cardKey] || { k: '', v: '' };
@@ -287,7 +287,7 @@ const PlayerDetailView: React.FC<{
                         {Object.entries(c.attrs).map(([k, v]) => (
                           <tr key={k} className="border-t first:border-0">
                             <td data-label={t('players.col_attr')} className="py-1 pr-2 w-36 break-all">{k}</td>
-                            <td data-label={t('players.col_value')} className="py-1">
+                            <td data-label={t('common.value')} className="py-1">
                               <div className="flex items-center gap-1">
                                 {draftInput(`attr:${c.name}|${k}`, typeof v === 'string' ? v : JSON.stringify(v))}
                                 <Button variant="ghost" size="sm" className="h-7 text-xs px-2 text-muted-foreground hover:text-destructive"
@@ -302,9 +302,9 @@ const PlayerDetailView: React.FC<{
                               onChange={(e) => setNewAttr((m) => ({ ...m, [cardKey]: { ...na, k: e.target.value } }))}
                               className="h-7 w-full rounded border border-input bg-background px-2 text-xs" />
                           </td>
-                          <td data-label={t('players.col_value')} className="py-1">
+                          <td data-label={t('common.value')} className="py-1">
                             <div className="flex items-center gap-1">
-                              <input value={na.v} placeholder={t('players.col_value')}
+                              <input value={na.v} placeholder={t('common.value')}
                                 onChange={(e) => setNewAttr((m) => ({ ...m, [cardKey]: { ...na, v: e.target.value } }))}
                                 className="h-7 flex-1 min-w-0 rounded border border-input bg-background px-2 text-xs font-mono" />
                               <Button variant="ghost" size="sm" className="h-7 text-xs px-2" disabled={!na.k.trim()}
@@ -327,17 +327,17 @@ const PlayerDetailView: React.FC<{
           {/* 设置键值（.nn/.set/上限/武器等） */}
           {tab === 'settings' && <>
           {sectionTitle(t('players.detail_settings'), detail.settings.length)}
-          {detail.settings.length === 0 ? <p className="text-xs text-muted-foreground">{t('players.detail_none')}</p> : (
+          {detail.settings.length === 0 ? <p className="text-xs text-muted-foreground">{t('common.none')}</p> : (
             <div className="overflow-x-auto"><table className="rt rt-flat w-full text-xs">
               <thead className="bg-muted/50 text-muted-foreground">
-                <tr><th className="text-left py-1 w-28">{t('players.col_group')}</th><th className="text-left py-1 w-32">{t('players.col_key')}</th><th className="text-left py-1">{t('players.col_value')}</th></tr>
+                <tr><th className="text-left py-1 w-28">{t('common.group')}</th><th className="text-left py-1 w-32">{t('common.key')}</th><th className="text-left py-1">{t('common.value')}</th></tr>
               </thead>
               <tbody>
                 {detail.settings.map((s) => (
                   <tr key={s.id} className="border-t">
-                    <td data-label={t('players.col_group')} className="py-1 pr-2 font-mono">{s.groupId || t('players.scope_global')}</td>
-                    <td data-label={t('players.col_key')} className="py-1 pr-2 break-all">{s.key}</td>
-                    <td data-label={t('players.col_value')} className="py-1">
+                    <td data-label={t('common.group')} className="py-1 pr-2 font-mono">{s.groupId || t('common.global')}</td>
+                    <td data-label={t('common.key')} className="py-1 pr-2 break-all">{s.key}</td>
+                    <td data-label={t('common.value')} className="py-1">
                       <div className="flex items-center gap-1">
                         {draftInput(`set:${s.id}`, s.value)}
                         <Button variant="ghost" size="sm" className="h-7 text-xs px-2 text-muted-foreground hover:text-destructive"
@@ -354,16 +354,16 @@ const PlayerDetailView: React.FC<{
           {/* Lua 插件变量 */}
           {tab === 'plugins' && <>
           {sectionTitle(t('players.detail_luavars'), detail.luaVars.length)}
-          {detail.luaVars.length === 0 ? <p className="text-xs text-muted-foreground">{t('players.detail_none')}</p> : (
+          {detail.luaVars.length === 0 ? <p className="text-xs text-muted-foreground">{t('common.none')}</p> : (
             <div className="overflow-x-auto"><table className="rt rt-flat w-full text-xs">
               <thead className="bg-muted/50 text-muted-foreground">
-                <tr><th className="text-left py-1 w-40">{t('players.col_key')}</th><th className="text-left py-1">{t('players.col_value')}</th></tr>
+                <tr><th className="text-left py-1 w-40">{t('common.key')}</th><th className="text-left py-1">{t('common.value')}</th></tr>
               </thead>
               <tbody>
                 {detail.luaVars.map((v) => (
                   <tr key={v.key} className="border-t">
-                    <td data-label={t('players.col_key')} className="py-1 pr-2 break-all">{v.key}</td>
-                    <td data-label={t('players.col_value')} className="py-1">
+                    <td data-label={t('common.key')} className="py-1 pr-2 break-all">{v.key}</td>
+                    <td data-label={t('common.value')} className="py-1">
                       <div className="flex items-center gap-1">
                         {draftInput(`lua:${v.key}`, v.value)}
                         <Button variant="ghost" size="sm" className="h-7 text-xs px-2 text-muted-foreground hover:text-destructive"
@@ -378,14 +378,14 @@ const PlayerDetailView: React.FC<{
 
           {/* Lua 卡片数据（背包等 JSON blob） */}
           {sectionTitle(t('players.detail_luacards'), detail.luaCards.length)}
-          {detail.luaCards.length === 0 ? <p className="text-xs text-muted-foreground">{t('players.detail_none')}</p> : detail.luaCards.map((c) => {
+          {detail.luaCards.length === 0 ? <p className="text-xs text-muted-foreground">{t('common.none')}</p> : detail.luaCards.map((c) => {
             const rowKey = 'luacard:' + c.scope;
             const draft = drafts[rowKey] ?? c.data;
             const changed = draft !== c.data;
             return (
               <div key={c.scope} className="rounded-md border p-2.5 mb-2">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="font-mono text-xs">{t('players.col_group')}: {c.scope || t('players.scope_global')}</span>
+                  <span className="font-mono text-xs">{t('common.group')}: {c.scope || t('common.global')}</span>
                   <span className="flex-1" />
                   <Button variant="ghost" size="sm" className="h-7 text-xs px-2 text-muted-foreground hover:text-destructive"
                     onClick={() => void act('luacard', { scope: c.scope })}>{t('common.delete')}</Button>
@@ -411,7 +411,7 @@ const PlayerDetailView: React.FC<{
               key: `${b.adapterType}:${b.adapterAccount}`, platform: b.adapterType, adapterAccount: b.adapterAccount,
               endpointId: b.endpointId,
               base: `/players/${encodeURIComponent(b.adapterType)}/${encodeURIComponent(player.userId)}`,
-              label: b.adapterType === 'qq_official' ? `QQ 官方机器人 ${b.adapterAccount}` : `${b.adapterType === 'discord' ? 'Discord' : b.adapterType === 'kook' ? 'KOOK' : 'OneBot'}（适配器 ${b.adapterAccount || '默认'}）`,
+              label: t('panel_misc.channel_adapter', { platform: platformLabel(b.adapterType), account: b.adapterAccount || t('common.default') }),
             }))} />}
         </div>
       )}
@@ -570,12 +570,12 @@ export const PlayersPage: React.FC = () => {
   return <div ref={workspaceRef} className="space-y-5">
     {dlg.node}
     <PageHeader icon={UserCog} title={t('players.title')} description={t('players.subtitle')} help={t('page_help.players')}
-      actions={<div className="flex flex-wrap items-center gap-2"><Select value={preference} onValueChange={setViewPreference}><SelectTrigger aria-label={t('workspace.view')} className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="auto">{t('workspace.auto_view')}</SelectItem><SelectItem value="split"><span className="flex items-center gap-2"><Columns2 className="h-4 w-4" />{t('workspace.split')}</span></SelectItem><SelectItem value="card"><span className="flex items-center gap-2"><LayoutGrid className="h-4 w-4" />{t('groups.view_card')}</span></SelectItem></SelectContent></Select><Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />{t('common.refresh')}</Button></div>} />
+      actions={<div className="flex flex-wrap items-center gap-2"><Select value={preference} onValueChange={setViewPreference}><SelectTrigger aria-label={t('workspace.view')} className="w-36"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="auto">{t('workspace.auto_view')}</SelectItem><SelectItem value="split"><span className="flex items-center gap-2"><Columns2 className="h-4 w-4" />{t('workspace.split')}</span></SelectItem><SelectItem value="card"><span className="flex items-center gap-2"><LayoutGrid className="h-4 w-4" />{t('common.card_view')}</span></SelectItem></SelectContent></Select><Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />{t('common.refresh')}</Button></div>} />
     <div data-tour="players-filters" className="flex flex-wrap gap-3">
       <Input className="min-w-0 flex-1 bg-card" aria-label={t('players.search')} placeholder={t('players.search')} value={q} onChange={(e) => { const value = e.target.value; void change(() => setQ(value)); }} />
-      <Select value={platFilter} onValueChange={(v) => void change(() => setPlatFilter(v))}><SelectTrigger aria-label={t('players.all_platforms')} className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{t('players.all_platforms')}</SelectItem>{platforms.map((p) => <SelectItem key={p} value={p}>{platformLabel(p)}</SelectItem>)}</SelectContent></Select>
-      <Select value={sortCol} onValueChange={(v) => void change(() => setSortCol(v))}><SelectTrigger aria-label={t('workspace.sort')} className="w-40"><SelectValue /></SelectTrigger><SelectContent>{[['nickname','players.col_nickname'],['userId','players.col_id'],['trustLevel','players.col_trust'],['favor','players.col_favor'],['cmdCount','players.col_count'],['lastCmdAt','players.col_last']].map(([value,label]) => <SelectItem key={value} value={value}>{t(label)}</SelectItem>)}</SelectContent></Select>
-      <Button variant="outline" onClick={() => void change(() => setSortDir(sortDir === 'asc' ? 'desc' : 'asc'))}>{t(sortDir === 'asc' ? 'workspace.ascending' : 'workspace.descending')}</Button>
+      <Select value={platFilter} onValueChange={(v) => void change(() => setPlatFilter(v))}><SelectTrigger aria-label={t('common.all_platforms')} className="w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">{t('common.all_platforms')}</SelectItem>{platforms.map((p) => <SelectItem key={p} value={p}>{platformLabel(p)}</SelectItem>)}</SelectContent></Select>
+      <Select value={sortCol} onValueChange={(v) => void change(() => setSortCol(v))}><SelectTrigger aria-label={t('common.sort')} className="w-40"><SelectValue /></SelectTrigger><SelectContent>{[['nickname','common.nickname'],['userId','common.user_id'],['trustLevel','players.col_trust'],['favor','players.col_favor'],['cmdCount','common.command_count'],['lastCmdAt','players.col_last']].map(([value,label]) => <SelectItem key={value} value={value}>{t(label)}</SelectItem>)}</SelectContent></Select>
+      <Button variant="outline" onClick={() => void change(() => setSortDir(sortDir === 'asc' ? 'desc' : 'asc'))}>{t(sortDir === 'asc' ? 'common.ascending' : 'common.descending')}</Button>
     </div>
     {loading && !rows.length ? <Loader2 className="mx-auto my-16 h-8 w-8 animate-spin" /> : !shown.length ? <Card className="p-16 text-center text-sm text-muted-foreground">{t('players.empty')}</Card> :
       <div data-tour="players-list" className={`grid items-start gap-4 ${view === 'split' ? 'lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]' : ''}`}>
@@ -589,12 +589,12 @@ export const PlayersPage: React.FC = () => {
               <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <div><dt className="text-xs text-muted-foreground">{t('players.col_trust')}</dt><dd className="mt-1 font-medium">{masterSet.has(p.userId) ? t('banlist.perm_master') : p.trustLevel <= 4 ? t('banlist.perm_lv' + p.trustLevel) : t('banlist.perm_trust_n', { n: p.trustLevel })}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">{t('players.col_favor')}</dt><dd className="mt-1 tabular-nums">{p.favor}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">{t('players.col_count')}</dt><dd className="mt-1 tabular-nums">{p.cmdCount}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">{t('common.command_count')}</dt><dd className="mt-1 tabular-nums">{p.cmdCount}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">{t('players.col_last')}</dt><dd className="mt-1 break-words text-xs">{fmtTime(p.lastCmdAt)}</dd></div>
               </dl>
-              <div className="mt-4 flex justify-end border-t pt-3"><Button variant="outline" size="sm" onClick={() => void change(() => detailScroll.open(() => { setSelected(p); setDetailOpen(true); setEditFav(null); }))}>{t('groups.manage')}<ChevronRight className="ml-1 h-4 w-4" /></Button></div>
+              <div className="mt-4 flex justify-end border-t pt-3"><Button variant="outline" size="sm" onClick={() => void change(() => detailScroll.open(() => { setSelected(p); setDetailOpen(true); setEditFav(null); }))}>{t('common.manage')}<ChevronRight className="ml-1 h-4 w-4" /></Button></div>
             </Card> : <button type="button" key={key(p)} aria-pressed={active && key(active) === key(p)} onClick={() => void change(() => { setSelected(p); setEditFav(null); })} className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active && key(active) === key(p) ? 'border-primary/20 bg-primary/[0.07]' : 'border-transparent hover:bg-muted/60'}`}>
-              <EntityAvatar kind="user" id={p.userId} platform={p.platform} virtualId={p.virtualId} avatarUrl={p.avatarUrl} bindings={p.bindings} /><span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium">{p.nickname || p.userId}</span><span className="mt-1 flex items-center gap-1 break-all text-xs text-muted-foreground"><PlatformIcon platform={p.platform} />{p.userId}</span><span className="mt-2 block text-xs text-muted-foreground">{t('players.col_count')}: {p.cmdCount} · {t('players.col_favor')}: {p.favor}</span></span>
+              <EntityAvatar kind="user" id={p.userId} platform={p.platform} virtualId={p.virtualId} avatarUrl={p.avatarUrl} bindings={p.bindings} /><span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium">{p.nickname || p.userId}</span><span className="mt-1 flex items-center gap-1 break-all text-xs text-muted-foreground"><PlatformIcon platform={p.platform} />{p.userId}</span><span className="mt-2 block text-xs text-muted-foreground">{t('common.command_count')}: {p.cmdCount} · {t('players.col_favor')}: {p.favor}</span></span>
             </button>)}
           </div>
           <PaginationBar total={shown.length} page={curPage} pageSize={PAGE_SIZE} onPageChange={(value) => void change(() => setPage(value))} fixedSize compact={view === 'split'} />
