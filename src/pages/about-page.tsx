@@ -44,6 +44,9 @@ const PROJECT_CREDITS = [
   ['CatOfficial', 'https://github.com/DiceZone/CatOfficial'],
 ] as const;
 
+/** The panel covers the core and the web panel only; client technologies are listed in the App. */
+const STACK_GROUPS = ['backend', 'script', 'frontend', 'adapter', 'build'] as const;
+
 export const AboutPage: React.FC = () => {
   const { t } = useTranslation();
   const dialogs = useDialogs(t);
@@ -343,9 +346,9 @@ export const AboutPage: React.FC = () => {
               <CardTitle className="text-base">{t('about.stack_title')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
-              <p><strong className="text-foreground">{t('about.stack_backend')}</strong>：{t('about.stack_backend_text')}</p>
-              <p><strong className="text-foreground">{t('about.stack_frontend')}</strong>：{t('about.stack_frontend_text')}</p>
-              <p><strong className="text-foreground">{t('about.stack_adapter')}</strong>：{t('about.stack_adapter_text')}</p>
+              {STACK_GROUPS.map((group) => (
+                <p key={group}><strong className="text-foreground">{t(`about.stack_${group}`)}</strong>：{t(`about.stack_${group}_text`)}</p>
+              ))}
             </CardContent>
           </Card>
 
