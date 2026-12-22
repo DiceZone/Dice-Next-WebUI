@@ -9,10 +9,6 @@ export declare function cn(...inputs: ClassValue[]): string;
  */
 export declare function formatDate(date: Date | string): string;
 /**
- * Format a Date object to a localized date-time string.
- */
-export declare function formatDateTime(date: Date | string): string;
-/**
  * Format a number with commas as thousands separators.
  */
 export declare function formatNumber(value: number): string;

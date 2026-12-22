@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PaginationBar } from '@/components/ui/pagination-bar';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useCoreTime } from '@/lib/core-time';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useDialogs } from '@/hooks/use-dialogs';
@@ -43,6 +44,7 @@ function ImagePreview({ entry, close }: { entry: ImageResource; close: () => voi
 interface Props { initialDirectory?: string; onSelect?: (entry: ImageResource) => void; }
 export function ImageResourceBrowser({ initialDirectory = '', onSelect }: Props) {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const toast = useToast();
   const dialogs = useDialogs(t);
   const [directory, setDirectory] = useState(initialDirectory);
@@ -199,7 +201,7 @@ export function ImageResourceBrowser({ initialDirectory = '', onSelect }: Props)
             <td className="p-3"><input type="checkbox" checked={selected.has(entry.id)} disabled={blocked} aria-label={entry.path} onChange={() => toggle(entry)} /></td>
             <td className="max-w-0 p-3"><div className="flex min-w-0 items-start gap-2">{entry.isDirectory ? <Folder className="mt-0.5 h-4 w-4 shrink-0 text-sky-500" /> : <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}<div className="min-w-0">{entry.isDirectory && !trash ? <button type="button" className="max-w-full truncate font-medium hover:underline" disabled={busy} onClick={() => go(entry.path)}>{entry.name}</button> : <p className="truncate font-medium" title={entry.name}>{entry.name}</p>}<p className="truncate font-mono text-xs text-muted-foreground" title={`data/images/${entry.path}`}>data/images/{entry.path}</p></div></div></td>
             <td className="hidden whitespace-nowrap p-3 text-right tabular-nums text-muted-foreground sm:table-cell">{entry.isDirectory ? '—' : formatSize(entry.size)}</td>
-            <td className="hidden whitespace-nowrap p-3 text-xs text-muted-foreground lg:table-cell">{entry.modified ? new Date(entry.modified * 1000).toLocaleString() : '—'}</td>
+            <td className="hidden whitespace-nowrap p-3 text-xs text-muted-foreground lg:table-cell">{coreTime(entry.modified)}</td>
             <td className="p-2"><div className="flex items-center justify-end gap-0.5">
               {trash ? <>{iconButton(t('image_resources.restore'), <RefreshCw className="h-4 w-4" />, () => void run(() => resourceOperation('restore',[entry.id])))}{iconButton(t('image_resources.purge'), <Trash2 className="h-4 w-4" />, () => void remove([entry],true))}</> : <>
                 {!entry.isDirectory && <>{iconButton(t('common.preview'), <Eye className="h-4 w-4" />, () => setPreview(entry))}{iconButton(t('image_resources.copyCode'), <Code2 className="h-4 w-4" />, () => void copyText(entry.code || imageResourceCode(entry.path)))}{onSelect && iconButton(t('image_resources.select'), <Check className="h-4 w-4" />, () => onSelect(entry))}</>}

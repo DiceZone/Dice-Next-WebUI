@@ -1,4 +1,5 @@
 import { imageHostPresets, imageHostProvider, selectImageHostProvider, type ImageHostConf } from '@/lib/image-host-presets';
+import { setCoreTimezone } from '@/lib/core-time';
 import { VariableTextarea, templateVariables, tokens } from '@/components/reply/variable-picker';
 import { useFormLeaveGuard, useSettingsDraft } from '@/hooks/use-form-leave-guard';
 import { ExpressionEngineOrder } from '@/components/settings/expression-engine-order';
@@ -1055,6 +1056,7 @@ export const SettingsPage: React.FC = () => {
       const j = await r.json(); if (j.code !== 0) throw new Error(j.message);
       const configured = j.data?.offset_minutes ?? null;
       acceptTzMinutes(configured);
+      setCoreTimezone(j.data?.effective_offset_minutes);
       toast({ title: t('common.save_success') });
     } catch (e) { toast({ title: t('common.save_fail'), description: String(e), variant: 'destructive' }); }
   };

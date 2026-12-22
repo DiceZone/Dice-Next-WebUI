@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { useTourActive } from '@/components/onboarding/tour-data';
 import apiClient, { ApiError } from '@/lib/api-client';
+import { useCoreTime } from '@/lib/core-time';
 
 type Ticket = {
   id: string;
@@ -41,7 +42,6 @@ const blank = { category: 'bug', module: 'web', title: '', text: '', contact: ''
 const sel = 'rounded-md border border-input bg-background p-2 text-sm';
 const request = async <T,>(data: object) =>
   (await apiClient.post<T>('/feedback', data, { timeoutMs: 30000 })).data;
-const stamp = (time: number) => new Date(time * 1000).toLocaleString();
 export function redactReport(value: string) {
   return value
     .replace(/\b(?:authorization|cookie|set-cookie)\s*:[^\n]*/gi, '[redacted]')
@@ -68,6 +68,7 @@ async function screenshot(f: File): Promise<FileData> {
 }
 export function FeedbackPage() {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const label = (key: string) => t('feedbackCenter.' + key);
   const tour = useTourActive();
   const [busy, setBusy] = useState(false),
@@ -404,7 +405,7 @@ export function FeedbackPage() {
           {active.messages?.map((m, i) => (
             <div className="rounded-lg bg-muted/50 p-3" key={m.time + '-' + i}>
               <div className="text-xs text-muted-foreground">
-                {label(m.role)} · {stamp(m.time)}
+                {label(m.role)} · {coreTime(m.time)}
               </div>
               <p className="mt-1 whitespace-pre-wrap break-words">{m.text}</p>
             </div>
@@ -521,7 +522,7 @@ export function FeedbackPage() {
                     {d.title}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
-                    #{d.id} · {d.name || d.source || 'Dice!Next'} · {stamp(d.updated)}
+                    #{d.id} · {d.name || d.source || 'Dice!Next'} · {coreTime(d.updated)}
                   </p>
                 </div>
                 <span className="text-xs text-primary">{state(d)}</span>

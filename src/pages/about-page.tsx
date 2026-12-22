@@ -13,6 +13,7 @@ import { FeatureHelp } from '@/components/ui/feature-help';
 import { HelpLabel } from '@/components/ui/help-label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { apiClient, ApiTimeoutError } from '@/lib/api-client';
+import { useCoreTime } from '@/lib/core-time';
 import { canInstallPendingUpdate, formatVersion, formatScheduledInstallAt, isPendingUpdateMatchesLatest, isPendingUpdateOutdated, updateTimezoneLabel, isUpdateBusy, type UpdateAction, type UpdateSource, type UpdateSettings, type UpdateStatus } from '@/lib/system-update';
 import { useSystemUpdateStore } from '@/store/system-update-store';
 import { formatBuildTimeUtc8 } from '@/lib/build-time';
@@ -49,6 +50,7 @@ const STACK_GROUPS = ['backend', 'script', 'frontend', 'adapter', 'build'] as co
 
 export const AboutPage: React.FC = () => {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const dialogs = useDialogs(t);
   const version = useSystemUpdateStore((state) => state.version);
   const updateStatus = useSystemUpdateStore((state) => state.status);
@@ -414,7 +416,7 @@ export const AboutPage: React.FC = () => {
                 {!!updateStatus?.checkedAt && (
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">{t('about.update_checked_at')}</span>
-                    <span>{new Date(updateStatus.checkedAt * 1000).toLocaleString()}</span>
+                    <span>{coreTime(updateStatus.checkedAt)}</span>
                   </div>
                 )}
                 {updateStatus?.latest?.asset && (

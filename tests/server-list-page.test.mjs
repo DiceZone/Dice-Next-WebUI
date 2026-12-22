@@ -40,6 +40,7 @@ function harness() {
     '@/lib/query-client': { panelKeys: { list: url => ['list', url] }, panelQueryClient: { fetchQuery: options => options.queryFn() } },
     '@/lib/api-client':{ apiClient:{ get:url => { const request=deferred(); requests.push({ url,...request }); return request.promise; } } },
     '@/components/onboarding/tour-data':{ useTourActive:() => touring, useTourValue:(live,sample) => touring ? sample : live, useTourState:(initial,sample) => { const [live,set]=react.useState(initial); return [touring ? sample : live,set]; } },
+    '@/lib/core-time':{ useCoreTime:()=>value=>value || '—' },
     '@/lib/tour-samples':{ tourSamples:{ gameLogs:[],sessions:page(1,2).items } },
     'react-i18next':{ useTranslation:() => ({ t:key => key }) },
     '@/hooks/use-toast':{ useToast:() => () => {} },

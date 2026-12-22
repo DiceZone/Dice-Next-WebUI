@@ -1,5 +1,6 @@
 import { useTourActive, useTourState, useTourValue } from '@/components/onboarding/tour-data';
 import { tourSamples } from '@/lib/tour-samples';
+import { useCoreTime } from '@/lib/core-time';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, ArrowUpDown, CircleStop, Loader2, RefreshCw, Scroll, Search, ScrollText, UsersRound } from 'lucide-react';
@@ -65,6 +66,7 @@ function formatBytes(value: number): string {
 
 export const LogsPage: React.FC = () => {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const toast = useToast();
   const dlg = useDialogs(t);
   const touring = useTourActive();
@@ -309,8 +311,8 @@ export const LogsPage: React.FC = () => {
                   <td data-label={t('logs.col_storage')} className="p-3 whitespace-nowrap text-center tabular-nums"><div>{formatBytes(log.storageBytes)}</div>{log.imageBytes > 0 && <div className="text-xs text-muted-foreground">{t('logs.storage_images', { size: formatBytes(log.imageBytes) })}</div>}</td>
                   <td data-label={t('logs.col_game')} className="p-3 text-center">{log.gameCode ? <><div>{log.gameName || t('logs.unnamed_session')}</div><div className="font-mono text-xs text-muted-foreground">{log.gameCode}</div></> : <span className="text-muted-foreground">—</span>}</td>
                   <td data-label={t('logs.col_creator')} className="p-3 text-center font-mono text-xs">{log.gmId || '—'}</td>
-                  <td data-label={t('common.created_at')} className="p-3 whitespace-nowrap text-center text-xs">{log.createdAt || '—'}</td>
-                  <td data-label={t('logs.col_last')} className="p-3 whitespace-nowrap text-center text-xs">{log.lastAt || '—'}</td>
+                  <td data-label={t('common.created_at')} className="p-3 whitespace-nowrap text-center text-xs">{coreTime(log.createdAt)}</td>
+                  <td data-label={t('logs.col_last')} className="p-3 whitespace-nowrap text-center text-xs">{coreTime(log.lastAt)}</td>
                   <td data-label={t('common.actions')} className="rt-footer p-3 text-center"><LogActions log={log} /></td>
                 </tr>)}</tbody>
               </table>
@@ -357,7 +359,7 @@ export const LogsPage: React.FC = () => {
                   </div>
                 </div>
                 <dl className="mt-4 grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
-                  <div><dt className="text-xs text-muted-foreground">{t('common.created_at')}</dt><dd className="mt-1">{session.createdAt || '—'}</dd></div>
+                  <div><dt className="text-xs text-muted-foreground">{t('common.created_at')}</dt><dd className="mt-1">{coreTime(session.createdAt)}</dd></div>
                   <div><dt className="text-xs text-muted-foreground">{t('logs.session_status')}</dt><dd className="mt-1">{session.active ? t('logs.session_active') : t('logs.session_ended')}</dd></div>
                   <div><dt className="text-xs text-muted-foreground">GM</dt><dd className="mt-1 break-all">{session.gms?.join('、') || '—'}</dd></div>
                   <div><dt className="text-xs text-muted-foreground">{t('logs.players')}</dt><dd className="mt-1 break-all">{session.players?.join('、') || '—'}</dd></div>

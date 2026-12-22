@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ConnectionStatus } from '@/components/adapter/connection-status';
 import { cn } from '@/lib/utils';
-import { formatDateTime } from '@/lib/utils';
+import { useCoreTime } from '@/lib/core-time';
 import { Cloud, Info, MoreHorizontal, Plug, Unplug, Pencil, Trash2, Wifi, PlugZap, Network, ListTree, QrCode } from 'lucide-react';
 import type { Adapter } from '@/types/adapter';
 import { adapterConnectionKey } from '@/lib/adapter-connection';
@@ -80,6 +80,7 @@ export const AdapterCard: React.FC<AdapterCardProps> = ({
       : builtin ? (adapter.loginId || adapter.qqNumber || '') : '';   // Discord/KOOK 无 QQ 头像
   const onebotPortrait = adapter.type === 'qq_official' ? '' : qqPortrait(avatarQQ);
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const [detailOpen, setDetailOpen] = React.useState(false);
   const identityLabel = adapter.type === 'qq_official' ? t('adapters.detail_app_id') : t('adapters.detail_bot_id');
   const identityValue = adapter.type === 'qq_official' ? adapter.appId : adapter.loginId;
@@ -233,8 +234,8 @@ export const AdapterCard: React.FC<AdapterCardProps> = ({
                 {adapter.heartApiKeyConfigured ? t('adapters.bdc_cloud_connected') : t('adapters.bdc_cloud_basic')}
               </Badge>
             </DetailRow>
-            <DetailRow label={t('adapters.last_active')}>{adapter.lastActive ? formatDateTime(adapter.lastActive) : '—'}</DetailRow>
-            <DetailRow label={t('common.created_at')}>{adapter.createdAt ? formatDateTime(adapter.createdAt) : '—'}</DetailRow>
+            <DetailRow label={t('adapters.last_active')}>{coreTime(adapter.lastActive)}</DetailRow>
+            <DetailRow label={t('common.created_at')}>{coreTime(adapter.createdAt)}</DetailRow>
             <DetailRow label={t('adapters.detail_internal_id')} mono>{adapter.id}</DetailRow>
           </dl>
         </DialogContent>

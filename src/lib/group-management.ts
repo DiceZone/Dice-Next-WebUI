@@ -58,12 +58,9 @@ export function groupCommandTimestamp(value?: string): number | null {
   return time;
 }
 
-export function groupCommandTimeText(value: string | undefined, locale: string): string | null {
-  const time = groupCommandTimestamp(value);
-  if (time === null) return null;
-  if (value!.length === 10) return value!;
-  return new Date(time).toLocaleString(locale, { year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+export function groupCommandTimeText(value: string | undefined, coreTime: (value: string) => string): string | null {
+  if (!value || groupCommandTimestamp(value) === null) return null;
+  return value.length === 10 ? value : coreTime(value);
 }
 
 export function sortGroupActivity<T extends { name: string; lastCommandAt?: string }>(items: readonly T[], order: string): T[] {

@@ -29,6 +29,7 @@ import {
   ChevronDown, Pencil, Smile, Plus, Sparkles, FolderOpen, FileText,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useCoreTime } from '@/lib/core-time';
 import { PlatformIcon, platformLabel } from '@/components/platform-icon';
 import { EntityAvatar } from '@/components/entity-avatar';
 import { LogActionButtons } from '@/components/log-action-buttons';
@@ -107,8 +108,8 @@ const StatusBadge: React.FC<{ g: Group; t: (k: string) => string }> = ({ g, t })
   return <Badge variant="success" className="rounded h-5 px-2 py-0 text-[11px] leading-5 whitespace-nowrap shrink-0">{t('common.on')}</Badge>;
 };
 
-const GroupCommandTime: React.FC<{ value?: string; locale: string; t: (key: string) => string }> = ({ value, locale, t }) => {
-  const text = groupCommandTimeText(value, locale);
+const GroupCommandTime: React.FC<{ value?: string; t: (key: string) => string }> = ({ value, t }) => {
+  const text = groupCommandTimeText(value, useCoreTime());
   return <span className="block break-words text-xs leading-5 text-muted-foreground">
     {t('group_management.last_command')}：{text || t('group_management.unknown')}
     {text && value?.length === 10 && <span className="ml-1">({t('group_management.date_only')})</span>}
@@ -116,7 +117,7 @@ const GroupCommandTime: React.FC<{ value?: string; locale: string; t: (key: stri
 };
 
 export const GroupsPage: React.FC = () => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const toast = useToast();
   const dlg = useDialogs(t);
   const [groups, setGroups] = useTourState<Group[]>([], tourSamples.groups);
@@ -397,7 +398,7 @@ export const GroupsPage: React.FC = () => {
                   <button type="button" aria-pressed={active && groupKey(active) === groupKey(g)} onClick={() => openGroup(g)} className={cn('flex min-w-0 w-full items-start gap-3 rounded-lg border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', active && groupKey(active) === groupKey(g) ? 'border-primary/20 bg-primary/[0.07]' : 'border-transparent hover:bg-muted/60')}>
                   <GroupAvatar groupId={g.groupId} platform={g.platform} />
                   <span className="min-w-0 flex-1"><span className="block break-words text-sm font-medium">{g.name}</span><span className="mt-1 block break-all font-mono text-xs text-muted-foreground">{g.groupId}</span><span className="mt-2 flex flex-wrap gap-1"><StatusBadge g={g} t={t} /><PlatformIcon platform={g.platform} /></span>
-                    <GroupCommandTime value={g.lastCommandAt} locale={i18n.language} t={t} />
+                    <GroupCommandTime value={g.lastCommandAt} t={t} />
                   </span>
                 </button></div>)}
               </div>
@@ -434,7 +435,7 @@ export const GroupsPage: React.FC = () => {
                         <span>{t('groups.perm_label')}: {roleLabel(t, g.botRole)}</span>
                         {g.observers > 0 && <span>{t('groups.observers_label')}: {g.observers}</span>}
                       </div>
-                      <GroupCommandTime value={g.lastCommandAt} locale={i18n.language} t={t} />
+                      <GroupCommandTime value={g.lastCommandAt} t={t} />
                     </div>
                     <div className="mt-2"><Tags g={g} /></div>
                   </div>
@@ -472,7 +473,7 @@ export const GroupsPage: React.FC = () => {
                       </td>
                       <td data-label={t('groups.members_label')} className="p-2.5">{g.memberCount || '—'}</td>
                       <td data-label={t('groups.perm_label')} className="p-2.5">{roleLabel(t, g.botRole)}</td>
-                      <td data-label={t('group_management.last_command')} className="p-2.5"><GroupCommandTime value={g.lastCommandAt} locale={i18n.language} t={t} /></td>
+                      <td data-label={t('group_management.last_command')} className="p-2.5"><GroupCommandTime value={g.lastCommandAt} t={t} /></td>
                       <td data-label={t('common.actions')} className="rt-footer p-2.5"><div className="flex flex-wrap justify-end"><Actions g={g} /></div></td>
                     </tr>
                   ))}
@@ -529,7 +530,7 @@ export const GroupsPage: React.FC = () => {
 
 // ─── Detail view: 功能管理 / 人员管理 / 模拟聊天 ────────────────
 const GroupDetail: React.FC<{ group: Group; embedded?: boolean; initialAdapterId?: string; dlg: any; onBack: () => void; onChanged: () => void; welcomeRef: React.RefObject<HTMLTextAreaElement> }> = ({ group, embedded, initialAdapterId, dlg, onBack, onChanged, welcomeRef }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const showingSamples = useTourActive();
   const toast = useToast();
   const [tab, setTab] = useState<'function' | 'plugins' | 'members' | 'qqadmin' | 'logs' | 'chat' | 'ai' | 'files'>('function');
@@ -569,7 +570,7 @@ const GroupDetail: React.FC<{ group: Group; embedded?: boolean; initialAdapterId
         <GroupAvatar groupId={group.groupId} platform={activeGroup.platform} />
         <div>
           <h1 className="break-words text-xl font-bold tracking-tight leading-tight">{group.name}</h1>
-          <GroupCommandTime value={activeGroup.lastCommandAt} locale={i18n.language} t={t} />
+          <GroupCommandTime value={activeGroup.lastCommandAt} t={t} />
           <div className="flex items-center gap-2 mt-0.5">
             <StatusBadge g={activeGroup} t={t} />
             <span className="inline-flex min-w-0 items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs">
@@ -1196,6 +1197,7 @@ interface QQJoinStrategy {
 }
 const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast, dlg }) => {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const [section, setSection] = useState<'requests' | 'mute' | 'strategies'>('requests');
   const [loading, setLoading] = useState(false);
   const [muteData, setMuteData] = useState<any>({ global_rule: {}, members: [] });
@@ -1295,7 +1297,7 @@ const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast,
                   <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{verifyText(r)}</p>
                   <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                     <span>{r.apply_source === 'invited' ? t('qq_manage.invited') : t('qq_manage.applied')}</span>
-                    {r.apply_at && <span>{new Date(r.apply_at).toLocaleString()}</span>}
+                    {r.apply_at && <span>{coreTime(r.apply_at)}</span>}
                     {r.invited_by && <span>{t('qq_manage.inviter', { name: r.invited_by })}</span>}
                     {r.risk_tips && <span className="text-amber-600">{r.risk_tips}</span>}
                   </div>
@@ -1318,7 +1320,7 @@ const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast,
           <div className="rounded-lg border p-3 text-sm">{t('qq_manage.global_mute', { mode: muteData.global_rule?.mode || 'none' })}</div>
           {(muteData.members as QQMuteMember[]).length === 0 ? <div className="rounded-lg border py-10 text-center text-sm text-muted-foreground">{t('qq_manage.no_muted')}</div> : (
             <div className="rt-frame rounded-lg border overflow-x-auto"><table className="rt rt-record w-full text-sm"><thead className="bg-muted/50"><tr><th className="p-2.5 text-left">{t('groups.members_label')}</th><th className="p-2.5 text-left">OpenID</th><th className="p-2.5 text-left">{t('common.expires_at')}</th><th className="p-2.5 text-right">{t('common.actions')}</th></tr></thead><tbody>
-              {(muteData.members as QQMuteMember[]).map((m) => <tr key={m.member_openid} className="border-t"><td data-label={t('groups.members_label')} className="rt-title p-2.5">{m.username || '—'}</td><td data-label="OpenID" className="p-2.5 font-mono text-xs">{m.member_openid}</td><td data-label={t('common.expires_at')} className="p-2.5">{m.mute_expire_at ? new Date(m.mute_expire_at).toLocaleString() : '—'}</td><td data-label={t('common.actions')} className="rt-footer p-2.5 text-right"><Button size="sm" variant="outline" onClick={() => void unmute(m.member_openid)}>{t('qq_manage.unmute')}</Button></td></tr>)}
+              {(muteData.members as QQMuteMember[]).map((m) => <tr key={m.member_openid} className="border-t"><td data-label={t('groups.members_label')} className="rt-title p-2.5">{m.username || '—'}</td><td data-label="OpenID" className="p-2.5 font-mono text-xs">{m.member_openid}</td><td data-label={t('common.expires_at')} className="p-2.5">{coreTime(m.mute_expire_at)}</td><td data-label={t('common.actions')} className="rt-footer p-2.5 text-right"><Button size="sm" variant="outline" onClick={() => void unmute(m.member_openid)}>{t('qq_manage.unmute')}</Button></td></tr>)}
             </tbody></table></div>
           )}
         </div>
@@ -1332,7 +1334,7 @@ const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast,
                   <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{s.remark || t('qq_manage.unnamed')}</span><Badge variant={s.is_enable === 'on' ? 'success' : 'secondary'}>{s.is_enable === 'on' ? t('common.enable') : t('qq_manage.disable')}</Badge></div>
                   <div className="font-mono text-xs text-muted-foreground">{s.strategy_id}</div>
                   <div className="text-xs text-muted-foreground">{t('qq_manage.strategy_info', { openids: (s.group_openids || []).length, groups: (s.group_ids || []).length, users: s.whitelist_user_count || 0 })}</div>
-                  {s.expire_at && <div className="text-xs text-muted-foreground">{t('qq_manage.expires', { time: new Date(s.expire_at).toLocaleString() })}</div>}
+                  {s.expire_at && <div className="text-xs text-muted-foreground">{t('qq_manage.expires', { time: coreTime(s.expire_at) })}</div>}
                 </div>
                 <div className="flex max-w-full flex-wrap gap-1.5 sm:justify-end">
                   <Button size="sm" variant="outline" onClick={() => void post({ action: 'updateStrategy', strategyId: s.strategy_id, body: { is_enable: s.is_enable === 'on' ? 'off' : 'on' } })}>{s.is_enable === 'on' ? t('qq_manage.disable') : t('common.enable')}</Button>
@@ -1397,7 +1399,7 @@ const LogsTab: React.FC<any> = ({ group, t, toast, dlg }) => {
     } catch (e) { toast({ title: t('common.operation_fail'), description: String(e), variant: 'destructive' }); }
   };
 
-  const fmt = (iso: string) => { if (!iso) return '—'; const d = new Date(iso.endsWith('Z') ? iso : iso + 'Z'); return isNaN(d.getTime()) ? iso : d.toLocaleString(); };
+  const coreTime = useCoreTime();
 
   if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   if (rows.length === 0) return <div className="rounded-lg border py-12 text-center text-sm text-muted-foreground">{t('groups.log_empty')}</div>;
@@ -1420,8 +1422,8 @@ const LogsTab: React.FC<any> = ({ group, t, toast, dlg }) => {
             <tr key={r.id} className="border-t hover:bg-muted/30">
               <td data-label={t('groups.log_name')} className="rt-title p-2.5 font-medium break-words">{r.name}</td>
               <td data-label={t('groups.log_creator')} className="p-2.5 font-mono text-xs break-all">{r.gmId}</td>
-              <td data-label={t('groups.log_start')} className="px-1.5 py-2.5 text-muted-foreground text-[11px] whitespace-nowrap">{fmt(r.createdAt)}</td>
-              <td data-label={t('groups.log_last')} className="px-1.5 py-2.5 text-muted-foreground text-[11px] whitespace-nowrap">{fmt(r.lastAt)}</td>
+              <td data-label={t('groups.log_start')} className="px-1.5 py-2.5 text-muted-foreground text-[11px] whitespace-nowrap">{coreTime(r.createdAt)}</td>
+              <td data-label={t('groups.log_last')} className="px-1.5 py-2.5 text-muted-foreground text-[11px] whitespace-nowrap">{coreTime(r.lastAt)}</td>
               <td data-label={t('groups.log_count')} className="p-2.5">{r.count}</td>
               <td data-label={t('common.actions')} className="rt-footer p-2.5 md:w-56">
                 <LogActionButtons
@@ -1540,6 +1542,7 @@ interface GFile { fileId: string; name: string; size: number; busid: number; upl
 interface GFolder { folderId: string; name: string; count: number }
 
 const FilesTab: React.FC<any> = ({ base, t, toast }) => {
+  const coreTime = useCoreTime();
   const [files, setFiles] = useState<GFile[]>([]);
   const [folders, setFolders] = useState<GFolder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1658,7 +1661,7 @@ const FilesTab: React.FC<any> = ({ base, t, toast }) => {
                   <td data-label={t('common.name')} className="rt-title p-2.5"><span className="flex items-center gap-2"><FileText className="h-4 w-4 opacity-60" /><span className="break-all">{f.name}</span></span></td>
                   <td data-label={t('common.size')} className="p-2.5 text-xs text-muted-foreground whitespace-nowrap">{fmtSize(f.size)}</td>
                   <td data-label={t('groups.files_uploader')} className="p-2.5 text-xs text-muted-foreground">{f.uploaderName || f.uploader}</td>
-                  <td data-label={t('groups.files_time')} className="rt-body p-2.5 text-xs text-muted-foreground whitespace-nowrap">{f.uploadTime ? new Date(f.uploadTime * 1000).toLocaleString() : '—'}</td>
+                  <td data-label={t('groups.files_time')} className="rt-body p-2.5 text-xs text-muted-foreground whitespace-nowrap">{coreTime(f.uploadTime)}</td>
                   <td data-label={t('common.actions')} className="rt-footer p-2.5">
                     <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => download(f)} disabled={dling.has(f.fileId)}>
                       {dling.has(f.fileId) ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Download className="mr-1 h-3 w-3" />}{t('common.download')}

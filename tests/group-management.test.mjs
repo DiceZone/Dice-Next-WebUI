@@ -36,13 +36,13 @@ test('offline, unsupported, departed and unbound groups cannot be selected', () 
 });
 
 test('history preserves date precision and rejects unknown or impossible dates', () => {
-  assert.equal(groupCommandTimeText('2026-10-01', 'en'), '2026-10-01');
+  assert.equal(groupCommandTimeText('2026-10-01', String), '2026-10-01');
   for (const value of ['', undefined, 'never', '2026-02-30', '2026-13-01', '2026-10-01T25:00:00Z']) {
     assert.equal(groupCommandTimestamp(value), null);
-    assert.equal(groupCommandTimeText(value, 'en'), null);
+    assert.equal(groupCommandTimeText(value, String), null);
   }
   assert.equal(groupCommandTimestamp('2026-10-01T03:04:05.006Z'), Date.UTC(2026, 9, 1, 3, 4, 5, 6));
-  assert.ok(groupCommandTimeText('2026-10-01T03:04:05.006Z', 'zh-Hans'));
+  assert.equal(groupCommandTimeText('2026-10-01T03:04:05.006Z', value => `[${value}]`), '[2026-10-01T03:04:05.006Z]');
 });
 
 test('activity ordering is non-mutating and missing history never masquerades as long inactivity', () => {

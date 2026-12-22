@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCoreTime } from '@/lib/core-time';
 import { Textarea } from '@/components/ui/textarea';
 import { FeatureHelp } from '@/components/ui/feature-help';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -40,6 +41,7 @@ function MaterialThumbnail({ item, open }: { item: Material; open: (item: Materi
 
 export function QQMaterials({ adapterId, onBusy }: Props) {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const { confirm, node } = useDialogs(t);
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [items, setItems] = useState<Material[]>([]), [total, setTotal] = useState<number>();
@@ -85,7 +87,7 @@ export function QQMaterials({ adapterId, onBusy }: Props) {
         <div className="space-y-1.5 p-2.5 sm:p-3">
           <h3 title={item.file_name || item.image_id} className="truncate text-sm font-medium">{item.file_name || item.image_id}</h3>
           <p className="text-xs text-muted-foreground">{sourceLabel(item.source)}</p>
-          {item.expires_at > 0 && <p className="text-xs text-muted-foreground">{t('qq_editor.expires')} {new Date(item.expires_at * 1000).toLocaleDateString()}</p>}
+          {item.expires_at > 0 && <p className="text-xs text-muted-foreground">{t('qq_editor.expires')} {coreTime(item.expires_at, 'date')}</p>}
           <div className="flex flex-wrap items-center justify-between gap-1 pt-1">
             <Button size="sm" variant="outline" className="h-8 px-2 text-xs" disabled={busy} onClick={() => void run(async () => {
               await navigator.clipboard.writeText('![image](' + item.url + ')'); setNotice(t('common.copied'));

@@ -1,5 +1,6 @@
 import { useTourState } from '@/components/onboarding/tour-data';
 import { tourSamples } from '@/lib/tour-samples';
+import { useCoreTime } from '@/lib/core-time';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/ui/page-header';
@@ -38,11 +39,11 @@ async function jsend(method: string, path: string, body?: unknown) {
   return j.data;
 }
 
-const fmtTs = (iso?: string) => iso ? iso.replace('T', ' ').slice(0, 19) : '';
 
 // ── 权限管理选项卡：用户信任等级 + 白名单群 ────────────────────────
 const PermTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del: (id: number) => Promise<void> }> = ({ entries, reload, del }) => {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const toast = useToast();
   const [players, setPlayers] = useTourState<Player[]>([], tourSamples.players);
   const [q, setQ] = useTourState('', '');
@@ -316,7 +317,7 @@ const PermTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del:
                     </td>
                     <td data-label={t('banlist.id')} className="rt-title p-2 font-mono">{e.targetId}</td>
                     <td data-label={t('banlist.reason')} className="rt-body p-2 text-muted-foreground">{e.reason || '—'}</td>
-                    <td data-label={t('banlist.time')} className="p-2 text-xs text-muted-foreground">{fmtTs(e.createdAt)}</td>
+                    <td data-label={t('banlist.time')} className="p-2 text-xs text-muted-foreground">{coreTime(e.createdAt)}</td>
                     <td data-label={t('common.actions')} className="rt-footer p-2 text-right">
                       <Button size="icon" variant="ghost" aria-label={t('common.delete') + ' ' + e.targetId} className="h-8 w-8 text-destructive" onClick={() => del(e.id)}>
                         <Trash2 className="h-4 w-4" />
@@ -337,6 +338,7 @@ const PermTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del:
 // ── C#95 黑名单选项卡：与信任等级列表一致的「按钮+弹窗+表格」模式 ──────
 const BlackTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del: (id: number) => Promise<void> }> = ({ entries, reload, del }) => {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const toast = useToast();
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
@@ -504,7 +506,7 @@ const BlackTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del
                         )}
                         {e.reason || '—'}
                       </td>
-                      <td data-label={t('banlist.time')} className="p-2 text-xs text-muted-foreground">{fmtTs(e.createdAt)}</td>
+                      <td data-label={t('banlist.time')} className="p-2 text-xs text-muted-foreground">{coreTime(e.createdAt)}</td>
                       <td data-label={t('common.actions')} className="rt-footer p-2 text-right">
                         <Button size="icon" variant="ghost" aria-label={t('common.delete') + ' ' + e.targetId} className="h-8 w-8 text-destructive" onClick={() => del(e.id)}>
                           <Trash2 className="h-4 w-4" />
@@ -527,6 +529,7 @@ const BlackTab: React.FC<{ entries: BanEntry[]; reload: () => Promise<void>; del
 
 export const BanlistPage: React.FC = () => {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const toast = useToast();
   const [entries, setEntries] = useTourState<BanEntry[]>([], tourSamples.banEntries);
   const [loading, setLoading] = useTourState(false, false);
@@ -629,7 +632,7 @@ export const BanlistPage: React.FC = () => {
                         </td>
                         <td data-label={t('banlist.id')} className="rt-title p-2 font-mono">{e.targetId}</td>
                         <td data-label={t('banlist.dicebot_kind')} className="p-2"><Badge variant="secondary">{e.reason || '?'}</Badge></td>
-                        <td data-label={t('banlist.dicebot_seen')} className="p-2 text-xs text-muted-foreground">{fmtTs(e.createdAt)}</td>
+                        <td data-label={t('banlist.dicebot_seen')} className="p-2 text-xs text-muted-foreground">{coreTime(e.createdAt)}</td>
                         <td data-label={t('common.actions')} className="rt-footer p-2 text-right">
                           <Button size="icon" variant="ghost" aria-label={t('common.delete') + ' ' + e.targetId} className="h-8 w-8 text-destructive" onClick={() => del(e.id)}>
                             <Trash2 className="h-4 w-4" />

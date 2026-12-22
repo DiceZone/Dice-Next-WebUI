@@ -18,27 +18,13 @@ import { CloudBanCard } from '@/components/settings/cloud-ban-card';
 import { zustandAdapterStore } from '@/store/adapter-store';
 import { useToast } from '@/hooks/use-toast';
 import { apiClient } from '@/lib/api-client';
+import { useCoreTime } from '@/lib/core-time';
 
 async function getJson(path: string) { return (await apiClient.get<any>(path)).data; }
 async function putJson(path: string, body: unknown) { return (await apiClient.put<any>(path, body)).data; }
 
-const formatDateTimeAtOffset = (value: string, offsetMinutes: number) => {
-  const epoch = Date.parse(value);
-  if (!Number.isFinite(epoch)) return value;
-  const date = new Date(epoch + offsetMinutes * 60_000);
-  const pad = (part: number) => String(part).padStart(2, '0');
-  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} `
-    + `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`;
-};
-
 export const CloudSettingsPage: React.FC = () => {
   const { t } = useTranslation();
-  const [timezoneMinutes, setTimezoneMinutes] = useTourState(0, 0);
-  useEffect(() => {
-    void getJson('/system/timezone').then((data) => {
-      setTimezoneMinutes(Number(data?.effective_offset_minutes ?? data?.offset_minutes ?? 0));
-    }).catch(() => { /* Keep UTC if server timezone is unavailable. */ });
-  }, []);
   return (
     <div className="max-w-3xl space-y-6">
       <div data-setting-anchor="settings-cloud">
@@ -47,7 +33,7 @@ export const CloudSettingsPage: React.FC = () => {
       <CloudKeysCard />
       <CloudCardsCard />
       <CloudBanCard />
-      <HeartbeatCard timezoneMinutes={timezoneMinutes} />
+      <HeartbeatCard />
       <LogsiteCard />
     </div>
   );
@@ -127,10 +113,11 @@ interface HeartbeatConf {
   last_status: string; last_report_at: string; last_error: string;
 }
 
-const HeartbeatCard: React.FC<{ timezoneMinutes: number }> = ({ timezoneMinutes }) => {
+const HeartbeatCard: React.FC = () => {
   const liveConfiguredAdapters = zustandAdapterStore((state) => state.adapters.length
     ? state.adapters.filter((adapter) => adapter.heartApiKeyConfigured).length : undefined);
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const toast = useToast();
   const [c, setC] = useTourState<HeartbeatConf>({
     enabled: false, url: 'https://heart.dice.zone', configured_adapters: 0,
@@ -294,7 +281,7 @@ const HeartbeatCard: React.FC<{ timezoneMinutes: number }> = ({ timezoneMinutes 
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-muted-foreground">{t('settings.heartbeat_last')}</span>
           {statusBadge()}
-          {c.last_report_at && <span className="text-muted-foreground">{formatDateTimeAtOffset(c.last_report_at, timezoneMinutes)}</span>}
+          {c.last_report_at && <span className="text-muted-foreground">{coreTime(c.last_report_at)}</span>}
           {c.last_error && <span className="text-destructive truncate max-w-[280px]" title={c.last_error}>{c.last_error}</span>}
         </div>
         <div className="flex justify-end gap-2">

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlugZap, Plus, Copy, RefreshCw, Pencil, Trash2, KeyRound, ShieldCheck, MoreHorizontal, RotateCw, Stethoscope } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { useCoreTime } from '@/lib/core-time';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -25,10 +26,10 @@ import { MCP_TOOLS, mcpEditor, mcpEditorDirty, mcpAuditQuery, mcpConnection, mcp
 
 const emptyConfig: McpConfig = { enabled: false, allow_remote: false, allowed_hosts: [], allowed_origins: [] };
 const descriptions = { roll_dice: 'roll_desc', search_help: 'help_desc', get_status: 'status_desc', get_character_card: 'card_desc' } as const;
-const date = (seconds: number) => new Date(seconds * 1000).toLocaleString();
 
 export const McpPage: React.FC = () => {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const toast = useToast();
   const dialogs = useDialogs(t);
   const [config, setConfig] = useState<McpConfig>(emptyConfig);
@@ -298,8 +299,8 @@ export const McpPage: React.FC = () => {
         {grants.slice((grantPage - 1) * 10, grantPage * 10).map((grant) => <div key={grant.id} data-testid={`mcp-grant-${grant.id}`} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-4">
           <div className="min-w-0 flex-1 space-y-2"><div className="flex flex-wrap items-center gap-2"><span className="break-all font-medium">{grant.name}</span><Badge variant="outline">{t(`mcp.${mcpGrantState(grant, serverNow)}`)}</Badge>{mcpExpiresSoon(grant, serverNow) && <Badge variant="outline" className="text-amber-700 dark:text-amber-400">{t('mcp.expires_soon')}</Badge>}</div>
             <div className="flex flex-wrap gap-1">{grant.tools.map((tool) => <Badge key={tool} variant="secondary">{t(`mcp.${tool}`)}</Badge>)}</div>
-            <p className="text-xs text-muted-foreground">{t('common.expires_at')}: {date(grant.expires_at)}</p>
-            <p className="text-xs text-muted-foreground">{t('mcp.last_used')}: {settings?.usage_available === false ? t('mcp.usage_unavailable') : grant.last_used_at ? date(grant.last_used_at) : t('mcp.no_retained_usage')}</p>
+            <p className="text-xs text-muted-foreground">{t('common.expires_at')}: {coreTime(grant.expires_at)}</p>
+            <p className="text-xs text-muted-foreground">{t('mcp.last_used')}: {settings?.usage_available === false ? t('mcp.usage_unavailable') : grant.last_used_at ? coreTime(grant.last_used_at) : t('mcp.no_retained_usage')}</p>
             {grant.requires_rotation && <p className="text-xs text-amber-700 dark:text-amber-400">{t('mcp.restore_grant_hint')}</p>}
           </div><div className="flex shrink-0 gap-1"><Button size="sm" variant="outline" disabled={saving} onClick={() => { setCardQuery(''); setEditor(mcpEditor(grant)); }}><Pencil className="mr-1 h-3 w-3" />{t('mcp.edit')}</Button>
             <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="outline" disabled={saving} aria-label={t('common.more_actions')}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
@@ -319,7 +320,7 @@ export const McpPage: React.FC = () => {
         </div>
         {auditError ? <p role="alert" className="text-sm text-destructive">{auditError}</p> : <>
           <div className="overflow-x-auto" aria-busy={auditLoading}><table className="w-full text-left text-sm"><thead><tr className="border-b text-muted-foreground"><th className="p-2">{t('common.time')}</th><th className="p-2">{t('mcp.client')}</th><th className="p-2">{t('mcp.operation')}</th><th className="p-2">{t('mcp.result')}</th></tr></thead><tbody>
-            {!auditLoading && audit.items.map((row) => <tr key={row.id} className="border-b last:border-0"><td className="whitespace-nowrap p-2 text-xs">{date(row.created_at)}</td><td className="max-w-48 break-words p-2">{row.client_id ? <button className="text-left hover:underline" title={t('mcp.filter_client')} onClick={() => { setAuditClient({ id: row.client_id, name: row.client_name }); setPage(1); }}>{row.client_name}<span className="block font-mono text-xs text-muted-foreground">{row.client_id.slice(0, 8)}</span></button> : row.client_name}</td><td className="p-2"><div>{MCP_TOOLS.includes(row.operation as typeof MCP_TOOLS[number]) ? t(`mcp.${row.operation}`) : row.operation}</div><div className="max-w-sm break-words text-xs text-muted-foreground">{row.message}</div></td><td className="p-2"><Badge variant={row.outcome === 'success' ? 'secondary' : 'outline'}>{t(`mcp.${row.outcome}`)}</Badge></td></tr>)}
+            {!auditLoading && audit.items.map((row) => <tr key={row.id} className="border-b last:border-0"><td className="whitespace-nowrap p-2 text-xs">{coreTime(row.created_at)}</td><td className="max-w-48 break-words p-2">{row.client_id ? <button className="text-left hover:underline" title={t('mcp.filter_client')} onClick={() => { setAuditClient({ id: row.client_id, name: row.client_name }); setPage(1); }}>{row.client_name}<span className="block font-mono text-xs text-muted-foreground">{row.client_id.slice(0, 8)}</span></button> : row.client_name}</td><td className="p-2"><div>{MCP_TOOLS.includes(row.operation as typeof MCP_TOOLS[number]) ? t(`mcp.${row.operation}`) : row.operation}</div><div className="max-w-sm break-words text-xs text-muted-foreground">{row.message}</div></td><td className="p-2"><Badge variant={row.outcome === 'success' ? 'secondary' : 'outline'}>{t(`mcp.${row.outcome}`)}</Badge></td></tr>)}
           </tbody></table></div>
           {(auditLoading || !audit.items.length) && <p className="py-3 text-center text-sm text-muted-foreground">{auditLoading ? t('mcp.loading') : t('mcp.no_audit')}</p>}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>{t('mcp.total', { count: audit.total })} · {t('mcp.page', { page: audit.page, pages: Math.max(1, Math.ceil(audit.total / audit.pageSize)) })}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={auditLoading || page <= 1} onClick={() => setPage((v) => v - 1)}>{t('common.previous_page')}</Button><Button size="sm" variant="outline" disabled={auditLoading || page * audit.pageSize >= audit.total} onClick={() => setPage((v) => v + 1)}>{t('common.next_page')}</Button></div></div>
@@ -340,7 +341,7 @@ export const McpPage: React.FC = () => {
             {detailsError && <p role="alert" className="text-xs text-destructive">{t('mcp.card_not_checked')}: {detailsError}</p>}
             <div className="h-40 space-y-1 overflow-y-auto rounded-md border p-2">{cardLoading && <p className="text-xs text-muted-foreground">{t('mcp.loading')}</p>}{cardError && <p className="text-xs text-destructive">{cardError}</p>}{!cardLoading && cards.map((card) => <label key={card.card_id} className="flex items-center gap-2 rounded p-1 text-sm"><Checkbox disabled={saving} checked={editor.draft.card_ids.includes(card.card_id)} onCheckedChange={(checked) => patchDraft({ card_ids: checked ? [...editor.draft.card_ids, card.card_id] : editor.draft.card_ids.filter((id) => id !== card.card_id) })} /><span className="break-all">#{card.card_id} · {card.name || t('mcp.default_card')} <span className="text-xs text-muted-foreground">({card.user_id})</span></span></label>)}</div><p className="text-xs text-muted-foreground">{t('mcp.card_limit')}</p>
           </div>}
-          {editor.expires_at !== undefined && <p className="text-xs text-muted-foreground">{t('common.expires_at')}: {date(editor.expires_at)}</p>}
+          {editor.expires_at !== undefined && <p className="text-xs text-muted-foreground">{t('common.expires_at')}: {coreTime(editor.expires_at)}</p>}
           {editor.id && <div className="flex items-center justify-between gap-3"><div className="flex items-center gap-1"><Label htmlFor="mcp-renew">{t('mcp.renew')}</Label><FeatureHelp title={t('mcp.renew')} description={t('mcp.renew_hint')} /></div><Switch id="mcp-renew" disabled={saving} checked={editor.renew} onCheckedChange={(renew) => setEditor((current) => current ? { ...current, renew } : current)} /></div>}
           <div className="space-y-2"><div className="flex items-center gap-1"><Label htmlFor="mcp-expiry">{t('mcp.expiry')}</Label><FeatureHelp title={t('mcp.expiry')} description={t('mcp.expiry_hint')} /></div><Input id="mcp-expiry" disabled={saving || !editor.renew} type="number" min={1} max={365} value={editor.draft.expires_days} onChange={(e) => patchDraft({ expires_days: Number(e.target.value) })} /></div>
           {editor.requires_rotation && <p className="text-sm text-amber-700 dark:text-amber-400">{t('mcp.restore_grant_hint')}</p>}

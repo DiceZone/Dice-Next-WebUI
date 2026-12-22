@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Cloud, RefreshCw } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
+import { useCoreTime } from '@/lib/core-time';
 
 async function jsend(method: 'GET' | 'PUT' | 'POST', path: string, body?: unknown) {
   const response = method === 'GET' ? await apiClient.get<any>(path)
@@ -19,7 +20,6 @@ async function jsend(method: 'GET' | 'PUT' | 'POST', path: string, body?: unknow
     : await apiClient.post<any>(path, body);
   return response.data;
 }
-const fmtTs = (iso?: string) => iso ? iso.replace('T', ' ').slice(0, 19) : '';
 
 // ── 云黑名单：云端共享黑名单同步配置 ─────────────────────────────
 interface CloudBanConf {
@@ -30,6 +30,7 @@ interface CloudBanConf {
 
 export const CloudBanCard: React.FC = () => {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const toast = useToast();
   const [c, setC] = useState<CloudBanConf>({
     enabled: false, url: '', token_set: false, token_tail: '', share: false,
@@ -130,7 +131,7 @@ export const CloudBanCard: React.FC = () => {
           <span className="text-muted-foreground">{t('banlist.cloudban_last')}</span>
           {c.last_sync_at ? (
             <>
-              <span className="text-muted-foreground">{fmtTs(c.last_sync_at)}</span>
+              <span className="text-muted-foreground">{coreTime(c.last_sync_at)}</span>
               <Badge variant="outline" className="text-[10px]">{t('banlist.cloudban_added', { n: c.last_sync_added ?? 0 })}</Badge>
               <Badge variant="outline" className="text-[10px]">{t('banlist.cloudban_removed', { n: c.last_sync_removed ?? 0 })}</Badge>
             </>

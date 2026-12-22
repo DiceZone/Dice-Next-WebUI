@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import apiClient from '@/lib/api-client';
+import { useCoreTime } from '@/lib/core-time';
 import { panelQueryClient } from '@/lib/query-client';
 import { loadColor } from '@/lib/server-info-history';
 import { available, chartSegments, chartSpan, formatReading, mergePerformance,
@@ -19,7 +20,6 @@ import { HardwareInfo } from '@/components/performance/hardware-info';
 import { StoragePanel, storageKey } from '@/components/performance/storage-panel';
 
 const queryKey = ['panel', 'performance'];
-const clock = (t: number) => new Date(t * 1000).toTimeString().slice(0, 8);
 const preview = () => {
   const end = Math.floor(Date.now() / 1000);
   const resources = Array.from({ length: 720 }, (_, i) => ({
@@ -53,6 +53,7 @@ const palette = ['text-green-500', 'text-blue-500', 'text-amber-500'];
 
 function PerformanceRow({ rows, info, end, span, lines, icon: Icon, title }: RowProps) {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const [focus, setFocus] = React.useState<Metric | null>(null);
   const [time, setTime] = React.useState<number | null>(null);
   const series = React.useMemo(() => lines.map(({ metric, label, total }, index) => {
@@ -135,7 +136,7 @@ function PerformanceRow({ rows, info, end, span, lines, icon: Icon, title }: Row
       </svg>
       {active && <output className="pointer-events-none absolute bottom-1 max-w-full rounded-md border bg-popover px-2 py-1 text-xs tabular-nums shadow-sm"
         style={{ [x(active.t) > 500 ? 'left' : 'right']: 0 }}>
-        {clock(active.t)}{visible.map(s => ' · ' + s.label + ' ' + formatReading(s.metric, active[s.metric])).join('')}
+        {coreTime(active.t, 'clock')}{visible.map(s => ' · ' + s.label + ' ' + formatReading(s.metric, active[s.metric])).join('')}
       </output>}
     </div>}
   </section>;
@@ -143,6 +144,7 @@ function PerformanceRow({ rows, info, end, span, lines, icon: Icon, title }: Row
 
 export function PerformancePage() {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const tour = useTourActive();
   const tab = useLocation({ select: location => String(location.search.tab ?? '') });
   const hardware = tab === 'hardware' && !tour;
@@ -237,7 +239,7 @@ export function PerformancePage() {
       <div className="space-y-2.5">
         {system.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <h2 className="flex items-center gap-2 font-medium"><Server className="h-4 w-4" />{t('performance.system')} · {info.os}</h2>
-          <span className="tabular-nums">{t('performance.range')} · {clock(end - span)} – {clock(end)}</span>
+          <span className="tabular-nums">{t('performance.range')} · {coreTime(end - span, 'clock')} – {coreTime(end, 'clock')}</span>
         </div>}
         {system}
         {core && <>

@@ -1,5 +1,6 @@
 import { useTourActive, useTourState } from '@/components/onboarding/tour-data';
 import { tourSamples } from '@/lib/tour-samples';
+import { useCoreTime } from '@/lib/core-time';
 import { useWorkspaceView } from '@/hooks/use-workspace-view';
 import { useDetailScroll } from '@/hooks/use-detail-scroll';
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
@@ -45,15 +46,6 @@ interface PlayerDetail {
   lastMessageAt: number;
 }
 
-const fmtTime = (iso: string): string => {
-  if (!iso) return '—';
-  const d = new Date(iso.endsWith('Z') || iso.includes('+') ? iso : iso + 'Z');
-  if (isNaN(d.getTime())) return iso;
-  return d.toLocaleString();
-};
-
-const fmtUnixTime = (seconds: number): string => seconds > 0 ? new Date(seconds * 1000).toLocaleString() : '—';
-
 // 数字样式的值按 number 传（人物卡属性多为整数），其余按 string 原样保存。
 const typedValue = (s: string): number | string => (/^-?\d+$/.test(s.trim()) ? Number(s.trim()) : s);
 
@@ -62,6 +54,7 @@ const PlayerDetailView: React.FC<{
   player: Player; isMaster: boolean; onBack: () => void; embedded?: boolean; leaveGuard?: React.MutableRefObject<() => Promise<boolean>>;
 }> = ({ player, isMaster, onBack, embedded, leaveGuard }) => {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const showingSamples = useTourActive();
   const toast = useToast();
   const dlg = useDialogs(t);
@@ -236,9 +229,9 @@ const PlayerDetailView: React.FC<{
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5 rounded-lg border p-3 text-xs">
             <div><p className="text-muted-foreground">{t('common.command_count')}</p><p className="font-medium text-sm">{player.cmdCount}</p></div>
             <div><p className="text-muted-foreground">{t('players.col_favor')}</p><p className="font-medium text-sm">{player.favor}</p></div>
-            <div><p className="text-muted-foreground">{t('players.col_last')}</p><p className="font-medium text-sm">{fmtTime(player.lastCmdAt)}</p></div>
-            <div><p className="text-muted-foreground">{t('players.detail_last_message')}</p><p className="font-medium text-sm">{fmtUnixTime(detail.lastMessageAt)}</p></div>
-            <div><p className="text-muted-foreground">{t('players.detail_created')}</p><p className="font-medium text-sm">{fmtTime(player.createdAt)}</p></div>
+            <div><p className="text-muted-foreground">{t('players.col_last')}</p><p className="font-medium text-sm">{coreTime(player.lastCmdAt)}</p></div>
+            <div><p className="text-muted-foreground">{t('players.detail_last_message')}</p><p className="font-medium text-sm">{coreTime(detail.lastMessageAt)}</p></div>
+            <div><p className="text-muted-foreground">{t('players.detail_created')}</p><p className="font-medium text-sm">{coreTime(player.createdAt)}</p></div>
           </div>
           {/* 所在群 */}
           {sectionTitle(t('players.detail_groups'), detail.groups.length)}
@@ -423,6 +416,7 @@ const PlayerDetailView: React.FC<{
 
 export const PlayersPage: React.FC = () => {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   const toast = useToast();
   const dlg = useDialogs(t);
   const [rows, setRows] = useTourState<Player[]>([], tourSamples.players);
@@ -590,7 +584,7 @@ export const PlayersPage: React.FC = () => {
                 <div><dt className="text-xs text-muted-foreground">{t('players.col_trust')}</dt><dd className="mt-1 font-medium">{masterSet.has(p.userId) ? t('banlist.perm_master') : p.trustLevel <= 4 ? t('banlist.perm_lv' + p.trustLevel) : t('banlist.perm_trust_n', { n: p.trustLevel })}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">{t('players.col_favor')}</dt><dd className="mt-1 tabular-nums">{p.favor}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">{t('common.command_count')}</dt><dd className="mt-1 tabular-nums">{p.cmdCount}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">{t('players.col_last')}</dt><dd className="mt-1 break-words text-xs">{fmtTime(p.lastCmdAt)}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">{t('players.col_last')}</dt><dd className="mt-1 break-words text-xs">{coreTime(p.lastCmdAt)}</dd></div>
               </dl>
               <div className="mt-4 flex justify-end border-t pt-3"><Button variant="outline" size="sm" onClick={() => void change(() => detailScroll.open(() => { setSelected(p); setDetailOpen(true); setEditFav(null); }))}>{t('common.manage')}<ChevronRight className="ml-1 h-4 w-4" /></Button></div>
             </Card> : <button type="button" key={key(p)} aria-pressed={active && key(active) === key(p)} onClick={() => void change(() => { setSelected(p); setEditFav(null); })} className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active && key(active) === key(p) ? 'border-primary/20 bg-primary/[0.07]' : 'border-transparent hover:bg-muted/60'}`}>

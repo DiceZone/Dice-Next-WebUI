@@ -2,12 +2,14 @@ import { Download } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { FeatureHelp } from '@/components/ui/feature-help';
+import { useCoreTime } from '@/lib/core-time';
 import { legacyTextCounts, legacyTextIssue, type LegacyTextReport as Report } from '@/lib/legacy-templates';
 
 export function LegacyTextReport({ report, historical = false, onDownload }: {
   report: Report; historical?: boolean; onDownload: () => void;
 }) {
   const { t } = useTranslation();
+  const coreTime = useCoreTime();
   if (!report.items.length) return null;
   const title = t(historical ? 'legacy_text.upgrade_title' : 'legacy_text.report_title');
   return <section className="space-y-2 rounded-md border p-3 text-sm">
@@ -16,7 +18,7 @@ export function LegacyTextReport({ report, historical = false, onDownload }: {
       <Button size="sm" variant="outline" onClick={onDownload}><Download className="mr-2 h-4 w-4" />{t('legacy_text.download')}</Button>
     </div>
     <p>{t('legacy_text.summary', legacyTextCounts(report.items))}</p>
-    {historical && report.appliedAt && <p className="text-xs text-muted-foreground">{t('legacy_text.upgraded_at', { time: report.appliedAt })}</p>}
+    {historical && report.appliedAt && <p className="text-xs text-muted-foreground">{t('legacy_text.upgraded_at', { time: coreTime(report.appliedAt) })}</p>}
     <details>
       <summary className="cursor-pointer">{t('legacy_text.details')}</summary>
       <ul className="mt-2 max-h-64 space-y-2 overflow-y-auto">

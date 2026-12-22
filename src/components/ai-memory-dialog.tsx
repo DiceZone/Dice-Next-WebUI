@@ -4,6 +4,7 @@ import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle } from '@/
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { useCoreTime } from '@/lib/core-time';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useDialogs } from '@/hooks/use-dialogs';
 import { useToast } from '@/hooks/use-toast';
@@ -18,7 +19,7 @@ async function request(path: string, method = 'GET', body?: unknown) {
 }
 
 export function AiMemoryDialog({ kind, onClose }: { kind: 'summary' | 'fact' | 'alias' | null; onClose: () => void }) {
-  const { t } = useTranslation(); const toast = useToast(); const dialogs = useDialogs(t);
+  const { t } = useTranslation(); const coreTime = useCoreTime(); const toast = useToast(); const dialogs = useDialogs(t);
   const [items, setItems] = useState<Memory[]>([]); const [busy, setBusy] = useState(false);
   const [error, setError] = useState(''); const [group, setGroup] = useState('');
   const [query, setQuery] = useState(''); const [page, setPage] = useState(0);
@@ -89,7 +90,7 @@ export function AiMemoryDialog({ kind, onClose }: { kind: 'summary' | 'fact' | '
         <div className="mt-3 flex items-center justify-center gap-3"><Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>←</Button><span className="text-xs">{page + 1} / {Math.max(1, Math.ceil(matches.length / 8))}</span><Button size="sm" variant="outline" disabled={(page + 1) * 8 >= matches.length} onClick={() => setPage(page + 1)}>→</Button></div>
       </div>
       <div className="flex min-w-0 flex-col gap-3 rounded-xl border p-4">{selected ? <>
-        <p className="break-all text-sm font-medium">{selected.scope_id}</p><p className="text-xs text-muted-foreground">{new Date(selected.updated_at * 1000).toLocaleString()} · {t('ai.memory_hits', { count: selected.hits })}</p>
+        <p className="break-all text-sm font-medium">{selected.scope_id}</p><p className="text-xs text-muted-foreground">{coreTime(selected.updated_at)} · {t('ai.memory_hits', { count: selected.hits })}</p>
         {selected.meta?.term && <strong>{selected.meta.term}</strong>}
         {selected.source && <blockquote className="whitespace-pre-wrap break-words rounded-lg bg-muted p-3 text-sm">{t('ai.memory_source')} · {selected.source.sender}：{selected.source.text}</blockquote>}
         {!!selected.meta?.previous?.length && <details><summary>{t('ai.memory_revisions')}</summary><ul className="list-disc space-y-1 pl-5">{selected.meta.previous.map((v, i) => <li key={i}>{v.text}</li>)}</ul></details>}
