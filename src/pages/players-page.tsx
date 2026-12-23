@@ -573,7 +573,7 @@ export const PlayersPage: React.FC = () => {
     </div>
     {loading && !rows.length ? <Loader2 className="mx-auto my-16 h-8 w-8 animate-spin" /> : !shown.length ? <Card className="p-16 text-center text-sm text-muted-foreground">{t('players.empty')}</Card> :
       <div data-tour="players-list" className={`grid items-start gap-4 ${view === 'split' ? 'lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]' : ''}`}>
-        <div hidden={view === 'card' && detailOpen} className={view === 'split' ? 'min-w-0 rounded-lg border bg-card p-2' : 'min-w-0'}>
+        <div hidden={view === 'card' && detailOpen} data-skin={view === 'split' ? 'card' : undefined} className={view === 'split' ? 'min-w-0 rounded-lg border bg-card p-2' : 'min-w-0'}>
           <div className={view === 'split' ? 'max-h-[260px] space-y-1 overflow-y-auto lg:max-h-[65vh]' : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3'}>
             {paged.map((p) => view === 'card' ? <Card key={key(p)} className="flex min-w-0 flex-col p-4 shadow-none">
               <div className="flex items-start gap-3">

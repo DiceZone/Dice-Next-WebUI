@@ -1273,3 +1273,33 @@ test('image hosting selects providers, persists QQ source and shows panel bandwi
   await card.getByRole('button', { name: '保存', exact: true }).click();
   await expect.poll(() => writes.at(-1)?.mode).toBe('qq');
 });
+
+test('a skin restyles shared parts, survives a reload and can always be turned off', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  const card = page.locator('[data-setting-anchor="webui-skin"]');
+  const save = page.getByRole('button', { name: '保存 API Key' });
+  const look = () => save.evaluate((node) => { const s = getComputedStyle(node); return { background: s.backgroundColor, clip: s.clipPath, height: node.offsetHeight, width: Math.round(node.offsetWidth / 20) }; });
+  const before = await look();
+  expect(before.clip).toBe('none');
+  await expect(page.locator('#dn-skin')).toHaveCount(0);
+
+  await card.getByRole('radio', { name: /^工业/ }).click();
+  await expect(card.getByRole('radio', { name: /^工业/ })).toHaveAttribute('aria-checked', 'true');
+  await expect.poll(async () => (await look()).background).toBe('rgb(255, 230, 0)');
+  const after = await look();
+  expect(after.clip).toContain('polygon');
+  expect([after.height, after.width]).toEqual([before.height, before.width]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await page.reload();
+  await expect.poll(async () => (await look()).background).toBe('rgb(255, 230, 0)');
+  await page.goto('/?skin=off#/webui-settings');
+  await expect(save).toBeVisible();
+  expect(await look()).toEqual(before);
+  await expect(card.getByRole('radio', { name: /^默认/ })).toHaveAttribute('aria-checked', 'true');
+  expect(new URL(page.url()).search).toBe('');
+  expect(errors).toEqual([]);
+});

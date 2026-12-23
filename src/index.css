@@ -12,6 +12,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
+  /* 皮肤可以为强调文字另设颜色；默认与 primary 相同。 */
+  --text-color-primary: var(--primary-text, var(--primary));
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -170,7 +172,7 @@
   .v2-workspace { width: 100%; max-width: 1480px; min-width: 0; margin-inline: auto; }
   .v2-main { background-color: var(--background); }
   .v2-nav-item { min-height: 2.25rem; border-radius: .375rem; font-weight: 450; }
-  .v2-nav-item[aria-current="page"] { background-color: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--primary); font-weight: 600; }
+  .v2-nav-item[aria-current="page"] { background-color: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--primary-text, var(--primary)); font-weight: 600; }
   .v2-section-label { padding: 1.25rem .75rem .5rem; font-size: .6875rem; font-weight: 600; letter-spacing: .04em; color: var(--muted-foreground); }
   .v2-metric { min-width: 0; padding: .875rem; }
   .v2-metric-value { font-size: clamp(1.25rem, 2.6vw, 2rem); line-height: 1.25; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }

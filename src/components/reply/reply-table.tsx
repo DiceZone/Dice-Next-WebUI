@@ -252,7 +252,7 @@ export const ReplyTable: React.FC<ReplyTableProps> = ({
         const conditions = row.conditions?.length ? row.conditions : [{ type: row.matchType, content: row.matchContent }];
         const results = row.results?.length ? row.results : [row.replyContent];
         const limits = ruleLimits(row);
-        return <article key={row.id} className={cn('overflow-hidden rounded-xl border bg-card shadow-sm', !row.enabled && 'opacity-70')}>
+        return <article key={row.id} data-skin="card" className={cn('overflow-hidden rounded-xl border bg-card shadow-sm', !row.enabled && 'opacity-70')}>
           <div className="flex items-start justify-between gap-3 border-b px-4 py-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5"><Badge variant="secondary" className="text-[11px]">{t('replies.mt_' + conditions[0].type, conditions[0].type)}</Badge>{conditions.length > 1 && <Badge variant="outline" className="text-[11px]">+{conditions.length - 1} {t('replies.match_type')}</Badge>}</div>

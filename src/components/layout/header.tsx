@@ -11,6 +11,7 @@ import { nextTheme, prefersDarkScheme } from '@/lib/document-theme';
 import { ThemeIcon } from '@/components/theme-icon';
 import { usePanelLogout } from '@/hooks/use-panel-logout';
 import { useToast } from '@/hooks/use-toast';
+import { useLockedMode } from '@/skin/active';
 import { promptInstall, useCanInstall } from '@/lib/pwa-install';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { changeLanguage, SUPPORTED_LANGUAGES, type LanguageCode } from '@/i18n';
@@ -28,7 +29,9 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: _ws, onNavigate, tourAvailable = false, onReplayTour, mobileMenuOpen, onMobileMenuChange }) => {
-  const { theme, setTheme } = zustandAppStore();
+  const { theme: preference, setTheme } = zustandAppStore();
+  const lockedTheme = useLockedMode();
+  const theme = lockedTheme ?? preference;
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const canInstall = useCanInstall();
@@ -83,7 +86,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
   </button>;
 
   return (
-    <header className="v2-topbar z-20 flex shrink-0 items-center gap-1 border-b bg-card px-2 sm:gap-3 sm:px-6 xl:px-9">
+    <header data-skin="topbar" className="v2-topbar z-20 flex shrink-0 items-center gap-1 border-b bg-card px-2 sm:gap-3 sm:px-6 xl:px-9">
       <div className="flex shrink-0 items-center gap-1 sm:gap-3">
         {/* Brand precedes the menu trigger on narrow screens. */}
         <div className="flex shrink-0 items-center gap-2 lg:hidden">
@@ -142,7 +145,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
           </Button>
         )}
 
-        <Button variant="ghost" className="h-8 gap-1.5 px-2 sm:h-10" data-testid="header-theme" onClick={toggleTheme} title={t('header.toggle_theme')} aria-label={themeLabel}>
+        <Button variant="ghost" className="h-8 gap-1.5 px-2 sm:h-10" data-testid="header-theme" onClick={toggleTheme} disabled={!!lockedTheme} title={t('header.toggle_theme')} aria-label={themeLabel}>
           {themeControl()}
         </Button>
         {!passwordless && <Button variant="ghost" size="icon" className="h-10 w-10" onClick={() => void logout()} disabled={loggingOut}
@@ -159,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48">
             {canInstall && <DropdownMenuItem onSelect={() => void install()} data-testid="header-install-menu"><MonitorDown className="mr-2 h-4 w-4" />{t('pwa.install')}</DropdownMenuItem>}
-            <DropdownMenuItem data-testid="header-theme-menu" onSelect={toggleTheme} className="gap-2">{themeControl()}</DropdownMenuItem>
+            <DropdownMenuItem data-testid="header-theme-menu" onSelect={toggleTheme} disabled={!!lockedTheme} className="gap-2">{themeControl()}</DropdownMenuItem>
             {tourAvailable && <DropdownMenuItem onSelect={onReplayTour}><CircleHelp className="mr-2 h-4 w-4" />{t('onboarding.replay')}</DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{t('language.label')}</DropdownMenuLabel>

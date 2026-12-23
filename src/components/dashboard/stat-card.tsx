@@ -19,7 +19,7 @@ export const StatCard: React.FC<StatCardProps> = ({ icon: Icon, label, value, tr
   const Root = onOpen ? 'button' : 'div';
   return (
     <Root {...(onOpen ? { type: 'button' as const, onClick: onOpen, title: openLabel, 'aria-label': `${label}：${value}${openLabel ? ` · ${openLabel}` : ''}` } : {})}
-      className={cn('v2-metric rounded-xl border bg-card text-left', onOpen
+      data-skin="card" className={cn('v2-metric rounded-xl border bg-card text-left', onOpen
         && 'w-full cursor-pointer transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring')}>
       <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground sm:text-sm">
         <Icon className="hidden h-4 w-4 shrink-0 sm:block" /><span>{label}</span>

@@ -7,6 +7,7 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('../../src/hooks/use-toast', () => ({ useToast: () => toast }));
 vi.mock('../../src/components/settings/sso-settings-card', () => ({ SsoSettingsCard: () => null }));
+vi.mock('../../src/components/settings/skin-settings-card', () => ({ SkinSettingsCard: () => null }));
 vi.mock('../../src/components/settings/install-app-card', () => ({ InstallAppCard: () => null }));
 
 const json = (data: unknown, status = 200) =>

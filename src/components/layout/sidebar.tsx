@@ -133,7 +133,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
   };
 
   const leafBtn = (item: Leaf, indent = false) => (
-    <button key={item.path} onClick={() => go(item.path)} aria-current={isActivePath(item.path, currentPath) ? 'page' : undefined}
+    <button key={item.path} data-skin="nav.item" onClick={() => go(item.path)} aria-current={isActivePath(item.path, currentPath) ? 'page' : undefined}
       className={cn(
         'v2-nav-item flex w-full items-center gap-3 px-3 py-2 text-[13px] transition-colors text-muted-foreground hover:bg-accent hover:text-accent-foreground aria-[current=page]:text-primary aria-[current=page]:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
         indent && !sidebarCollapsed && 'pl-7',
@@ -159,6 +159,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
             onClickCapture={(event) => {
               if (drawer.suppressClickRef.current) { event.preventDefault(); event.stopPropagation(); }
             }}
+            data-skin="sidebar"
             className="v2-mobile-menu fixed inset-y-0 left-0 z-50 flex h-dvh flex-col bg-card outline-none">
             <DialogPrimitive.Title className="sr-only">{t('header.panel_title')}</DialogPrimitive.Title>
             <button type="button" data-testid="mobile-nav-dismiss"
@@ -179,7 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
               ].map((group) => <section key={group.labelKey}>
                 <h2 className="mb-2 px-2 text-xs font-medium text-muted-foreground">{t(group.labelKey)}</h2>
                 <div className="grid grid-cols-2 gap-2">
-                  {group.children.map((item) => <button key={item.path} onClick={() => go(item.path)}
+                  {group.children.map((item) => <button key={item.path} data-skin="nav.item" onClick={() => go(item.path)}
                     aria-current={isActivePath(item.path, currentPath) ? 'page' : undefined}
                     className="v2-nav-item group flex min-h-11 min-w-0 items-center gap-3 bg-muted/50 px-3 py-3 text-left text-sm hover:bg-accent aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                     <item.icon className="h-[18px] w-[18px] shrink-0 text-muted-foreground group-aria-[current=page]:text-primary" /><span className="min-w-0 break-words">{t(item.labelKey)}</span>
@@ -190,7 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
-      <aside className={cn(
+      <aside data-skin="sidebar" className={cn(
         'v2-sidebar relative z-40 hidden h-full shrink-0 flex-col overflow-hidden border-r bg-card transition-[width] duration-200 motion-reduce:transition-none lg:flex',
         sidebarCollapsed ? 'w-[64px]' : 'w-[232px]')}>
         {/* Brand */}
@@ -221,7 +222,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
               return (
                 <div key={n.labelKey}>
                   {n.labelKey === 'nav.ext_mgmt' && <p className="v2-section-label">{t('v2.navigation.manage')}</p>}
-                  <button aria-expanded={open} onClick={() => setExpandedGroup((current) => current === n.labelKey ? null : n.labelKey)}
+                  <button data-skin="nav.item" aria-expanded={open} onClick={() => setExpandedGroup((current) => current === n.labelKey ? null : n.labelKey)}
                     className={cn('v2-nav-item flex w-full items-center gap-3 px-3 py-2 text-[13px] transition-colors',
                       childActive ? 'text-primary' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground')}>
                     <n.icon className="h-[18px] w-[18px] shrink-0" />

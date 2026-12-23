@@ -50,7 +50,7 @@ export function QQOfficialPage() {
   return <div className="min-w-0 space-y-6">
     <PageHeader title={t('qq_editor.title')} icon={PanelsTopLeft} description={t('qq_editor.subtitle')} help={t('qq_editor.help')} />
     <EditorError error={error || ''} />
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
+    <div data-skin="card" className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
       <span className="text-sm font-medium">{t('qq_editor.account')}</span>
       <Select value={adapter?.id ?? ''} disabled={busy || !official.length} onValueChange={(value) => {
         // AppRouter asks the registered draft guards before switching accounts.

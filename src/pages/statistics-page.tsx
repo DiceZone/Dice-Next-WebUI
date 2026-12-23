@@ -199,7 +199,7 @@ export const StatisticsPage: React.FC = () => {
         {loading && <span className="mt-2 text-xs text-muted-foreground">{t('statistics.refreshing')}</span>}
       </div>
 
-      <section data-tour="statistics-filters" aria-label={t('v2.filter_scope')} className="rounded-xl border bg-card">
+      <section data-tour="statistics-filters" aria-label={t('v2.filter_scope')} data-skin="card" className="rounded-xl border bg-card">
         <div className="grid items-end gap-4 p-5 sm:grid-cols-2 xl:grid-cols-[minmax(260px,1fr)_minmax(160px,0.7fr)_minmax(220px,1fr)]">
           <div className="min-w-0 space-y-2 sm:col-span-2 xl:col-span-1">
             <p className="text-xs font-medium text-muted-foreground">{t('statistics.date_range')}</p>
@@ -256,7 +256,7 @@ export const StatisticsPage: React.FC = () => {
 
       {error && <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">{error}</div>}
 
-      <div data-tour="statistics-summary" className="grid overflow-hidden rounded-xl border bg-card grid-cols-2 divide-y sm:grid-cols-3 xl:grid-cols-5 xl:divide-y-0 [&>div+div]:border-l [&>div]:border-border">
+      <div data-tour="statistics-summary" data-skin="card" className="grid overflow-hidden rounded-xl border bg-card grid-cols-2 divide-y sm:grid-cols-3 xl:grid-cols-5 xl:divide-y-0 [&>div+div]:border-l [&>div]:border-border">
         <Summary icon={MessagesSquare} label={t('statistics.commands')} value={number(data.summary.total_commands)}
           foot={t('statistics.selected_period')} />
         <Summary icon={Dices} label={t('statistics.rolls')} value={number(data.summary.total_rolls)}

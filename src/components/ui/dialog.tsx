@@ -2,6 +2,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { skinPart } from '@/skin/part';
 
 const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
@@ -64,6 +65,7 @@ const DialogContent = React.forwardRef<
         layout === 'editor' && 'flex h-[min(90dvh,56rem)] flex-col overflow-hidden [scrollbar-gutter:auto]',
         className
       )}
+      {...skinPart('dialog', className)}
       {...props}
       onOpenAutoFocus={(event) => {
         onOpenAutoFocus?.(event);

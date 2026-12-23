@@ -211,6 +211,7 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
     step('[data-setting-anchor="webui-password"]', 'settings.webpw_title', 'configure', 'settings.webpw_desc'),
     step('[data-setting-anchor="webui-server"]', 'settings.server_title', 'danger', 'settings.server_desc'),
     step('[data-setting-anchor="webui-theme"]', 'settings.theme_title', 'immediate', 'settings.theme_desc'),
+    step('[data-setting-anchor="webui-skin"]', 'skin.title', 'immediate', 'skin.desc'),
   ]),
   '/about': profile('about.title', [
     step(heading, 'about.title', 'overview', 'about.subtitle'),

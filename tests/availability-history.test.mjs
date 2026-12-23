@@ -136,6 +136,7 @@ function harness() {
       if (path === '@radix-ui/react-tooltip') return { Portal: 'Portal' };
       if (path === '@/lib/availability-history') return lib;
       if (path === '@/lib/schedule-time') return { timezoneLabel: minutes => 'UTC+' + minutes / 60 };
+      if (path === '@/skin/part') return { skinPart: () => ({}) };
       if (path === '@/lib/utils') return { cn: (...values) => values.filter(Boolean).join(' ') };
       if (path.endsWith('/button')) return { Button: 'Button' };
       if (path.endsWith('/select')) return Object.fromEntries(['Select', 'SelectContent', 'SelectItem', 'SelectTrigger', 'SelectValue'].map(name => [name, name]));

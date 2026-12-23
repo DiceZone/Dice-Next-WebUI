@@ -68,7 +68,7 @@ export function QQMaterials({ adapterId, onBusy }: Props) {
     await load(cursors);
     setNotice(`${t('qq_editor.upload_done')} ${String(result.url || '')}`);
   };
-  return <section className="space-y-4 rounded-xl border bg-card p-4" data-setting-anchor="qq-materials">
+  return <section data-skin="card" className="space-y-4 rounded-xl border bg-card p-4" data-setting-anchor="qq-materials">
     {node}
     <div className="flex flex-wrap items-center gap-2"><h2 className="font-medium">{t('qq_editor.materials')}</h2><FeatureHelp title={t('qq_editor.materials')} description={t('qq_editor.material_help')} />
       {Number.isFinite(total) && <span className="text-xs tabular-nums text-muted-foreground">{total} / 100</span>}
@@ -135,7 +135,7 @@ export function QQMessageComposer({ adapterId, onBusy }: Props) {
   useEffect(() => { onBusy(busy); return () => onBusy(false); }, [busy, onBusy]);
   const valid = mode === 'card' ? [...title].length >= 1 && [...title].length <= 50 && [...description].length >= 1 && [...description].length <= 200 && https(url) && https(pic) && url.length <= 1024 && pic.length <= 1024 : !!text.trim();
   const body = mode === 'card' ? { msg_type: 8, card: { type: 'tuwen', content: { title, description, url, pic_url: pic } } } : { msg_type: 2, markdown: { content: text } };
-  return <section className="space-y-4 rounded-xl border bg-card p-4" data-setting-anchor="qq-messages">
+  return <section data-skin="card" className="space-y-4 rounded-xl border bg-card p-4" data-setting-anchor="qq-messages">
     {node}
     <div className="flex items-center gap-2"><h2 className="font-medium">{t('qq_editor.message_cards')}</h2><FeatureHelp title={t('qq_editor.message_cards')} description={t('qq_editor.message_help')} /></div>
     <EditorError error={error} />{sent && <p role="status">{t('qq_editor.sent')}</p>}

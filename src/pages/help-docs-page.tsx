@@ -172,7 +172,7 @@ export const HelpDocsPage: React.FC = () => {
       <Button disabled={busy || tour} onClick={() => setEdit({ mode: 'new', name: '', content: '', initial: '', locale: i18n.language, format: 'plain', initialFormat: 'plain' })}><Plus className="mr-2 h-4 w-4" />{t('helpdoc.new')}</Button>
     </div>} />
     {error && !tour && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 p-4 text-sm text-destructive">{error}<Button variant="outline" onClick={refresh}>{t('common.retry')}</Button></div>}
-    <div data-tour="help-content" className="grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[300px_minmax(0,1fr)]" aria-busy={loading && !tour}>
+    <div data-tour="help-content" data-skin="card" className="grid overflow-hidden rounded-xl border bg-card lg:grid-cols-[300px_minmax(0,1fr)]" aria-busy={loading && !tour}>
       <section aria-label={t('v2.help_catalog')} className="min-w-0 border-b bg-muted/20 lg:border-r lg:border-b-0">
         <div className="space-y-3 border-b p-4"><div className="flex items-center justify-between gap-2"><h2 className="text-xs font-semibold text-muted-foreground">{t('ui_refresh.help_library')}</h2><span className="text-xs tabular-nums text-muted-foreground">{total}</span></div>
           <div className="relative"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input className="bg-card pl-9" aria-label={t('helpdoc.search')} placeholder={t('helpdoc.search')} value={query} onChange={(e) => setQuery(e.target.value)} /></div>

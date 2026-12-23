@@ -131,6 +131,7 @@ export const GlobalSettingsSearch: React.FC<GlobalSettingsSearchProps> = ({ onNa
       <DialogTrigger asChild>
         <button
           type="button"
+          data-skin="input"
           className="hidden h-9 w-full max-w-xl items-center gap-2 rounded-md border border-transparent bg-muted/70 px-3 text-sm text-muted-foreground transition-colors hover:border-input hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:flex"
           aria-label={t('global_search.open')}
         >

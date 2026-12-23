@@ -106,6 +106,7 @@ export const Layout: React.FC<LayoutProps> = ({
         />
         <main
           data-tour="page-content"
+          data-skin="page"
           className={cn(
             'v2-main flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 xl:p-9',
             currentPath === '/' && 'xl:py-6',

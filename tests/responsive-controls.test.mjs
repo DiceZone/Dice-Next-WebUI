@@ -38,6 +38,7 @@ function controlsHarness(file) {
     if (path === '@/components/ui/button') return { Button: 'Button' };
     if (path === '@/components/ui/select') return tags(['Select', 'SelectContent', 'SelectItem', 'SelectTrigger', 'SelectValue']);
     if (path === '@/components/ui/dropdown-menu') return tags(['DropdownMenu', 'DropdownMenuContent', 'DropdownMenuItem', 'DropdownMenuTrigger']);
+    if (path === '@/skin/part') return { skinPart: () => ({}) };
     if (path === '@/lib/utils') return { cn: (...values) => values.filter(Boolean).join(' ') };
     if (path === '@/hooks/use-close-on-wide-screen') return { useCloseOnWideScreen: (close) => resize.set(slot, close) };
     throw new Error('Unexpected dependency: ' + path);

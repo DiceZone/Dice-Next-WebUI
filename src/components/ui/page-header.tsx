@@ -31,7 +31,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, description, help
   <div className={cn('v2-page-header flex flex-wrap items-start justify-between gap-x-6 gap-y-4', className)}>
     <div className="min-w-0 flex-1 basis-64">
       <div className="flex items-center gap-2">
-        <h1 className="flex min-w-0 items-center gap-3 text-2xl font-semibold leading-snug tracking-tight sm:text-[28px]">
+        <h1 data-skin="page.title" className="flex min-w-0 items-center gap-3 text-2xl font-semibold leading-snug tracking-tight sm:text-[28px]">
           {Icon && <Icon aria-hidden="true" className="hidden h-6 w-6 shrink-0 text-muted-foreground sm:block" />}
           {title}
         </h1>

@@ -25,6 +25,8 @@ import { ADMIN_PASSWORD_MAX_LENGTH, isValidAdminPassword, sanitizeAdminPassword 
 import { Monitor, Key, Eye, EyeOff, Copy, Palette, Terminal, Lock, Server, RefreshCw } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { SsoSettingsCard } from '@/components/settings/sso-settings-card';
+import { SkinSettingsCard } from '@/components/settings/skin-settings-card';
+import { useLockedMode } from '@/skin/active';
 import { InstallAppCard } from '@/components/settings/install-app-card';
 import { ThemeIcon } from '@/components/theme-icon';
 import { usePanelLogout } from '@/hooks/use-panel-logout';
@@ -32,6 +34,7 @@ import { usePanelLogout } from '@/hooks/use-panel-logout';
 export const WebuiSettingsPage: React.FC = () => {
   const { t } = useTranslation();
   const { apiKey, setApiKey, theme, setTheme } = zustandAppStore();
+  const lockedTheme = useLockedMode();
   const toast = useToast();
   const { logout, busy: loggingOut } = usePanelLogout();
   const [apiKeyDraft, setLocalApiKey] = useTourState<string | null>(null, 'demo-api-key');
@@ -349,7 +352,7 @@ export const WebuiSettingsPage: React.FC = () => {
         <CardContent>
           <div className="flex items-center gap-3">
             {(['light', 'dark', 'system'] as const).map((tv) => (
-              <Button key={tv} variant={theme === tv ? 'default' : 'outline'} size="sm" className="gap-1.5" onClick={() => setTheme(tv)}>
+              <Button key={tv} variant={(lockedTheme ?? theme) === tv ? 'default' : 'outline'} disabled={!!lockedTheme} size="sm" className="gap-1.5" onClick={() => setTheme(tv)}>
                 <ThemeIcon mode={tv} className="h-4 w-4" />
                 {t(`settings.theme_${tv}`)}
               </Button>
@@ -357,6 +360,8 @@ export const WebuiSettingsPage: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      <SkinSettingsCard />
 
       <InstallAppCard />
 

@@ -151,7 +151,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background text-foreground px-4">
         <div aria-hidden className="login-orb login-orb-a" />
         <div aria-hidden className="login-orb login-orb-b" />
-        <div data-testid="auth-setup-on-device" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
+        <div data-testid="auth-setup-on-device" data-skin="card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
           <div className="mb-7 text-center">
             <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
             <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
@@ -178,7 +178,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <div aria-hidden className="login-orb login-orb-a" />
         <div aria-hidden className="login-orb login-orb-b" />
 
-        <form onSubmit={setup} className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
+        <form onSubmit={setup} data-skin="card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
           <div className="mb-7 text-center">
             <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
             <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
@@ -239,7 +239,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <div aria-hidden className="login-orb login-orb-a" />
         <div aria-hidden className="login-orb login-orb-b" />
 
-        <form onSubmit={changePassword} className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
+        <form onSubmit={changePassword} data-skin="card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
           <div className="mb-7 text-center">
             <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
             <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
@@ -322,7 +322,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <div aria-hidden className="login-orb login-orb-a" />
       <div aria-hidden className="login-orb login-orb-b" />
 
-      <form onSubmit={login} className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
+      <form onSubmit={login} data-skin="card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
         <div className="mb-7 text-center">
           <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
           <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>

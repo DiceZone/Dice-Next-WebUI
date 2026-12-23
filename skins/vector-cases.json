@@ -1,0 +1,30 @@
+[
+  { "name": "最少内容", "input": { "format": 1, "id": "tiny", "name": "最小", "colors": { "light": {} } } },
+  { "name": "格式不符", "input": { "format": 2, "id": "tiny", "name": "x", "colors": { "light": {} } } },
+  { "name": "缺少信息", "input": { "format": 1, "id": "Bad Id", "name": "", "colors": {} } },
+  { "name": "颜色写法", "input": { "format": 1, "id": "colors", "name": { "en": "Colors", "xx": "ignored" }, "colors": {
+      "light": { "primary": "#ff8800", "card": "#FFFFFFCC", "border": "red", "extra": "#000000" }, "dark": { "primary": "#112233", "primaryText": "#AABBCC" } },
+    "parts": { "card": { "fill": "$primary/50", "text": { "light": "$primary", "dark": "#ffffff80" }, "border": { "color": "url(x)" } },
+      "dialog": { "fill": "$nope", "text": "$primary/101" }, "menu": { "fill": "$card/50" } } } },
+  { "name": "分组与状态继承", "input": { "format": 1, "id": "inherit", "name": "x", "colors": { "dark": { "primary": "#FFE600" } }, "parts": {
+      "button": { "shape": { "style": "cut", "size": [0, 40, 8, -3] }, "font": { "weight": 640, "spacing": 0.5 }, "states": { "hover": { "marks": null }, "selected": { "fill": "#000000" } } },
+      "button.primary": { "fill": { "from": "$primary", "to": "#000000", "angle": 90 }, "font": { "upper": true }, "marks": [{ "kind": "bar", "side": "left" }],
+        "states": { "hover": { "fill": "#FFFFFF" }, "pressed": { "font": { "weight": 900 } }, "selected": { "fill": "#000000" }, "flying": {} } },
+      "badge": { "border": null } } } },
+  { "name": "未知内容与范围", "input": { "format": 1, "id": "limits", "name": "x", "colors": { "light": {} }, "parts": {
+      "rocket": { "fill": "#000000" },
+      "page": { "shape": { "style": "cut", "size": 8 }, "texture": { "kind": "grid", "size": 900 }, "glow": 1 },
+      "page.title": { "pad": [0, 0, 0, 99], "border": { "width": 1 } },
+      "section.title": { "pad": 6 },
+      "card": { "shape": { "style": "star" }, "shadow": { "color": "#000000", "y": 99, "blur": 4 }, "border": { "width": 9 },
+        "marks": [{ "kind": "corner", "at": "tl" }, { "kind": "bar", "side": "top", "align": "start", "length": 1, "size": 40, "pattern": "stripes", "color": "#010203" }, { "kind": "bar", "side": "middle" }, { "kind": "corner", "at": "br", "size": 6 }, { "kind": "corner", "at": "bl" }] },
+      "input": { "fill": 3, "border": 1, "shape": 1, "marks": "x", "font": 1, "texture": 1, "image": 1, "shadow": 1 } } } },
+  { "name": "图片路径", "input": { "format": 1, "id": "images", "name": "x", "colors": { "light": {} }, "parts": {
+      "card": { "image": { "src": "images/card.png", "slice": [10, 12, 10, 12], "scale": 2 }, "texture": { "kind": "image", "src": "images/noise.webp" } },
+      "dialog": { "image": { "src": "../card.png", "slice": [1, 1, 1, 1] }, "texture": { "kind": "image", "src": "https://example.com/a.png" } },
+      "menu": { "image": { "src": "images/a..png", "slice": [1, 1, 1, 1] } },
+      "toast": { "image": { "src": "images/a.png", "slice": [1, 1, 1] } },
+      "tooltip": { "image": { "src": "images/a.svg", "slice": [1, 1, 1, 1] } } } } },
+  { "name": "对比度", "input": { "format": 1, "id": "contrast", "name": "x", "colors": { "light": { "primary": "#FFE600", "primaryForeground": "#FFFFFF" } }, "parts": {
+      "button.primary": { "fill": "$primary", "text": "#FFFFFF", "states": { "disabled": { "text": "#FFFF00" }, "hover": { "fill": "#000000" } } } } } }
+]

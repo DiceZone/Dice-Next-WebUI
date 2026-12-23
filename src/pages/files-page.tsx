@@ -29,7 +29,7 @@ export function FilesPage() {
       </TabsList>
       <TabsContent value="images" className="mt-4"><ImageResourceBrowser /></TabsContent>
       <TabsContent value="official" className="mt-4 space-y-4">
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
+        <div data-skin="card" className="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4">
           <span className="text-sm font-medium">{t('qq_editor.account')}</span>
           <Select value={adapter?.id ?? ''} disabled={busy || !official.length} onValueChange={setAdapterId}>
             <SelectTrigger className="w-full min-w-0 sm:w-80" aria-label={t('qq_editor.account')}>

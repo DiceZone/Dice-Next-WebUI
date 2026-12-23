@@ -152,7 +152,7 @@ export const RepliesPage: React.FC = () => {
         <Button disabled={loading || !!error} onClick={() => { setEditingReply(null); setFormOpen(true); }}><Plus className="h-4 w-4" />{t('replies.add')}</Button>
       } />
 
-      {tab === 'replies' && <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
+      {tab === 'replies' && <div data-skin="card" className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
         <label htmlFor="replies-scope" className="text-sm font-medium">{t('settings.scope_title')}</label><FeatureHelp title={t('settings.scope_title')} description={t('replies.page_scope_hint')} />
         <Select value={scopeSelection} onValueChange={setScopeSelection} disabled={formOpen || pokeEditing}>
           <SelectTrigger id="replies-scope" className="w-full sm:w-80"><SelectValue /></SelectTrigger>

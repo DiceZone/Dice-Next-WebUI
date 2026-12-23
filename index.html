@@ -23,6 +23,22 @@
         } catch (e) {
           dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         }
+        // 皮肤：首次绘制前写入已编译的样式。网址带 ?skin=off 时停用皮肤。
+        try {
+          var href = location.href.replace(/([?&])skin=off(&|(?=#|$))/, function (all, start, next) { return next ? start : ''; });
+          if (href !== location.href) {
+            localStorage.removeItem('dice-skin');
+            history.replaceState(null, '', href);
+          }
+          var skin = JSON.parse(localStorage.getItem('dice-skin') || 'null');
+          if (skin && typeof skin.css === 'string') {
+            var style = document.createElement('style');
+            style.id = 'dn-skin';
+            style.textContent = skin.css;
+            document.head.appendChild(style);
+            if (skin.modes && skin.modes.length === 1) dark = skin.modes[0] === 'dark';
+          }
+        } catch (e) {}
         document.documentElement.classList.toggle('dark', dark);
       })();
     </script>

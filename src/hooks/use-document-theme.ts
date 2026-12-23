@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { syncNativeTheme } from '@/lib/app-bridge';
 import { applyDocumentTheme, prefersDarkScheme, subscribePreferredColorScheme, themeIsDark } from '@/lib/document-theme';
+import { refreshActiveSkin, useLockedMode } from '@/skin/active';
 import { zustandAppStore } from '@/store/app-store';
 
 const NATIVE_UIMODE = 'dicenext-uimode';
 
 export function useDocumentTheme(): void {
-  const theme = zustandAppStore((state) => state.theme);
+  const preference = zustandAppStore((state) => state.theme);
+  const theme = useLockedMode() ?? preference;
   const [hydrated, setHydrated] = useState(() => zustandAppStore.persist.hasHydrated());
 
   useEffect(() => {
@@ -16,6 +18,8 @@ export function useDocumentTheme(): void {
     }
     return zustandAppStore.persist.onFinishHydration(() => setHydrated(true));
   }, []);
+
+  useEffect(() => { void refreshActiveSkin(); }, []);
 
   useEffect(() => {
     if (!hydrated) return;

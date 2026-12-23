@@ -1,0 +1,225 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
+import vectors from '../../skins/vectors.json';
+import {
+  SKIN_STORAGE_KEY,
+  SKIN_STYLE_ID,
+  lockedMode,
+  refreshActiveSkin,
+  useActiveSkin,
+} from '../../src/skin/active';
+import { builtinSkins, compileBuiltin } from '../../src/skin/builtin';
+import { compileSkin } from '../../src/skin/compile';
+import { parseSkin } from '../../src/skin/parse';
+import { skinPart } from '../../src/skin/part';
+import { DEFAULT_COLORS, SKIN_PARTS, SKIN_STATES, type Skin } from '../../src/skin/spec';
+
+const skinOf = (parts: unknown, colors: unknown = { light: {}, dark: {} }): Skin => {
+  const { skin } = parseSkin({ format: 1, id: 'test', name: 'test', colors, parts });
+  if (!skin) throw new Error('skin rejected');
+  return skin;
+};
+/** 取出含有某个选择器的规则正文。 */
+const rulesFor = (css: string, selector: string) =>
+  css
+    .split('\n')
+    .filter((line) => line.slice(0, line.indexOf('{')).includes(selector))
+    .join('\n');
+
+describe('skin manifest', () => {
+  it.each(vectors.cases.map((item) => [item.name, item] as const))(
+    'matches the shared vector: %s',
+    (_name, item) => {
+      expect(JSON.parse(JSON.stringify(parseSkin(item.input)))).toEqual(item.output);
+    },
+  );
+
+  it('exports the current part list to the App', () => {
+    expect(vectors.spec).toEqual(
+      JSON.parse(JSON.stringify({ states: SKIN_STATES, colors: DEFAULT_COLORS, parts: SKIN_PARTS })),
+    );
+  });
+
+  it('accepts every built-in skin without any warning', () => {
+    const files = import.meta.glob<unknown>('../../skins/*/skin.json', { eager: true, import: 'default' });
+    expect(Object.keys(files).length).toBeGreaterThan(0);
+    for (const file of Object.values(files)) expect(parseSkin(file).issues).toEqual([]);
+    expect(new Set(builtinSkins.map((skin) => skin.id)).size).toBe(Object.keys(files).length);
+    for (const skin of builtinSkins)
+      expect(Object.keys(skin.name).sort()).toEqual(['en', 'ja', 'zh-Hans', 'zh-Hant']);
+  });
+
+  it('documents every part', () => {
+    const spec = readFileSync('skins/SPEC.md', 'utf8');
+    for (const part of Object.keys(SKIN_PARTS)) {
+      const [group, item] = part.split('.');
+      expect(
+        spec.includes(`\`${part}\``) || (spec.includes(`\`${group}.`) && spec.includes(`\`.${item}\``)),
+        part,
+      ).toBe(true);
+    }
+  });
+
+  it('rejects anything that is not an object', () => {
+    for (const input of [null, 1, 'x', [], undefined]) expect(parseSkin(input).skin).toBeNull();
+  });
+});
+
+describe('skin stylesheet', () => {
+  it('never carries author text into the stylesheet', () => {
+    const evil = 'red;}body{display:none}/*';
+    const css = compileSkin(
+      skinOf(
+        {
+          card: {
+            fill: evil,
+            text: evil,
+            border: { color: evil, width: evil },
+            shape: { style: 'cut', size: evil },
+            image: { src: evil, slice: [1, 1, 1, 1] },
+            texture: { kind: 'image', src: 'https://example.com/a.png' },
+            marks: [{ kind: 'bar', side: evil, color: evil }],
+          },
+        },
+        { light: { primary: evil } },
+      ),
+    );
+    expect(css).not.toContain('display:none}/*');
+    expect(css).not.toContain('example.com');
+    expect(css).not.toContain(evil);
+  });
+
+  it('keeps colors chosen by a page', () => {
+    const css = compileSkin(
+      skinOf({
+        'button.ghost': {
+          fill: '#111111',
+          text: '#222222',
+          border: { color: '#333333' },
+          shape: { style: 'round', size: 3 },
+        },
+      }),
+    );
+    expect(rulesFor(css, 'button.ghost"]:not(#_):not([data-skin-own~="text"])')).toContain('color:#222222FF');
+    expect(rulesFor(css, 'button.ghost"]:not(#_):not([data-skin-own~="bg"])')).toContain(
+      'background-color:#111111FF',
+    );
+    expect(css).toMatch(/button\.ghost"\]:not\(#_\)\{border-radius:3px/);
+  });
+
+  it('writes one rule when light and dark agree, and two when they differ', () => {
+    const css = compileSkin(
+      skinOf({ card: { text: '#123456' }, dialog: { text: { light: '#111111', dark: '#EEEEEE' } } }),
+    );
+    expect(rulesFor(css, 'data-skin="card"')).not.toContain('html');
+    expect(rulesFor(css, 'data-skin="dialog"').split('\n')).toHaveLength(2);
+  });
+
+  it('clears a gradient when a state uses a plain color', () => {
+    const css = compileSkin(
+      skinOf({
+        'button.primary': {
+          fill: { from: '#000000', to: '#FFFFFF' },
+          states: { hover: { fill: '#FF0000' } },
+        },
+      }),
+    );
+    expect(rulesFor(css, ':hover')).toContain('background-image:none');
+  });
+
+  it('orders states from hover to disabled', () => {
+    const states = Object.fromEntries(
+      ['disabled', 'pressed', 'focus', 'hover'].map((state) => [state, { text: '#111111' }]),
+    );
+    const css = compileSkin(skinOf({ 'button.primary': { text: '#000000', states } }));
+    const at = [':hover', ':active', ':focus-visible', ':disabled'].map((state) => css.lastIndexOf(state));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+  });
+
+  it('draws the focus outline inside a cut shape', () => {
+    expect(compileSkin(skinOf({ button: { shape: { style: 'cut', size: 8 } } }))).toContain(
+      'outline:2px solid currentColor',
+    );
+    expect(compileSkin(skinOf({ button: { shape: { style: 'round', size: 8 } } }))).not.toContain(
+      'outline:2px',
+    );
+  });
+});
+
+describe('skin slots', () => {
+  it('records only colors that carry meaning', () => {
+    expect(skinPart('card')).toEqual({ 'data-skin': 'card' });
+    expect(skinPart(undefined, 'text-destructive')).toEqual({});
+    expect(skinPart('input', 'h-9 w-44 text-sm bg-card border-input')).toEqual({ 'data-skin': 'input' });
+    expect(skinPart('button.ghost', 'h-8 hover:text-destructive')).toEqual({
+      'data-skin': 'button.ghost',
+      'data-skin-own': 'text',
+    });
+    expect(skinPart('card', 'border-dashed bg-primary/5 text-left')).toEqual({
+      'data-skin': 'card',
+      'data-skin-own': 'bg border',
+    });
+  });
+});
+
+describe('active skin', () => {
+  afterEach(() => {
+    useActiveSkin.getState().set(null);
+    document.documentElement.className = '';
+  });
+
+  it('adds one style element, remembers it, and removes both', () => {
+    useActiveSkin.getState().set(compileBuiltin('industrial'));
+    useActiveSkin.getState().set(compileBuiltin('industrial'));
+    expect(document.querySelectorAll(`#${SKIN_STYLE_ID}`)).toHaveLength(1);
+    expect(JSON.parse(localStorage.getItem(SKIN_STORAGE_KEY) ?? 'null').id).toBe('industrial');
+    useActiveSkin.getState().set(null);
+    expect(document.getElementById(SKIN_STYLE_ID)).toBeNull();
+    expect(localStorage.getItem(SKIN_STORAGE_KEY)).toBeNull();
+  });
+
+  it('replaces outdated styles and drops a skin that no longer exists', async () => {
+    useActiveSkin.getState().set({ id: 'industrial', modes: ['light'], css: 'old{}' });
+    await refreshActiveSkin();
+    expect(useActiveSkin.getState().skin).toEqual(compileBuiltin('industrial'));
+    useActiveSkin.getState().set({ id: 'gone', modes: ['light'], css: 'old{}' });
+    await refreshActiveSkin();
+    expect(useActiveSkin.getState().skin).toBeNull();
+  });
+
+  it('locks the mode only for a single-mode skin', () => {
+    expect(lockedMode(null)).toBeNull();
+    expect(lockedMode({ id: 'a', css: '', modes: ['light', 'dark'] })).toBeNull();
+    expect(lockedMode({ id: 'a', css: '', modes: ['dark'] })).toBe('dark');
+  });
+
+  const boot = () => {
+    const [, script] = /<script>([\s\S]*?)<\/script>/.exec(readFileSync('index.html', 'utf8')) ?? [];
+    new Function(script)();
+  };
+
+  it('paints the saved skin before the app starts', () => {
+    localStorage.setItem(
+      SKIN_STORAGE_KEY,
+      JSON.stringify({ id: 'a', modes: ['dark'], css: '.boot{color:red}' }),
+    );
+    boot();
+    expect(document.getElementById(SKIN_STYLE_ID)?.textContent).toBe('.boot{color:red}');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+  });
+
+  it.each([
+    ['/?skin=off', '/'],
+    ['/?a=1&skin=off#/settings', '/?a=1#/settings'],
+    ['/?skin=off&a=1', '/?a=1'],
+    ['/#/settings?skin=off', '/#/settings'],
+  ])('returns to the default skin at %s', (from, to) => {
+    localStorage.setItem(SKIN_STORAGE_KEY, JSON.stringify({ id: 'a', modes: ['light'], css: '.boot{}' }));
+    history.replaceState(null, '', from);
+    boot();
+    expect(document.getElementById(SKIN_STYLE_ID)).toBeNull();
+    expect(localStorage.getItem(SKIN_STORAGE_KEY)).toBeNull();
+    expect(location.href.slice(location.origin.length)).toBe(to);
+    history.replaceState(null, '', '/');
+  });
+});

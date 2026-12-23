@@ -2,6 +2,7 @@ import * as React from 'react';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
+import { skinPart } from '@/skin/part';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCloseOnWideScreen } from '@/hooks/use-close-on-wide-screen';
 
@@ -57,6 +58,7 @@ const TabsList = React.forwardRef<
         : 'justify-start bg-muted/70',
       collapse ? 'hidden md:inline-flex' : className
     )}
+    {...skinPart('tabs', collapse ? undefined : className)}
     {...props}
     data-tour={collapse ? undefined : tourAnchor}
   >{children}</TabsPrimitive.List>;
@@ -93,6 +95,7 @@ const TabsTrigger = React.forwardRef<
       'inline-flex min-w-0 max-w-full items-center justify-center gap-2 whitespace-normal break-words rounded-md px-3 py-1.5 text-sm font-medium ring-offset-background transition-colors hover:bg-background/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm [&_svg]:shrink-0 group-data-[variant=page]/tabs:h-full group-data-[variant=page]/tabs:max-w-none group-data-[variant=page]/tabs:shrink-0 group-data-[variant=page]/tabs:whitespace-nowrap group-data-[variant=page]/tabs:rounded-md group-data-[variant=page]/tabs:px-3 group-data-[variant=page]/tabs:py-1 group-data-[variant=page]/tabs:focus-visible:ring-inset group-data-[variant=page]/tabs:focus-visible:ring-offset-0 group-data-[variant=page]/tabs:data-[state=active]:bg-primary/10 group-data-[variant=page]/tabs:data-[state=active]:shadow-none',
       className
     )}
+    {...skinPart('tabs.item', className)}
     {...props}
   />
 ));
