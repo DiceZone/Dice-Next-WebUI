@@ -36,5 +36,22 @@
       "toast": { "image": { "src": "images/a.png", "slice": [1, 1, 1] } },
       "tooltip": { "image": { "src": "images/a.svg", "slice": [1, 1, 1, 1] } } } } },
   { "name": "对比度", "input": { "format": 1, "id": "contrast", "name": "x", "colors": { "light": { "primary": "#FFE600", "primaryForeground": "#FFFFFF" } }, "parts": {
-      "button.primary": { "fill": "$primary", "text": "#FFFFFF", "states": { "disabled": { "text": "#FFFF00" }, "hover": { "fill": "#000000" } } } } } }
+      "button.primary": { "fill": "$primary", "text": "#FFFFFF", "states": { "disabled": { "text": "#FFFF00" }, "hover": { "fill": "#000000" } } } } } },
+  { "name": "登录页、载入与进度条", "input": { "format": 1, "id": "screens", "name": "x", "colors": { "light": {}, "dark": {} }, "parts": {
+      "card": { "border": { "color": "$nope" }, "shape": { "style": "cut", "size": 6 }, "text": "#FEFEFE", "marks": [{ "kind": "corner", "at": "tl" }] },
+      "login.card": { "marks": [{ "kind": "index", "at": "tl" }, { "kind": "bar", "side": "left" }], "place": "left" },
+      "login": { "place": "right", "border": null, "texture": { "kind": "image", "src": "images/a.png", "fit": "cover" },
+        "marks": [{ "kind": "index", "at": "bl", "size": 999, "label": " dice!next 次世代 with a very long label ", "x": 80 }, { "kind": "index", "at": "tr", "ink": "$nope" }, { "kind": "text", "text": "{page}", "at": "tl", "face": "mono" },
+          { "kind": "dots", "at": "tr" }, { "kind": "dots", "at": "bl", "size": 1, "rows": 12.5, "color": "$primary/50" }, { "kind": "dots", "at": "middle" }] },
+      "page": { "marks": [{ "kind": "index", "at": "tl" }], "texture": { "kind": "image", "src": "images/a.png", "fit": "stretch" } },
+      "page.header": { "marks": [{ "kind": "index", "at": "tr", "color": "#010203", "ink": { "light": "#040506", "dark": "$primary" } }] },
+      "loading": { "text": "#FFFFFF", "spinner": "blocks", "label": "載入 now loading" },
+      "progress": { "thickness": 40 }, "progress.bar": { "thickness": 4, "motion": { "kind": "shine", "color": "#FFFFFF80" } } } } },
+  { "name": "登录页的错误写法", "input": { "format": 1, "id": "screens-bad", "name": "x", "colors": { "light": {} }, "parts": {
+      "card": { "fill": "#101010" }, "login": { "place": "top", "effects": 3 }, "loading": { "spinner": "wheel", "label": 5, "fill": "#000000" }, "progress": { "thickness": null } } } },
+  { "name": "动态背景与动效", "input": { "format": 1, "id": "motion", "name": "x", "colors": { "light": {} }, "parts": {
+      "page": { "effects": [{ "kind": "drift", "to": "tl", "speed": 500 }, { "kind": "drift" }, { "kind": "particles", "style": "link", "shape": "square", "size": 0, "count": 33.5, "speed": 9 }, { "kind": "scan", "color": "$nope" }, { "kind": "scan" }, { "kind": "rain" }, 7] },
+      "login": { "effects": null }, "sidebar": { "effects": [] },
+      "button": { "motion": { "kind": "glow", "color": { "light": "#112233", "dark": "#445566" } }, "states": { "hover": { "fill": "#000000", "motion": { "kind": "wipe" } } } },
+      "button.primary": { "motion": null }, "button.ghost": { "motion": { "kind": "spin" } }, "button.outline": { "motion": 1 }, "tabs.item": { "motion": { "kind": "pulse", "color": "#12" } }, "card": { "motion": { "kind": "wipe" } } } } }
 ]

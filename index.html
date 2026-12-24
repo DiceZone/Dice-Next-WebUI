@@ -37,6 +37,7 @@
             style.textContent = (skin.images || '') + skin.css;
             document.head.appendChild(style);
             if (skin.modes && skin.modes.length === 1) dark = skin.modes[0] === 'dark';
+            if (localStorage.getItem('dice-skin-still')) document.documentElement.setAttribute('data-skin-still', '');
           }
         } catch (e) {}
         document.documentElement.classList.toggle('dark', dark);

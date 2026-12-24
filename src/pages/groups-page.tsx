@@ -36,6 +36,7 @@ import { LogActionButtons } from '@/components/log-action-buttons';
 import { PageHeader } from '@/components/ui/page-header';
 import { FeatureHelp } from '@/components/ui/feature-help';
 import { HelpLabel } from '@/components/ui/help-label';
+import { LoadingState } from '@/components/ui/state';
 import type { ActivePersonaInfo, PersonaTemplate } from '@/types/persona';
 import { groupLeaveTarget, groupRecordTarget, groupCommandTimeText, sortGroupActivity, submitGroupLeaves, submitGroupRecordRemovals, MAX_GROUP_LEAVE_BATCH,
   type GroupLeaveTarget, type GroupLeaveReport } from '@/lib/group-management';
@@ -378,7 +379,7 @@ export const GroupsPage: React.FC = () => {
         <div className={cn('grid items-start gap-4', view === 'split' && 'lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]')}>
         <div hidden={view !== 'split' && Boolean(selected) && !showingSamples} className="min-w-0">
         {loading && !groups.length ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+          <LoadingState />
         ) : groups.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
             <Users className="h-12 w-12 mb-3" />

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { PageNameMark } from './compile';
+import type { PageNameMark, SkinEffects } from './compile';
 import type { SkinMode } from './spec';
 
 /**
@@ -13,6 +13,9 @@ export interface ActiveSkin {
   id: string; modes: SkinMode[]; css: string;
   /** 页首里显示页面英文名称的装饰文字。 */
   names?: PageNameMark[];
+  /** 动态背景；motion 表示皮肤含有可以停止的特效。 */
+  effects?: SkinEffects;
+  motion?: boolean;
   /** 自制皮肤的图片，与样式分开存放。 */
   images?: string;
 }

@@ -65,8 +65,8 @@ const ResourceMeter: React.FC<{ icon: LucideIcon; label: string; pct: number; de
         <div className="text-sm font-semibold tabular-nums">{known ? `${Math.round(clamped)}%` : '—'}</div>
       </div>
       <div className="truncate text-xs text-muted-foreground" title={detail}>{detail}</div>
-      <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-        <div className={cn('h-full rounded-full bg-current transition-all', color)} style={{ width: `${clamped}%` }} />
+      <div data-skin="progress" className="h-1 w-full overflow-hidden rounded-full bg-muted">
+        <div data-skin="progress.bar" data-skin-own="bg text" className={cn('h-full rounded-full bg-current transition-all', color)} style={{ width: `${clamped}%` }} />
       </div>
       <Sparkline data={history} window={window} end={end} tall={tall} title={note} className={cn(color, tall && 'mt-auto')} />
     </div>
@@ -203,8 +203,8 @@ export const ServerInfo: React.FC = () => {
                 </span>
                 <span className="shrink-0 tabular-nums text-muted-foreground">{d.used_gb} / {d.total_gb} GB · {d.load}%</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                <div className={cn('h-full rounded-full bg-current transition-all', loadColor(d.load))} style={{ width: `${Math.min(100, d.load)}%` }} />
+              <div data-skin="progress" className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div data-skin="progress.bar" data-skin-own="bg text" className={cn('h-full rounded-full bg-current transition-all', loadColor(d.load))} style={{ width: `${Math.min(100, d.load)}%` }} />
               </div>
             </div>
           ))}

@@ -10,12 +10,19 @@ import {
 } from '../../src/skin/active';
 import { builtinSkins, compileBuiltin } from '../../src/skin/builtin';
 import routes from '../../src/routes/route-manifest.json';
-import { compileSkin, pageNameMarks } from '../../src/skin/compile';
+import { compileSkin, pageNameMarks, skinExtras } from '../../src/skin/compile';
 import { textLayer } from '../../src/skin/draw';
 import { PAGE_NAMES, pageName } from '../../src/skin/page-name';
 import { drawableText, parseSkin } from '../../src/skin/parse';
 import { skinPart } from '../../src/skin/part';
-import { DEFAULT_COLORS, SKIN_PARTS, SKIN_STATES, type Skin } from '../../src/skin/spec';
+import {
+  DEFAULT_COLORS,
+  MOTION_OFF,
+  SKIN_PAGES,
+  SKIN_PARTS,
+  SKIN_STATES,
+  type Skin,
+} from '../../src/skin/spec';
 
 const skinOf = (parts: unknown, colors: unknown = { light: {}, dark: {} }): Skin => {
   const { skin } = parseSkin({ format: 1, id: 'test', name: 'test', colors, parts });
@@ -155,6 +162,8 @@ describe('page names', () => {
       const name = PAGE_NAMES[path];
       expect(name, path).toBeTruthy();
       expect(drawableText(name), path).toBe(name);
+      // 页码取自这份清单，漏填时会没有编号。
+      expect(SKIN_PAGES, path).toContain(name);
     }
   });
 
@@ -181,6 +190,52 @@ describe('page names', () => {
 
   it('draws nothing in the header without a page name', () => {
     expect(compileSkin(skinOf({ 'page.header': { fill: '#111111' } }))).not.toContain('min-height');
+  });
+});
+
+describe('login page, loading and motion', () => {
+  const login = { fill: '#101010', marks: [{ kind: 'index', at: 'bl', size: 100 }] };
+  const moving = {
+    page: { texture: { kind: 'grid', color: '#111111' }, effects: [{ kind: 'drift' }] },
+    'button.primary': { motion: { kind: 'wipe' }, states: { hover: { fill: '#222222' } } },
+  };
+
+  it('reports whether there is anything to stop', () => {
+    expect(skinExtras(skinOf({ card: { fill: '#111111' } }))).toEqual({
+      names: [],
+      effects: {},
+      motion: false,
+    });
+    expect(skinExtras(skinOf(moving)).motion).toBe(true);
+    expect(skinExtras(skinOf({ 'progress.bar': { motion: { kind: 'shine' } } })).motion).toBe(true);
+    // 没有可以移动的底纹时，drift 不起作用。
+    expect(skinExtras(skinOf({ page: { effects: [{ kind: 'drift' }] } })).motion).toBe(false);
+  });
+
+  it('plays motion only while effects are allowed', () => {
+    const css = compileSkin(skinOf(moving));
+    expect(css).toContain(
+      `html[${MOTION_OFF}] [data-skin-backdrop]>*{animation-play-state:paused!important}`,
+    );
+    for (const line of css.split('\n').filter((rule) => rule.includes('background-size:100% 100%')))
+      expect(line).toContain(MOTION_OFF);
+    expect(compileSkin(skinOf({ card: { fill: '#111111' } }))).not.toContain(MOTION_OFF);
+  });
+
+  it('restyles the login page only when the skin asks for it', () => {
+    expect(compileSkin(skinOf({ card: { fill: '#111111' } }))).not.toContain('data-skin="login"]:not(#_){');
+    const css = compileSkin(skinOf({ login: { ...login, place: 'right' } }));
+    expect(rulesFor(css, 'data-skin="login"')).toContain('#101010FF');
+    expect(css).toMatch(/min-width:960px\)\{\[data-skin="login"\][^{]*\{align-items:flex-end/);
+  });
+
+  it('gives the login card the look of a card', () => {
+    const { parts } = skinOf({
+      card: { fill: '#111111', text: '#EEEEEE' },
+      'login.card': { fill: '#222222' },
+    });
+    expect(parts['login.card']?.light.normal).toMatchObject({ fill: '#222222FF', text: '#EEEEEEFF' });
+    expect(parts.card?.light.normal.fill).toBe('#111111FF');
   });
 });
 

@@ -6,6 +6,8 @@ import { PageTour } from '@/components/onboarding/page-tour';
 import { OnboardingGate } from '@/components/onboarding/onboarding-gate';
 import { readTourMode, setTourMode, type TourMode } from '@/lib/onboarding';
 import { getPageTourProfile } from '@/lib/page-tours';
+import { SkinBackdrop } from '@/components/skin/skin-backdrop';
+import { useActiveSkin } from '@/skin/active';
 import { zustandAppStore } from '@/store/app-store';
 import { TourDataContext } from '@/components/onboarding/tour-data';
 
@@ -25,6 +27,7 @@ export const Layout: React.FC<LayoutProps> = ({
   searchTarget,
 }) => {
   const { sidebarCollapsed } = zustandAppStore();
+  const backdrop = useActiveSkin((state) => !!state.skin?.effects?.page);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [tourReplayToken, setTourReplayToken] = React.useState(0);
   // Held here rather than read inside the tour so that answering the welcome
@@ -104,6 +107,8 @@ export const Layout: React.FC<LayoutProps> = ({
           tourAvailable={tourAvailable}
           onReplayTour={() => setTourReplayToken((token) => token + 1)}
         />
+        <div className={cn('flex min-h-0 flex-1 flex-col', backdrop && 'relative isolate')}>
+        {backdrop && <SkinBackdrop part="page" />}
         <main
           data-tour="page-content"
           data-skin="page"
@@ -119,6 +124,7 @@ export const Layout: React.FC<LayoutProps> = ({
             {children}
           </div>
         </main>
+        </div>
       </div>
       <OnboardingGate mode={tourMode} onChoose={chooseTourMode} />
       <PageTour

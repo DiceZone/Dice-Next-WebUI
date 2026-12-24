@@ -31,7 +31,7 @@ export function usePageNameStyle(): Record<string, string> | undefined {
 
 export function pageNameStyle(marks: readonly PageNameMark[], name: string, draw: Draw): Record<string, string> {
   return Object.fromEntries(marks.flatMap(({ variable, mark }) => {
-    const [image, , size] = draw.textLayer(mark, name);
-    return [[variable, image], [`${variable}-size`, `min(${size.split(' ')[0]},${draw.PAGE_NAME_SPAN}%) auto`]];
+    const index = mark.kind === 'index', [image, , size] = index ? draw.indexLayer(mark, name) : draw.textLayer(mark, name), width = size.split(' ')[0];
+    return [[variable, image], [`${variable}-size`, `min(${width},${index ? draw.INDEX_SPAN : draw.PAGE_NAME_SPAN}%) auto`], ...(index ? [[`${variable}-width`, width]] : [])];
   }));
 }

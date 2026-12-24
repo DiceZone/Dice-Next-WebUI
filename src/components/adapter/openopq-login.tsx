@@ -156,8 +156,8 @@ export const OpenOpqLogin: React.FC<OpenOpqLoginProps> = ({ adapterId, adapterNa
             {running && <p className="mt-1 text-muted-foreground">{phaseText}</p>}
             {download && (
               <div className="mt-2 space-y-1" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={downloadPercent}>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${downloadPercent}%` }} />
+                <div data-skin="progress" className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                  <div data-skin="progress.bar" className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${downloadPercent}%` }} />
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {t('adapters.openopq_download_progress', { done: toMb(download.bytes), total: toMb(download.total), percent: downloadPercent })}

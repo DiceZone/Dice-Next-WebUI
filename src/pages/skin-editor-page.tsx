@@ -21,7 +21,8 @@ import { useFormLeaveGuard } from '@/hooks/use-form-leave-guard';
 import { useToast } from '@/hooks/use-toast';
 import { saveDownload } from '@/lib/app-bridge';
 import { compileById, useActiveSkin } from '@/skin/active';
-import { pageNameMarks } from '@/skin/compile';
+import { skinExtras } from '@/skin/compile';
+import { useMotionToggle } from '@/skin/motion';
 import {
   blankSource, EDITABLE_PARTS, type EditablePart, freeId, getIn, isGroup, isJson, issueKey, issueTarget, joinSentences, type Json, partKey, partSpec, setIn, showState,
 } from '@/skin/edit';
@@ -61,10 +62,12 @@ export function SkinEditorPage() {
   const [original, setOriginal] = useState<string | null>(null);
   const [missing, setMissing] = useState(false), [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<EditorTab>('colors'), [pane, setPane] = useState<'edit' | 'preview'>('edit');
-  const [part, setPart] = useState<EditablePart>('button.primary'), [state, setState] = useState<SkinState | null>(null);
+  const [part, showPart] = useState<EditablePart>('button.primary'), [scene, setScene] = useState<'panel' | 'login'>('panel'), [state, setState] = useState<SkinState | null>(null);
   const [wantedMode, setMode] = useState<SkinMode>(() => (typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light'));
   const [device, setDevice] = useState<keyof typeof PREVIEW_WIDTHS>(() => (window.innerWidth < 640 ? 'phone' : 'desktop'));
   const imageInput = useRef<HTMLInputElement>(null);
+  /** 选择登录页的元件时，预览随之切换。 */
+  const setPart = (next: EditablePart) => { showPart(next); if (next !== 'loading') setScene(next.startsWith('login') ? 'login' : 'panel'); };
   const setActive = useActiveSkin((store) => store.set), activeId = useActiveSkin((store) => store.skin?.id);
 
   useEffect(() => {
@@ -84,7 +87,7 @@ export function SkinEditorPage() {
       if (stopped) return;
       const draft = origin ?? blankSource(t('skin_editor.new_name'));
       const names = isJson(draft.manifest.name) ? Object.fromEntries(Object.entries(draft.manifest.name).map(([language, name]) => [language, origin ? i18n.getFixedT(language)('skin_editor.copy_name', { name }) : name])) : draft.manifest.name;
-      const started = { ...draft, manifest: { ...draft.manifest, name: names, id: freeId(origin ? `my-${String(draft.manifest.id)}` : 'my-skin', taken), ...(origin ? { author: '' } : {}) } };
+      const started = { ...draft, manifest: { ...draft.manifest, name: names, id: freeId(origin ? `my-${String(draft.manifest.id)}` : 'my-skin', taken), ...(origin ? { author: '', version: '1.0.0' } : {}) } };
       reset(started); setSaved(JSON.stringify(started));
     })();
     return () => { stopped = true; };
@@ -100,8 +103,9 @@ export function SkinEditorPage() {
   const compiled = useMemo(() => {
     if (!skin || !source) return null;
     const shown = showState(skin, part, shownState), result = compileSource(shown, source);
-    return { css: `${result.images}\n${result.css}`, removed: result.removed, names: pageNameMarks(shown) };
+    return { css: `${result.images}\n${result.css}`, removed: result.removed, ...skinExtras(shown), motion: result.motion };
   }, [skin, source, part, shownState]);
+  const motion = useMotionToggle(!!compiled?.motion);
   const dirty = !!source && JSON.stringify(source) !== saved;
   const guard = useFormLeaveGuard(dirty, saving);
 
@@ -234,6 +238,7 @@ export function SkinEditorPage() {
               {spec.states.length > 0 && <EditorSelect label={t('common.status')} value={state ?? 'normal'} options={['normal', ...spec.states].map((name) => ({ value: name, label: t(`skin_editor.state_${name}`) }))}
                 onChange={(next) => setState(next === 'normal' ? null : next as SkinState)} />}
               {isGroup(part) && <p className="text-xs text-muted-foreground">{t('skin_editor.group_note')}</p>}
+              {part === 'login.card' && <p className="text-xs text-muted-foreground">{t('skin_editor.inherit_note')}</p>}
               {part === 'row' && <p className="text-xs text-muted-foreground">{t('skin_editor.app_only')}</p>}
               <SkinPartEditor part={part} state={state} value={(isJson(partValue) ? partValue : {}) as Json} context={context} onChange={(property, value) => patch(partPath(property), value)} />
               {getIn(manifest, ['parts', part]) !== undefined && <Button type="button" variant="outline" size="sm" onClick={() => { patch(['parts', part], undefined); setState(null); }}><RotateCcw className="mr-1.5 h-4 w-4" />{t('skin_editor.reset_part')}</Button>}
@@ -271,9 +276,11 @@ export function SkinEditorPage() {
       <div className={`min-w-0 space-y-3 lg:sticky lg:top-0 ${pane === 'preview' ? '' : 'hidden lg:block'}`} data-tour="skin-editor-preview">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Tabs value={device} onValueChange={(value) => setDevice(value as typeof device)}><TabsList><TabsTrigger value="desktop">{t('skin_editor.desktop')}</TabsTrigger><TabsTrigger value="phone">{t('skin_editor.phone')}</TabsTrigger></TabsList></Tabs>
+          <Tabs value={scene} onValueChange={(value) => setScene(value as typeof scene)}><TabsList><TabsTrigger value="panel">{t('skin_editor.scene_panel')}</TabsTrigger><TabsTrigger value="login">{t('skin_editor.scene_login')}</TabsTrigger></TabsList></Tabs>
+          {motion && <Button type="button" variant="outline" size="sm" onClick={motion.toggle}><motion.icon className="mr-1.5 h-4 w-4" />{motion.label}</Button>}
           {modeSwitch}
         </div>
-        <SkinPreview css={compiled?.css ?? ''} names={compiled?.names ?? []} mode={mode} device={device} onPick={(next) => { setTab('parts'); if (next !== part) { setPart(next); setState(null); } }} />
+        <SkinPreview css={compiled?.css ?? ''} names={compiled?.names ?? []} effects={compiled?.effects ?? {}} scene={scene} mode={mode} device={device} onPick={(next) => { setTab('parts'); if (next !== part) { setPart(next); setState(null); } }} />
         <p className="text-xs text-muted-foreground">{shownState && ['hover', 'pressed', 'focus'].includes(shownState) ? t('skin_editor.preview_state', { state: t(`skin_editor.state_${shownState}`) }) : t('skin_editor.preview_hint')}</p>
       </div>
     </div>

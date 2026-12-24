@@ -1,5 +1,5 @@
 import type { ActiveSkin } from './active';
-import { compileSkin, pageNameMarks } from './compile';
+import { compileSkin, skinExtras } from './compile';
 import { toDataUrl, imageType, type SkinSource } from './pack';
 import { parseSkin } from './parse';
 import type { Skin } from './spec';
@@ -16,7 +16,7 @@ export function compileBuiltin(id: string): ActiveSkin | null {
   const skin = builtinSkins.find((item) => item.id === id);
   if (!skin) return null;
   const url = (path: string) => (images[`../../skins/${id}/${path}`] ? `url(${JSON.stringify(images[`../../skins/${id}/${path}`])})` : 'none');
-  return { id, modes: skin.modes, css: compileSkin(skin, url), names: pageNameMarks(skin) };
+  return { id, modes: skin.modes, css: compileSkin(skin, url), ...skinExtras(skin) };
 }
 
 /** 内置皮肤的原始内容，用来导出或作为新皮肤的起点。 */

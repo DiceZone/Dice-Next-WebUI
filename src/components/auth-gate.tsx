@@ -3,6 +3,26 @@ import { useTranslation } from 'react-i18next';
 import { ADMIN_PASSWORD_MAX_LENGTH, isValidAdminPassword, sanitizeAdminPassword, sanitizeLoginPassword } from '@/lib/admin-password';
 import { isHttpsPanel, ssoProviderLogo, ssoStartUrl, takeSsoResult, type SsoLoginProvider } from '@/lib/sso';
 import { PANEL_LOGGED_OUT } from '@/lib/panel-session';
+import { SkinBackdrop } from '@/components/skin/skin-backdrop';
+import { useMotionToggle } from '@/skin/motion';
+
+function MotionButton() {
+  const motion = useMotionToggle();
+  return motion && <button type="button" onClick={motion.toggle} className="relative mt-2 text-xs text-muted-foreground hover:text-foreground">{motion.label}</button>;
+}
+
+/** 登录、设置口令等页面共用的画面。 */
+const AuthFrame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div data-skin="login" className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background text-foreground px-4">
+    {/* 动态背景：仅 transform 动画的渐变光晕（GPU 合成，低消耗） */}
+    <div aria-hidden className="login-orb login-orb-a" />
+    <div aria-hidden className="login-orb login-orb-b" />
+    <SkinBackdrop part="login" />
+    {children}
+    <p className="relative mt-6 text-xs text-muted-foreground">Dice!Next © 2025-2026 DiceZone</p>
+    <MotionButton />
+  </div>
+);
 
 /**
  * WebUI 登录门（C#34）。挂在 AppRouter 外层：
@@ -133,6 +153,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             type="button"
             disabled={!isHttpsPanel()}
             onClick={() => { window.location.href = ssoStartUrl(provider.id); }}
+            data-skin="button.outline"
             className="flex w-full items-center justify-center gap-2 rounded-md border bg-background px-3 py-2 text-sm font-medium transition-colors hover:bg-muted disabled:opacity-50"
           >
             {logo && <img src={logo} alt="" aria-hidden="true" className="h-4 w-4 shrink-0 object-contain" />}
@@ -143,15 +164,13 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {!isHttpsPanel() && <p className="text-xs text-muted-foreground">{t('sso.https_required')}</p>}
     </div>
   );
-  if (state === 'loading') return <div role="status" aria-label={t('common.loading')} className="flex min-h-screen items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-muted border-t-primary" /></div>;
+  if (state === 'loading') return <div role="status" aria-label={t('common.loading')} className="flex min-h-screen items-center justify-center"><span data-skin="loading" className="contents"><div className="h-10 w-10 animate-spin rounded-full border-4 border-muted border-t-primary" /></span></div>;
   if (state === 'ok') return <>{children}</>;
 
   if (state === 'wait_device') {
     return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background text-foreground px-4">
-        <div aria-hidden className="login-orb login-orb-a" />
-        <div aria-hidden className="login-orb login-orb-b" />
-        <div data-testid="auth-setup-on-device" data-skin="card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
+      <AuthFrame>
+        <div data-testid="auth-setup-on-device" data-skin="login.card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
           <div className="mb-7 text-center">
             <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
             <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
@@ -162,23 +181,20 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <button
             type="button"
             onClick={() => { void check(); }}
+            data-skin="button.primary"
             className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             {t('auth.setup_on_device_retry')}
           </button>
         </div>
-        <p className="relative mt-6 text-xs text-muted-foreground">Dice!Next © 2025-2026 DiceZone</p>
-      </div>
+      </AuthFrame>
     );
   }
 
   if (state === 'setup') {
     return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background text-foreground px-4">
-        <div aria-hidden className="login-orb login-orb-a" />
-        <div aria-hidden className="login-orb login-orb-b" />
-
-        <form onSubmit={setup} data-skin="card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
+      <AuthFrame>
+        <form onSubmit={setup} data-skin="login.card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
           <div className="mb-7 text-center">
             <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
             <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
@@ -198,6 +214,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             maxLength={ADMIN_PASSWORD_MAX_LENGTH}
             value={pw}
             onChange={(e) => setPw(sanitizeAdminPassword(e.target.value))}
+            data-skin="input"
             className="mb-4 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring/40"
           />
           <label className="mb-1.5 block text-sm font-medium" htmlFor="setup-pw2">{t('auth.setup_confirm')}</label>
@@ -212,6 +229,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             maxLength={ADMIN_PASSWORD_MAX_LENGTH}
             value={pw2}
             onChange={(e) => setPw2(sanitizeAdminPassword(e.target.value))}
+            data-skin="input"
             className="mb-4 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring/40"
           />
           <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
@@ -222,24 +240,20 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <button
             type="submit"
             disabled={busy || !pw || !pw2}
+            data-skin="button.primary"
             className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
             {busy ? t('auth.logging_in') : t('auth.setup_submit')}
           </button>
         </form>
-
-        <p className="relative mt-6 text-xs text-muted-foreground">Dice!Next © 2025-2026 DiceZone</p>
-      </div>
+      </AuthFrame>
     );
   }
 
   if (state === 'change' || nonstandard === 'yes') {
     return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background text-foreground px-4">
-        <div aria-hidden className="login-orb login-orb-a" />
-        <div aria-hidden className="login-orb login-orb-b" />
-
-        <form onSubmit={changePassword} data-skin="card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
+      <AuthFrame>
+        <form onSubmit={changePassword} data-skin="login.card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
           <div className="mb-7 text-center">
             <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
             <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
@@ -256,6 +270,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             spellCheck={false}
             value={pw}
             onChange={(e) => setPw(e.target.value)}
+            data-skin="input"
             className="mb-4 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring/40"
           />
           <label className="mb-1.5 block text-sm font-medium" htmlFor="change-pw">{t('auth.setup_password')}</label>
@@ -271,6 +286,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             maxLength={ADMIN_PASSWORD_MAX_LENGTH}
             value={newPw}
             onChange={(e) => setNewPw(sanitizeAdminPassword(e.target.value))}
+            data-skin="input"
             className="mb-4 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring/40"
           />
           <label className="mb-1.5 block text-sm font-medium" htmlFor="change-pw2">{t('auth.setup_confirm')}</label>
@@ -285,6 +301,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             maxLength={ADMIN_PASSWORD_MAX_LENGTH}
             value={newPw2}
             onChange={(e) => setNewPw2(sanitizeAdminPassword(e.target.value))}
+            data-skin="input"
             className="mb-4 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring/40"
           />
           <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
@@ -295,6 +312,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <button
             type="submit"
             disabled={busy || !pw || !newPw || !newPw2}
+            data-skin="button.primary"
             className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
             {busy ? t('auth.logging_in') : t('auth.change_submit')}
@@ -311,18 +329,12 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           )}
           {ssoLogin}
         </form>
-
-        <p className="relative mt-6 text-xs text-muted-foreground">Dice!Next © 2025-2026 DiceZone</p>
-      </div>
+      </AuthFrame>
     );
   }
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background text-foreground px-4">
-      {/* 动态背景：仅 transform 动画的渐变光晕（GPU 合成，低消耗） */}
-      <div aria-hidden className="login-orb login-orb-a" />
-      <div aria-hidden className="login-orb login-orb-b" />
-
-      <form onSubmit={login} data-skin="card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
+    <AuthFrame>
+      <form onSubmit={login} data-skin="login.card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
         <div className="mb-7 text-center">
           <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
           <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
@@ -341,6 +353,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             setPw(kept);
           }}
           placeholder={t('auth.prompt')}
+          data-skin="input"
           className="mb-4 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring/40"
         />
         <label className="mb-4 flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
@@ -351,6 +364,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
         <button
           type="submit"
           disabled={busy || !pw}
+          data-skin="button.primary"
           className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
           {busy ? t('auth.logging_in') : t('auth.login')}
@@ -367,9 +381,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
         )}
         {ssoLogin}
       </form>
-
-      <p className="relative mt-6 text-xs text-muted-foreground">Dice!Next © 2025-2026 DiceZone</p>
-    </div>
+    </AuthFrame>
   );
 };
 

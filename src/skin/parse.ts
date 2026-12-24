@@ -1,7 +1,7 @@
 import { contrast, flatten, isHex, parseHex, toHex } from './color';
 import {
-  type Corner, DEFAULT_COLORS, MAX_MARKS, PAGE_NAME, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
-  TEXT_CHARS, TEXTURE_SIZES, type Side, type Skin, type SkinBox, type SkinColorKey, type SkinIssue, type SkinMark, type SkinMode, type SkinPalette, type SkinPart,
+  type Corner, DEFAULT_COLORS, MAX_MARKS, DRIFTS, EFFECT_KINDS, MOTIONS, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
+  SPINNERS, TEXT_CHARS, TEXTURE_SIZES, type Side, type Skin, type SkinBox, type SkinColorKey, type SkinEffect, type SkinIssue, type SkinMark, type SkinMode, type SkinMotion, type SkinPalette, type SkinPart,
   type SkinPattern, type SkinProperty, type SkinState, type SkinTexture,
 } from './spec';
 
@@ -48,8 +48,11 @@ export function parseSkin(input: unknown): { skin: Skin | null; issues: SkinIssu
   const parts: Skin['parts'] = {};
   for (const part of SKIN_PART_NAMES) {
     const group = part.includes('.') ? part.slice(0, part.indexOf('.')) : '';
-    const layers = [SKIN_GROUPS.includes(group) ? rawParts[group] : undefined, rawParts[part]].filter(isObject);
+    const parent = SKIN_INHERITS[part];
+    const layers = [SKIN_GROUPS.includes(group) ? rawParts[group] : undefined, parent && rawParts[parent], rawParts[part]].filter(isObject);
     if (!layers.length) continue;
+    // 继承来的内容有问题时，指出它原本所在的零件。
+    const at = (layer: Raw) => `parts.${parent && layer !== rawParts[part] ? parent : part}`;
     const { allows, states: allowed }: { allows: readonly SkinProperty[]; states: readonly SkinState[] } = SKIN_PARTS[part];
     const perMode = {} as NonNullable<Skin['parts'][SkinPart]>;
     for (const mode of SKIN_MODES) {
@@ -57,12 +60,14 @@ export function parseSkin(input: unknown): { skin: Skin | null; issues: SkinIssu
         report: mode === modes[0] ? (level, path, code, detail) => report(level, path, code, detail) : () => {} };
       let normal: SkinBox = {};
       const states: Partial<Record<SkinState, SkinBox>> = {};
-      for (const layer of layers) normal = merge(normal, box(layer, `parts.${part}`, context));
+      for (const layer of layers) normal = merge(normal, box(layer, at(layer), context));
+      // 动效属于整个元件，不按状态分别设置。
+      const inState = { ...context, allows: context.allows.filter((key) => key !== 'motion') };
       for (const state of allowed) {
         const overrides = layers.map((layer) => (isObject(layer.states) ? layer.states[state] : undefined)).filter(isObject);
         if (!overrides.length) continue;
         let result = normal;
-        for (const override of overrides) result = merge(result, box(override, `parts.${part}.states.${state}`, context));
+        for (const override of overrides) result = merge(result, box(override, `parts.${part}.states.${state}`, inState));
         states[state] = result;
       }
       for (const layer of layers) {
@@ -207,6 +212,33 @@ function box(source: Raw, path: string, context: Context): SkinBox {
     result.font = font;
   } else if (raw.font !== undefined) bad('font');
 
+  const choice = <T extends string>(key: 'place' | 'spinner', options: readonly T[]): T | undefined => {
+    if (raw[key] === undefined || options.includes(raw[key] as T)) return raw[key] as T | undefined;
+    bad(key);
+    return undefined;
+  };
+  result.place = choice('place', PLACES);
+  result.spinner = choice('spinner', SPINNERS);
+  if (raw.thickness !== undefined) result.thickness = number(raw.thickness, 1, 16, 4);
+  if (raw.label !== undefined) result.label = label(raw.label);
+
+  if (raw.motion === null) result.motion = null;
+  else if (raw.motion !== undefined) {
+    const value = isObject(raw.motion) && (MOTIONS as readonly unknown[]).includes(raw.motion.kind) ? color(raw.motion.color ?? '$primary', `${path}.motion.color`, context) : undefined;
+    if (value) result.motion = { kind: (raw.motion as Raw).kind as SkinMotion['kind'], color: value }; else bad('motion');
+  }
+
+  if (raw.effects === null) result.effects = null;
+  else if (Array.isArray(raw.effects)) {
+    const kinds = new Set<unknown>();
+    result.effects = raw.effects.flatMap((item, i) => {
+      const parsed = effect(item, `${path}.effects.${i}`, context);
+      if (!parsed || kinds.has(parsed.kind)) { report('warning', `${path}.effects.${i}`, 'value'); return []; }
+      kinds.add(parsed.kind);
+      return [parsed];
+    });
+  } else if (raw.effects !== undefined) bad('effects');
+
   if (raw.pad !== undefined) {
     const sides = Array.isArray(raw.pad) && raw.pad.length === 4 ? raw.pad : [raw.pad, raw.pad, raw.pad, raw.pad];
     result.pad = sides.map((side) => number(side, 0, 24, 0)) as [number, number, number, number];
@@ -217,7 +249,7 @@ function box(source: Raw, path: string, context: Context): SkinBox {
 }
 
 function texture(raw: Raw, path: string, context: Context): SkinTexture | undefined {
-  if (raw.kind === 'image') return imagePath(raw.src) ? { kind: 'image', src: raw.src, scale: number(raw.scale, 1, 4, 1) } : undefined;
+  if (raw.kind === 'image') return imagePath(raw.src) ? { kind: 'image', src: raw.src, scale: number(raw.scale, 1, 4, 1), fit: raw.fit === 'cover' ? 'cover' : 'tile' } : undefined;
   if (typeof raw.kind !== 'string' || !Object.keys(TEXTURE_SIZES).includes(raw.kind)) return undefined;
   const kind = raw.kind as SkinPattern;
   const value = color(raw.color ?? '$foreground/8', `${path}.color`, context);
@@ -225,6 +257,17 @@ function texture(raw: Raw, path: string, context: Context): SkinTexture | undefi
   const size = number(raw.size, ...TEXTURE_SIZES[kind]);
   return kind === 'halftone' ? { kind, color: value, size, side: raw.side === 'top' ? 'top' : 'bottom' } : { kind, color: value, size };
 }
+
+function effect(raw: unknown, path: string, context: Context): SkinEffect | undefined {
+  if (!isObject(raw) || !(EFFECT_KINDS as readonly unknown[]).includes(raw.kind)) return undefined;
+  if (raw.kind === 'drift') return { kind: 'drift', to: pick(raw.to, DRIFTS, 'left'), speed: number(raw.speed, 2, 60, 8) };
+  const value = color(raw.color ?? '$primary/40', `${path}.color`, context);
+  if (!value) return undefined;
+  if (raw.kind === 'scan') return { kind: 'scan', color: value, size: number(raw.size, 20, 400, 160), seconds: number(raw.seconds, 3, 30, 9) };
+  return { kind: 'particles', style: pick(raw.style, PARTICLES, 'float'), shape: raw.shape === 'square' ? 'square' : 'dot', color: value,
+    size: number(raw.size, 1, 8, 2), count: Math.round(number(raw.count, 5, 150, 40)), speed: number(raw.speed, 2, 120, 16) };
+}
+const pick = <T extends string>(value: unknown, options: readonly T[], fallback: T): T => (options.includes(value as T) ? (value as T) : fallback);
 
 function mark(raw: unknown, path: string, context: Context): SkinMark | undefined {
   const value = isObject(raw) ? color(raw.color ?? '$primary', `${path}.color`, context) : undefined;
@@ -235,9 +278,16 @@ function mark(raw: unknown, path: string, context: Context): SkinMark | undefine
       size: number(raw.size, 1, 16, 3), length: number(raw.length, 5, 100, 100), pattern: raw.pattern === 'stripes' || raw.pattern === 'checker' ? raw.pattern : 'solid', color: value };
   if (isObject(raw) && value && raw.kind === 'bracket' && CORNERS.includes(raw.at as Corner))
     return { kind: 'bracket', at: raw.at as Corner, size: number(raw.size, 4, 48, 12), width: number(raw.width, 1, 6, 2), inset: number(raw.inset, 0, 24, 0), color: value };
+  if (isObject(raw) && value && raw.kind === 'dots' && CORNERS.includes(raw.at as Corner))
+    return { kind: 'dots', at: raw.at as Corner, size: number(raw.size, 4, 24, 8), rows: Math.round(number(raw.rows, 6, 60, 28)), color: value };
+  if (isObject(raw) && value && raw.kind === 'index' && CORNERS.includes(raw.at as Corner) && NAMED_PARTS.includes(context.part)) {
+    const ink = color(raw.ink ?? '$foreground', `${path}.ink`, context);
+    if (ink) return { kind: 'index', at: raw.at as Corner, size: number(raw.size, 24, 160, 56), color: value, ink, label: label(raw.label),
+      x: number(raw.x, -64, 64, 0), y: number(raw.y, -64, 64, 0) };
+  }
   if (isObject(raw) && value && raw.kind === 'text' && CORNERS.includes(raw.at as Corner)) {
     const content = markText(raw.text, context.part);
-    if (content) return { kind: 'text', text: content, at: raw.at as Corner, size: number(raw.size, 6, 160, 24), color: value,
+    if (content) return { kind: 'text', text: content, at: raw.at as Corner, size: number(raw.size, 6, 160, 24), color: value, face: raw.face === 'mono' ? 'mono' : 'bold',
       outline: number(raw.outline, 0, 4, 0), stretch: number(raw.stretch, 0.5, 1.6, 1), spacing: number(raw.spacing, 0, 1, 0), italic: raw.italic === true,
       rotate: raw.rotate === 90 || raw.rotate === -90 ? raw.rotate : 0, x: number(raw.x, -64, 64, 0), y: number(raw.y, -64, 64, 0) };
   }
@@ -248,8 +298,10 @@ function mark(raw: unknown, path: string, context: Context): SkinMark | undefine
 /** 转成大写并去掉没有字形的字符。 */
 export const drawableText = (value: string): string => [...value.toUpperCase()].filter((char) => TEXT_CHARS.includes(char)).join('').replace(/ +/g, ' ').trim();
 
+const label = (value: unknown): string => (typeof value === 'string' ? drawableText(value).slice(0, 24).trim() : '');
+
 function markText(value: unknown, part: string): string {
-  if (value === PAGE_NAME) return part === 'page.header' ? PAGE_NAME : '';
+  if (value === PAGE_NAME) return NAMED_PARTS.includes(part) ? PAGE_NAME : '';
   return typeof value === 'string' ? drawableText(value).slice(0, 48).trim() : '';
 }
 
@@ -271,11 +323,13 @@ function checkContrast(skin: Skin, mode: SkinMode, report: Report): void {
     const ratio = contrast(flatten(c[front], flatten(c[back], c.background)), flatten(c[back], c.background));
     if (ratio < least) report('warning', `colors.${mode}.${front}`, 'contrast', `${back} ${ratio.toFixed(1)}`);
   }
-  const surfaces: Partial<Record<SkinPart, SkinColorKey>> = { page: 'background', 'page.header': 'background', 'page.title': 'background', topbar: 'card', sidebar: 'sidebar', 'nav.item': 'sidebar', dialog: 'card',
+  const surfaces: Partial<Record<SkinPart, SkinColorKey>> = { page: 'background', loading: 'background', 'page.header': 'background', 'page.title': 'background', topbar: 'card', sidebar: 'sidebar', 'nav.item': 'sidebar', dialog: 'card',
     menu: 'popover', 'menu.item': 'popover', tooltip: 'popover' };
   for (const part of SKIN_PART_NAMES) {
     const entry = skin.parts[part]?.[mode];
     if (!entry) continue;
+    const parent = SKIN_INHERITS[part];
+    if (parent && JSON.stringify(skin.parts[parent]?.[mode]) === JSON.stringify(entry)) continue;
     const base = c[surfaces[part] ?? 'card'];
     // 选项与菜单项放在各自的底上。
     const holder = part === 'tabs.item' ? 'tabs' : part === 'menu.item' ? 'menu' : null;

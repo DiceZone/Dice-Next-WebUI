@@ -9,6 +9,7 @@ import { useDialogs } from '@/hooks/use-dialogs';
 import { useToast } from '@/hooks/use-toast';
 import { saveDownload } from '@/lib/app-bridge';
 import { compileById, lockedMode, useActiveSkin } from '@/skin/active';
+import { prefersStill, useMotionToggle } from '@/skin/motion';
 import { DEFAULT_COLORS, type Skin, type SkinMode } from '@/skin/spec';
 
 /** 读取与编译皮肤的代码较大，打开设置页时才载入。 */
@@ -44,6 +45,7 @@ export function SkinSettingsCard() {
   const toast = useToast();
   const dialogs = useDialogs(t);
   const { skin: active, set } = useActiveSkin();
+  const motion = useMotionToggle();
   const [tools, setTools] = useState<Tools | null>(null);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [busy, setBusy] = useState(false);
@@ -138,10 +140,12 @@ export function SkinSettingsCard() {
         })}
       </div>
       {locked && <p className="text-xs text-muted-foreground">{t(`skin.only_${locked}`)}</p>}
+      {active?.motion && prefersStill() && <p className="text-xs text-muted-foreground">{t('skin.motion_reduced')}</p>}
       <div className="flex flex-wrap gap-2">
         <input ref={file} type="file" accept=".zip,.json,application/zip,application/json" className="hidden" onChange={(event) => void importPack(event.target.files?.[0])} />
         <Button type="button" variant="outline" size="sm" disabled={busy || !tools} onClick={() => file.current?.click()}><Upload className="mr-1.5 h-4 w-4" />{t('common.import')}</Button>
         <Button type="button" variant="outline" size="sm" onClick={() => go('')}><Plus className="mr-1.5 h-4 w-4" />{t('skin_editor.create')}</Button>
+        {motion && <Button type="button" variant="outline" size="sm" onClick={motion.toggle}><motion.icon className="mr-1.5 h-4 w-4" />{motion.label}</Button>}
       </div>
     </CardContent>
   </Card>;

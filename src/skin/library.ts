@@ -1,5 +1,5 @@
 import type { ActiveSkin } from './active';
-import { compileSkin, pageNameMarks } from './compile';
+import { compileSkin, skinExtras } from './compile';
 import { cleanCss } from './extra';
 import { checkSource, type SkinSource } from './pack';
 import type { Skin } from './spec';
@@ -38,17 +38,17 @@ export async function saveSkin(id: string, { manifest, images, css }: SkinSource
 }
 
 /** 每张图片只写一次，其他地方引用变量；这样样式表不会因为同一张图片重复而变大。 */
-export function compileSource(skin: Skin, { images, css }: SkinSource): { css: string; images: string; removed: string[] } {
+export function compileSource(skin: Skin, { images, css }: SkinSource): { css: string; images: string; removed: string[]; motion: boolean } {
   const names = new Map(Object.keys(images).map((path, i) => [path, `--skin-image-${i}`]));
   const asset = (path: string) => (names.has(path) ? `var(${names.get(path)})` : 'none');
   const extra = cleanCss(css, asset);
   const pictures = [...names].map(([path, name]) => `${name}:url("${images[path]}")`).join(';');
-  return { css: [compileSkin(skin, asset), extra.css].filter(Boolean).join('\n'), images: pictures && `:root{${pictures}}`, removed: extra.removed };
+  return { css: [compileSkin(skin, asset), extra.css].filter(Boolean).join('\n'), images: pictures && `:root{${pictures}}`, removed: extra.removed, motion: extra.moves || skinExtras(skin).motion };
 }
 
 export async function compileSaved(id: string): Promise<ActiveSkin | null> {
   const saved = await loadSkin(id), skin = saved && checkSource(saved).skin;
   if (!saved || !skin) return null;
-  const { css, images } = compileSource(skin, saved);
-  return { id: USER_PREFIX + id, modes: skin.modes, css, names: pageNameMarks(skin), ...(images ? { images } : {}) };
+  const { css, images, motion } = compileSource(skin, saved);
+  return { id: USER_PREFIX + id, modes: skin.modes, css, ...skinExtras(skin), motion, ...(images ? { images } : {}) };
 }

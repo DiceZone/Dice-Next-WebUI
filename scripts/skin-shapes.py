@@ -1,7 +1,8 @@
 """产生 skins/shapes.json：等高线图块与装饰文字的字母轮廓，WebUI 与 App 共用。
 
 只在需要更换图案或字母时运行：python scripts/skin-shapes.py
-需要 numpy、matplotlib、fontTools。字母取自 @fontsource/inter（SIL Open Font License 1.1）。
+需要 numpy、matplotlib、fontTools。
+粗体字母取自 @fontsource/inter，等宽字母取自 @fontsource/jetbrains-mono（均为 SIL Open Font License 1.1）。
 """
 import json
 from pathlib import Path
@@ -66,8 +67,8 @@ class Pen(BasePen):
     def _closePath(self): self.out.append('Z')
 
 
-def glyphs() -> dict:
-    font = TTFont(ROOT / 'node_modules/@fontsource/inter/files/inter-latin-800-normal.woff')
+def glyphs(file: str) -> dict:
+    font = TTFont(ROOT / 'node_modules/@fontsource' / file)
     names, shapes, cap = font.getBestCmap(), font.getGlyphSet(), font['OS/2'].sCapHeight
     scale, result = 1000 / cap, {' ': [round(shapes[names[32]].width * 1000 / cap), '']}
     for char in CHARS:
@@ -77,6 +78,7 @@ def glyphs() -> dict:
     return result
 
 
-shapes = {'contour': contour(), 'glyphs': glyphs()}
+shapes = {'contour': contour(), 'glyphs': glyphs('inter/files/inter-latin-800-normal.woff'),
+          'mono': glyphs('jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff')}
 (ROOT / 'skins/shapes.json').write_text(json.dumps(shapes, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
 print({key: len(json.dumps(value)) for key, value in shapes.items()})

@@ -1,6 +1,6 @@
 import type { SkinSource } from './pack';
 import {
-  SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_PART_NAMES, SKIN_PARTS, TEXTURE_SIZES, type Skin, type SkinIssue, type SkinMode, type SkinPart, type SkinProperty, type SkinState,
+  DRIFTS, MOTIONS, NAMED_PARTS, PARTICLES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_PART_NAMES, SKIN_PARTS, TEXTURE_SIZES, type Skin, type SkinIssue, type SkinMode, type SkinPart, type SkinProperty, type SkinState,
 } from './spec';
 
 /** 皮肤编辑器读写 skin.json 原文的方法。原文里不认识的内容一律保留。 */
@@ -50,12 +50,24 @@ export const MARK_FIELDS: Record<string, { fields: Field[]; initial: Json }> = {
   corner: { fields: [choice('at', CORNERS, 'br'), number('size', 2, 32, 8), color()], initial: { kind: 'corner', at: 'br', size: 8, color: '$primary' } },
   bracket: { fields: [choice('at', CORNERS, 'tl'), number('size', 4, 48, 12), number('width', 1, 6, 2), number('inset', 0, 24, 0), color()],
     initial: { kind: 'bracket', at: 'tl', size: 12, width: 2, color: '$primary' } },
-  text: { fields: [{ key: 'text', kind: 'text' }, choice('at', CORNERS, 'br'), number('size', 6, 160, 24), number('outline', 0, 4, 0, 0.5), number('stretch', 0.5, 1.6, 1, 0.05),
+  dots: { fields: [choice('at', CORNERS, 'tr'), number('size', 4, 24, 8), number('rows', 6, 60, 28), color()], initial: { kind: 'dots', at: 'tr', color: '$foreground/25' } },
+  text: { fields: [{ key: 'text', kind: 'text' }, choice('face', ['bold', 'mono'], 'bold'), choice('at', CORNERS, 'br'), number('size', 6, 160, 24), number('outline', 0, 4, 0, 0.5), number('stretch', 0.5, 1.6, 1, 0.05),
     number('spacing', 0, 1, 0, 0.01), choice('rotate', ['0', '90', '-90'], '0'), number('x', -64, 64, 0), number('y', -64, 64, 0), { key: 'italic', kind: 'flag' }, color()],
   initial: { kind: 'text', text: 'DICE!NEXT', at: 'br', size: 24, color: '$foreground/12' } },
+  index: { fields: [choice('at', CORNERS, 'tr'), number('size', 24, 160, 56), number('x', -64, 64, 0), number('y', -64, 64, 0), { key: 'label', kind: 'text' }, color(), color('ink')],
+    initial: { kind: 'index', at: 'tr', size: 56, color: '$primary', ink: '$foreground', label: 'DICE!NEXT' } },
 };
+/** 只有页首与登录页有页面名称与页码。 */
+export const markKinds = (part: EditablePart): string[] => Object.keys(MARK_FIELDS).filter((kind) => kind !== 'index' || NAMED_PARTS.includes(part));
+export const EFFECT_FIELDS: Record<string, { fields: Field[]; initial: Json }> = {
+  drift: { fields: [choice('to', DRIFTS, 'left'), number('speed', 2, 60, 8)], initial: { kind: 'drift', to: 'left', speed: 8 } },
+  particles: { fields: [choice('style', PARTICLES, 'float'), choice('shape', ['dot', 'square'], 'dot'), number('size', 1, 8, 2, 0.5), number('count', 5, 150, 40), number('speed', 2, 120, 16), color()],
+    initial: { kind: 'particles', style: 'float', color: '$primary/40' } },
+  scan: { fields: [number('size', 20, 400, 160), number('seconds', 3, 30, 9), color()], initial: { kind: 'scan', color: '$primary/40' } },
+};
+export const MOTION_KINDS: readonly string[] = MOTIONS;
 export const textureFields = (kind: string): Field[] => (kind === 'image'
-  ? [{ key: 'src', kind: 'image' }, number('scale', 1, 4, 1, 0.5)]
+  ? [{ key: 'src', kind: 'image' }, choice('fit', ['tile', 'cover'], 'tile'), number('scale', 1, 4, 1, 0.5)]
   : [number('size', ...(TEXTURE_SIZES[kind as keyof typeof TEXTURE_SIZES] ?? [3, 64, 12])), ...(kind === 'halftone' ? [choice('side', ['bottom', 'top'], 'bottom')] : []), color()]);
 export const GRADIENT_FIELDS: Field[] = [color('from'), color('to'), number('angle', 0, 360, 180)];
 export const BORDER_FIELDS: Field[] = [number('width', 0.5, 4, 1, 0.5), color()];

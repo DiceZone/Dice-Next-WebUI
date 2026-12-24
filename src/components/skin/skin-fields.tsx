@@ -108,7 +108,7 @@ export function Fields({ fields, value, context, onChange }: {
       if (field.kind === 'flag') return <div key={key} className="flex h-9 items-center justify-between gap-2 self-end"><Label>{label}</Label>
         <Switch aria-label={label} checked={current === true} onCheckedChange={(next) => onChange(key, next || undefined)} /></div>;
       return <div key={key} className={`min-w-0 space-y-1.5 ${field.kind === 'text' || field.kind === 'image' ? 'sm:col-span-2' : ''}`}>
-        {field.kind === 'text' ? <HelpLabel title={label} description={t('skin_editor.field_text_help')} /> : <Label>{label}</Label>}
+        {field.kind === 'text' && key === 'text' ? <HelpLabel title={label} description={t('skin_editor.field_text_help')} /> : <Label>{label}</Label>}
         {field.kind === 'number' && <NumberInput label={label} value={current} min={field.min} max={field.max} step={field.step} fallback={field.fallback} onChange={(next) => onChange(key, next)} />}
         {field.kind === 'choice' && <Choice label={label} value={String(current ?? field.fallback)} onChange={(next) => onChange(key, key === 'rotate' ? Number(next) : next)}
           options={field.options.map((option) => ({ value: option, label: key === 'rotate' ? `${option}°` : t(`skin_editor.opt_${option}`) }))} />}

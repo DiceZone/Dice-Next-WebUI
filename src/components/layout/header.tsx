@@ -12,6 +12,7 @@ import { ThemeIcon } from '@/components/theme-icon';
 import { usePanelLogout } from '@/hooks/use-panel-logout';
 import { useToast } from '@/hooks/use-toast';
 import { useLockedMode } from '@/skin/active';
+import { useMotionToggle } from '@/skin/motion';
 import { promptInstall, useCanInstall } from '@/lib/pwa-install';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { changeLanguage, SUPPORTED_LANGUAGES, type LanguageCode } from '@/i18n';
@@ -30,7 +31,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: _ws, onNavigate, tourAvailable = false, onReplayTour, mobileMenuOpen, onMobileMenuChange }) => {
   const { theme: preference, setTheme } = zustandAppStore();
-  const lockedTheme = useLockedMode();
+  const lockedTheme = useLockedMode(), motion = useMotionToggle();
   const theme = lockedTheme ?? preference;
   const { t, i18n } = useTranslation();
   const toast = useToast();
@@ -131,6 +132,10 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
         {/* Language switcher */}
         <LanguageSwitcher />
 
+        {motion && <Button variant="ghost" className="h-8 gap-1.5 px-2 sm:h-10" data-testid="header-motion" onClick={motion.toggle} title={motion.label} aria-label={motion.label}>
+          <motion.icon className="h-4 w-4" /><span className="hidden xl:inline">{motion.label}</span>
+        </Button>}
+
         {/* The tour only auto-opens once, but remains available on demand. */}
         {tourAvailable && (
           <Button
@@ -164,6 +169,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
           <DropdownMenuContent align="end" className="min-w-48">
             {canInstall && <DropdownMenuItem onSelect={() => void install()} data-testid="header-install-menu"><MonitorDown className="mr-2 h-4 w-4" />{t('pwa.install')}</DropdownMenuItem>}
             <DropdownMenuItem data-testid="header-theme-menu" onSelect={toggleTheme} className={lockedTheme ? 'gap-2 opacity-50' : 'gap-2'}>{themeControl()}</DropdownMenuItem>
+            {motion && <DropdownMenuItem data-testid="header-motion-menu" onSelect={motion.toggle}><motion.icon className="mr-2 h-4 w-4" />{motion.label}</DropdownMenuItem>}
             {tourAvailable && <DropdownMenuItem onSelect={onReplayTour}><CircleHelp className="mr-2 h-4 w-4" />{t('onboarding.replay')}</DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{t('language.label')}</DropdownMenuLabel>

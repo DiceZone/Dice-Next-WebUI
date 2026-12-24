@@ -1327,6 +1327,59 @@ test('a dark-only skin keeps the dark mode and explains why it cannot be switche
   await expect(page.locator('html')).not.toHaveClass(/dark/);
 });
 
+test('skin effects can be stopped at once and stay stopped', async ({ page }, testInfo) => {
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  const root = page.locator('html'), card = page.locator('[data-setting-anchor="webui-skin"]');
+  const running = () => page.evaluate(() => document.getAnimations().filter((item) => item.playState === 'running' && item.effect?.target?.closest?.('[data-skin-backdrop]')).length);
+  await expect(page.locator('[data-skin-backdrop]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '停止特效' })).toHaveCount(0);
+  await card.getByRole('radio', { name: /^战术/ }).click();
+  await expect.poll(running).toBeGreaterThan(0);
+
+  if (testInfo.project.name === 'mobile') {
+    await page.getByTestId('header-more').click();
+    await page.getByRole('menuitem', { name: '停止特效' }).click();
+  } else await page.locator('header').getByRole('button', { name: '停止特效' }).click();
+  await expect(root).toHaveAttribute('data-skin-still', '');
+  await expect.poll(running).toBe(0);
+  await page.reload();
+  await expect(card.getByRole('button', { name: '播放特效' })).toBeVisible();
+  await expect(root).toHaveAttribute('data-skin-still', '');
+  expect(await running()).toBe(0);
+  await card.getByRole('button', { name: '播放特效' }).click();
+  await expect.poll(running).toBeGreaterThan(0);
+
+  // 系统要求减少动态效果时，不播放也不需要按钮；扫描线停在画面之外。
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(card.getByRole('radio', { name: /^战术/ })).toBeVisible();
+  await expect(card.getByRole('button', { name: /特效/ })).toHaveCount(0);
+  await expect.poll(running).toBe(0);
+  expect(await page.locator('[data-effect="scan"]').evaluate((node) => { const box = node.getBoundingClientRect(), frame = node.parentElement.getBoundingClientRect(); return box.bottom <= frame.top + 1 || box.top >= frame.bottom - 1 || getComputedStyle(node).display === 'none'; })).toBe(true);
+});
+
+test('the login page follows the skin and offers to stop its effects', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^战术/ }).click();
+  await expect(page.locator('#dn-skin')).toHaveCount(1);
+  await page.route('**/api/auth/status', (route) => route.fulfill({ json: { code: 0, data: { required: true, authed: false } } }));
+  await page.reload();
+  const login = page.locator('[data-skin="login"]'), form = page.locator('[data-skin="login.card"]');
+  await expect(form).toBeVisible();
+  const [frame, box] = [await login.boundingBox(), await form.boundingBox()];
+  const wide = page.viewportSize().width >= 960;
+  expect(Math.abs(box.x + box.width / 2 - (frame.x + frame.width / 2)) > 100).toBe(wide);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: '停止特效' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-skin-still', '');
+  await expect(page.getByRole('button', { name: '播放特效' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('a skin can be made, exported, deleted and imported again', async ({ page }, testInfo) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -1404,7 +1457,8 @@ test('extra style sheets cannot request anything outside the skin', async ({ pag
     @supports (color: red) { body { filter: url(${at}/filter#a); } }
     @layer extra { body { background: url(${at}/layer) !important; } }
     main { background: url(${at}/parent); & h1 { background: url(${at}/nested); } outline: 3px solid rgb(1, 2, 3) !important; }
-    header { outline: 2px dashed rgb(4, 5, 6) !important; }`;
+    @keyframes probe { to { opacity: .5; } }
+    header { outline: 2px dashed rgb(4, 5, 6) !important; animation: probe 9s infinite; }`;
   const skin = JSON.stringify({ format: 1, id: 'probe', name: '附加样式', colors: { light: {}, dark: {} }, parts: {} });
   const zip = await page.evaluate(async ([skin, css]) => {
     const { buildPack } = await import('/src/skin/pack.ts');
@@ -1419,6 +1473,11 @@ test('extra style sheets cannot request anything outside the skin', async ({ pag
   await expect(style).toHaveCount(1);
   // 正常样式照常生效。
   await expect.poll(() => page.locator('header').first().evaluate((node) => getComputedStyle(node).outlineStyle)).toBe('dashed');
+  // 附加样式表里的动画也会随“停止特效”停止。
+  const playing = () => page.locator('header').first().evaluate((node) => getComputedStyle(node).animationName);
+  expect(await playing()).toBe('probe');
+  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('button', { name: '停止特效' }).click();
+  await expect.poll(playing).toBe('none');
   const written = await style.evaluate((node) => node.textContent);
   expect(written).not.toMatch(/skin-probe\.invalid\/|@import|@font-face|@layer/);
   await page.reload();

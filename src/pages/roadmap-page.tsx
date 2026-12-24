@@ -2,8 +2,9 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { RefreshCw, Loader2, CheckCircle2, Circle, Map, ChevronDown, ChevronRight } from 'lucide-react';
+import { RefreshCw, CheckCircle2, Circle, Map, ChevronDown, ChevronRight } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
+import { LoadingState } from '@/components/ui/state';
 
 interface Item { done: boolean; text: string; }
 interface Section { title: string; items: Item[]; subLabels: Record<number, string>; }
@@ -117,7 +118,7 @@ export const RoadmapPage: React.FC = () => {
         </Button>} />
 
       {loading ? (
-        <div className="flex items-center justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+        <LoadingState />
       ) : !data ? (
         <div className="flex flex-col items-center justify-center py-16 text-center text-muted-foreground">
           <Map className="h-12 w-12 mb-3" /><p>{t('common.load_fail')}</p>
@@ -130,8 +131,8 @@ export const RoadmapPage: React.FC = () => {
               <span className="text-sm font-medium">{t('roadmap.overall')}</span>
               <span className="text-sm text-muted-foreground">{data.done} / {data.total} · {pct}%</span>
             </div>
-            <div className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
-              <div className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${pct}%` }} />
+            <div data-skin="progress" className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
+              <div data-skin="progress.bar" data-skin-own="bg" className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${pct}%` }} />
             </div>
           </div>
 

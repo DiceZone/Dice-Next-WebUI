@@ -33,6 +33,7 @@ import { MarkdownToolbar, useMarkdownEditing } from '@/components/reply/markdown
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { PREVIEW_PLATFORMS, readReplyPreview, previewMessages, isFormFeedVariable, type PreviewPlatform, type ReplyPreview } from '@/lib/reply-preview';
 import { Switch } from '@/components/ui/switch';
+import { LoadingState } from '@/components/ui/state';
 import { MarkdownExample } from '@/components/reply/markdown-example';
 import { reasonReplyBase, resolveOutcomeText, resolveOutcomeInheritance, type OutcomeText, type ResolvedOutcomeText } from '@/lib/outcome-replies';
 import { templateLocalNames } from '@/lib/legacy-templates';
@@ -427,7 +428,7 @@ export const CommandsPage: React.FC = () => {
           {cat === ALL_TAB && !loading && !tourActive && rowsLocale !== lang && <p role="alert" className="text-sm text-destructive">{t('commands.metadata_unavailable')}</p>}
           {cat === ALL_TAB && personaId === 0 && <p className="text-sm text-muted-foreground">{t('help_library.moved')}{' '}<a className="text-primary underline underline-offset-4" href="#/help">{t('help_library.open')}</a></p>}
           {allLoading ? (
-            <div className="flex items-center justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+            <LoadingState />
           ) : (
             <div className="rt-frame rounded-lg border overflow-x-auto">
               <table className="rt rt-record w-full text-sm" style={cat === ALL_TAB ? { tableLayout: 'fixed' } : undefined}>
@@ -526,7 +527,7 @@ export const CommandsPage: React.FC = () => {
           )}
         </div>
       ) : loading ? (
-        <div className="flex items-center justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+        <LoadingState />
       ) : (
         <div className="space-y-3">
         {searching && <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">

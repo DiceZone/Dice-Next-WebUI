@@ -1133,9 +1133,12 @@
   "skin": {
     "title": "Skin",
     "desc": "Change how buttons, cards, menus and other controls look. Applies to this browser only.",
-    "help": "A skin changes colors, outlines, textures and markers. Page layout and features stay the same. Light and dark are still set under Theme; a skin with only one of them stays in that mode.",
+    "help": "A skin changes colors, outlines, textures, markers and motion, including on the sign-in page. Page layout and features stay the same. If a skin has effects, the Stop effects button in the top bar or on the sign-in page turns them off, and the choice is saved in this browser. Light and dark are still set under Theme; a skin with only one of them stays in that mode.",
     "recover": "Open the address with ?skin=off at the end to return to the default skin.",
     "default_desc": "The original panel look.",
+    "motion_stop": "Stop effects",
+    "motion_play": "Play effects",
+    "motion_reduced": "Your system asks for reduced motion, so the effects of this skin are not played.",
     "only_light": "This skin only has a light mode, so dark mode is unavailable. Choose another skin to switch.",
     "only_dark": "This skin only has a dark mode, so light mode is unavailable. Choose another skin to switch."
   },

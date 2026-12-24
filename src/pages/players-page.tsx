@@ -20,6 +20,7 @@ import { ChatTab } from '@/pages/groups-page';
 import { PlatformIcon, platformLabel } from '@/components/platform-icon';
 import { EntityAvatar } from '@/components/entity-avatar';
 import { PageHeader } from '@/components/ui/page-header';
+import { LoadingState } from '@/components/ui/state';
 
 interface Player {
   platform: string;
@@ -222,7 +223,7 @@ const PlayerDetailView: React.FC<{
       </TabsList>
       <TabsContent value={tab} className="mt-0">
       {loading || !detail ? (
-        <div className="flex items-center justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>
+        <LoadingState />
       ) : (
         <div className="text-sm">
           {tab === 'info' && <>
@@ -571,7 +572,7 @@ export const PlayersPage: React.FC = () => {
       <Select value={sortCol} onValueChange={(v) => void change(() => setSortCol(v))}><SelectTrigger aria-label={t('common.sort')} className="w-40"><SelectValue /></SelectTrigger><SelectContent>{[['nickname','common.nickname'],['userId','common.user_id'],['trustLevel','players.col_trust'],['favor','players.col_favor'],['cmdCount','common.command_count'],['lastCmdAt','players.col_last']].map(([value,label]) => <SelectItem key={value} value={value}>{t(label)}</SelectItem>)}</SelectContent></Select>
       <Button variant="outline" onClick={() => void change(() => setSortDir(sortDir === 'asc' ? 'desc' : 'asc'))}>{t(sortDir === 'asc' ? 'common.ascending' : 'common.descending')}</Button>
     </div>
-    {loading && !rows.length ? <Loader2 className="mx-auto my-16 h-8 w-8 animate-spin" /> : !shown.length ? <Card className="p-16 text-center text-sm text-muted-foreground">{t('players.empty')}</Card> :
+    {loading && !rows.length ? <div className="text-center"><span data-skin="loading" className="contents"><Loader2 className="mx-auto my-16 h-8 w-8 animate-spin" /></span></div> : !shown.length ? <Card className="p-16 text-center text-sm text-muted-foreground">{t('players.empty')}</Card> :
       <div data-tour="players-list" className={`grid items-start gap-4 ${view === 'split' ? 'lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)]' : ''}`}>
         <div hidden={view === 'card' && detailOpen} data-skin={view === 'split' ? 'card' : undefined} className={view === 'split' ? 'min-w-0 rounded-lg border bg-card p-2' : 'min-w-0'}>
           <div className={view === 'split' ? 'max-h-[260px] space-y-1 overflow-y-auto lg:max-h-[65vh]' : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3'}>

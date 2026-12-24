@@ -4,17 +4,18 @@ import { Plus } from 'lucide-react';
 import { CollapsibleEditorItem, ItemActions } from '@/components/adapter/qq-editor-shared';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { BORDER_FIELDS, type EditablePart, GRADIENT_FIELDS, isJson, type Json, MARK_FIELDS, partSpec, SHADOW_FIELDS, textureFields } from '@/skin/edit';
-import { MAX_MARKS, type SkinProperty, type SkinState, TEXTURE_SIZES } from '@/skin/spec';
+import { BORDER_FIELDS, type EditablePart, EFFECT_FIELDS, GRADIENT_FIELDS, isJson, type Json, MARK_FIELDS, markKinds, MOTION_KINDS, partSpec, SHADOW_FIELDS, textureFields } from '@/skin/edit';
+import { MAX_MARKS, PLACES, type SkinProperty, type SkinState, SPINNERS, TEXTURE_SIZES } from '@/skin/spec';
 import { Choice, ColorInput, type FieldContext, Fields, ImageChoice, NumberInput } from './skin-fields';
 
 const KEEP = 'keep', NONE = 'none';
 
-interface PropertyProps { property: SkinProperty; value: unknown; state: SkinState | null; context: FieldContext; onChange: (value: unknown) => void }
+interface PropertyProps { part: EditablePart; property: SkinProperty; value: unknown; state: SkinState | null; context: FieldContext; onChange: (value: unknown) => void }
 
 /** 一项可以更改的内容：先选择使用方式，再填写细节。 */
-function Property({ property, value, state, context, onChange }: PropertyProps) {
+function Property({ part, property, value, state, context, onChange }: PropertyProps) {
   const { t } = useTranslation();
   const label = t(`skin_editor.prop_${property}`), body: Json = isJson(value) ? value : {};
   const patch = (key: string, next: unknown) => { const copy = { ...body, [key]: next }; if (next === undefined) delete copy[key]; onChange(copy); };
@@ -32,7 +33,42 @@ function Property({ property, value, state, context, onChange }: PropertyProps) 
       {detail}
     </section>;
 
+  const list = Array.isArray(value) ? (value as unknown[]) : [];
+  /** 逐项编辑的清单；[kinds] 是可以添加的种类。 */
+  const items = (types: typeof MARK_FIELDS, kinds: string[], add: string, note: (kind: string) => ReactNode = () => null) => {
+    const kindOf = (item: unknown) => (isJson(item) && String(item.kind) in types ? String(item.kind) : Object.keys(types)[0]);
+    return <div className="space-y-2">
+      {list.map((item, i) => <CollapsibleEditorItem key={i} title={`${i + 1}. ${t(`skin_editor.opt_${kindOf(item)}`)}`} defaultOpen={list.length === 1}
+        actions={<ItemActions index={i} count={list.length} onMove={(delta) => { const next = [...list]; [next[i], next[i + delta]] = [next[i + delta], next[i]]; onChange(next); }}
+          onRemove={() => onChange(list.length === 1 ? undefined : list.filter((_, at) => at !== i))} />}>
+        {note(kindOf(item))}
+        <Fields fields={types[kindOf(item)].fields} value={isJson(item) ? item : {}} context={context}
+          onChange={(key, next) => onChange(list.map((old, at) => { if (at !== i || !isJson(old)) return old; const copy = { ...old, [key]: next }; if (next === undefined) delete copy[key]; return copy; }))} />
+      </CollapsibleEditorItem>)}
+      {kinds.length > 0 && <DropdownMenu>
+        <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm"><Plus className="mr-1.5 h-4 w-4" />{t(`skin_editor.${add}`)}</Button></DropdownMenuTrigger>
+        <DropdownMenuContent align="start">{kinds.map((kind) => <DropdownMenuItem key={kind} onSelect={() => onChange([...list, types[kind].initial])}>{t(`skin_editor.opt_${kind}`)}</DropdownMenuItem>)}</DropdownMenuContent>
+      </DropdownMenu>}
+    </div>;
+  };
+  const choice = (options: readonly string[]) => layout([keep, ...options.map(option)], status === KEEP ? KEEP : String(value), (next) => next);
+
   switch (property) {
+    case 'place': return choice(PLACES);
+    case 'spinner': return choice(SPINNERS);
+    case 'thickness': return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => 4,
+      status !== KEEP && <NumberInput label={label} value={value} min={1} max={16} fallback={4} onChange={onChange} />);
+    case 'label': return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => 'LOADING',
+      status !== KEEP && <Input aria-label={label} className="h-9 font-mono text-sm" maxLength={24} value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} />);
+    case 'motion': return layout([keep, ...MOTION_KINDS.map(option)], status === 'custom' ? String(body.kind) : KEEP, (next) => (next === 'wipe' ? { kind: next } : { kind: next, color: body.color ?? '$primary' }),
+      status === 'custom' && (body.kind === 'wipe' ? <p className="text-xs text-muted-foreground">{t('skin_editor.wipe_note')}</p>
+        : <ColorInput label={t('skin_editor.field_color')} value={body.color} context={context} onChange={(next) => patch('color', next)} />));
+    case 'effects': {
+      const used = new Set(list.map((item) => isJson(item) && item.kind));
+      return layout([keep, custom], status === 'custom' ? 'custom' : KEEP, () => [EFFECT_FIELDS.particles.initial],
+        status === 'custom' && items(EFFECT_FIELDS, Object.keys(EFFECT_FIELDS).filter((kind) => !used.has(kind)), 'add_effect',
+          (kind) => kind === 'drift' && <p className="mb-3 text-xs text-muted-foreground">{t('skin_editor.drift_note')}</p>));
+    }
     case 'fill': {
       const gradient = isJson(value) && 'from' in value;
       return layout([keep, none, option('solid'), option('gradient')], status === 'custom' ? (gradient ? 'gradient' : 'solid') : status,
@@ -76,22 +112,8 @@ function Property({ property, value, state, context, onChange }: PropertyProps) 
         </>}
       </>);
     }
-    case 'marks': {
-      const list = Array.isArray(value) ? (value as unknown[]) : [];
-      const name = (mark: unknown) => t(`skin_editor.opt_${isJson(mark) && String(mark.kind) in MARK_FIELDS ? String(mark.kind) : 'bar'}`);
-      return layout([keep, none, custom], status, () => [MARK_FIELDS.bar.initial], status === 'custom' && <div className="space-y-2">
-        {list.map((mark, i) => <CollapsibleEditorItem key={i} title={`${i + 1}. ${name(mark)}`} defaultOpen={list.length === 1}
-          actions={<ItemActions index={i} count={list.length} onMove={(delta) => { const next = [...list]; [next[i], next[i + delta]] = [next[i + delta], next[i]]; onChange(next); }}
-            onRemove={() => onChange(list.length === 1 ? undefined : list.filter((_, at) => at !== i))} />}>
-          <Fields fields={(MARK_FIELDS[isJson(mark) ? String(mark.kind) : 'bar'] ?? MARK_FIELDS.bar).fields} value={isJson(mark) ? mark : {}} context={context}
-            onChange={(key, next) => onChange(list.map((item, at) => { if (at !== i || !isJson(item)) return item; const copy = { ...item, [key]: next }; if (next === undefined) delete copy[key]; return copy; }))} />
-        </CollapsibleEditorItem>)}
-        {list.length < MAX_MARKS && <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm"><Plus className="mr-1.5 h-4 w-4" />{t('skin_editor.add_mark')}</Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="start">{Object.entries(MARK_FIELDS).map(([kind, { initial }]) => <DropdownMenuItem key={kind} onSelect={() => onChange([...list, initial])}>{t(`skin_editor.opt_${kind}`)}</DropdownMenuItem>)}</DropdownMenuContent>
-        </DropdownMenu>}
-      </div>);
-    }
+    case 'marks': return layout([keep, none, custom], status, () => [MARK_FIELDS.bar.initial],
+      status === 'custom' && items(MARK_FIELDS, list.length < MAX_MARKS ? markKinds(part) : [], 'add_mark'));
     case 'pad': {
       const sides = Array.isArray(value) && value.length === 4 ? (value as unknown[]) : [0, 1, 2, 3].map(() => (typeof value === 'number' ? value : 0));
       return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => [0, 0, 0, 12],
@@ -118,5 +140,5 @@ function Property({ property, value, state, context, onChange }: PropertyProps) 
 export function SkinPartEditor({ part, state, value, context, onChange }: {
   part: EditablePart; state: SkinState | null; value: Json; context: FieldContext; onChange: (property: SkinProperty, value: unknown) => void;
 }) {
-  return <div>{partSpec(part).allows.map((property) => <Property key={`${part}-${state}-${property}`} property={property} value={value[property]} state={state} context={context} onChange={(next) => onChange(property, next)} />)}</div>;
+  return <div>{partSpec(part).allows.filter((property) => !state || property !== 'motion').map((property) => <Property key={`${part}-${state}-${property}`} part={part} property={property} value={value[property]} state={state} context={context} onChange={(next) => onChange(property, next)} />)}</div>;
 }

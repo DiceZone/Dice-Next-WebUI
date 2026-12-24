@@ -8,25 +8,29 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
+import { LoadingState } from '@/components/ui/state';
 import { Switch } from '@/components/ui/switch';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { SKIN_STYLE_ID } from '@/skin/active';
-import type { PageNameMark } from '@/skin/compile';
+import type { PageNameMark, SkinEffects } from '@/skin/compile';
+import { SkinBackdrop } from '@/components/skin/skin-backdrop';
 import * as draw from '@/skin/draw';
 import type { EditablePart } from '@/skin/edit';
+import { useStill } from '@/skin/motion';
 import { pageNameStyle } from '@/skin/page-name';
 import { SKIN_PARTS, type SkinMode, type SkinPart } from '@/skin/spec';
 
 export const PREVIEW_WIDTHS = { desktop: 1080, phone: 390 } as const;
 
 /** 预览放在独立的框架里：编辑中的皮肤不会影响编辑器本身，手机宽度也会如实套用。 */
-export function SkinPreview({ css, names, mode, device, onPick }: {
-  css: string; names: readonly PageNameMark[]; mode: SkinMode; device: keyof typeof PREVIEW_WIDTHS; onPick: (part: EditablePart) => void;
+export function SkinPreview({ css, names, effects, scene, mode, device, onPick }: {
+  css: string; names: readonly PageNameMark[]; effects: SkinEffects; scene: 'panel' | 'login'; mode: SkinMode; device: keyof typeof PREVIEW_WIDTHS; onPick: (part: EditablePart) => void;
 }) {
   const { t, i18n } = useTranslation();
   const holder = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null);
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const [room, setRoom] = useState(0);
+  const still = useStill((state) => state.still);
   const width = PREVIEW_WIDTHS[device], scale = room ? Math.min(1, room / width) : 1;
 
   useEffect(() => {
@@ -60,9 +64,10 @@ export function SkinPreview({ css, names, mode, device, onPick }: {
     if (!page) return;
     page.documentElement.lang = i18n.resolvedLanguage || i18n.language;
     page.documentElement.classList.toggle('dark', mode === 'dark');
+    page.documentElement.toggleAttribute('data-skin-still', still);
     const style = page.getElementById(SKIN_STYLE_ID);
     if (style && style.textContent !== css) style.textContent = css;
-  }, [root, css, mode, i18n.resolvedLanguage, i18n.language]);
+  }, [root, css, mode, still, i18n.resolvedLanguage, i18n.language]);
 
   const pick = (event: MouseEvent) => {
     const target = event.target as Element;
@@ -73,11 +78,29 @@ export function SkinPreview({ css, names, mode, device, onPick }: {
   return <div ref={holder} data-testid="skin-preview" className="h-[70dvh] min-h-80 w-full overflow-hidden rounded-lg border">
     <iframe ref={frame} title={t('common.preview')} srcDoc="<!doctype html><html><head></head><body></body></html>" onLoad={load}
       style={{ width, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: '0 0', marginInline: scale === 1 ? 'auto' : undefined, display: 'block', border: 0 }} />
-    {root && createPortal(<div onClickCapture={pick}><Sample names={names} phone={device === 'phone'} /></div>, root)}
+    {root && createPortal(<div onClickCapture={pick}>{scene === 'login' ? <LoginSample effects={effects.login ?? []} /> : <Sample names={names} effects={effects.page ?? []} phone={device === 'phone'} />}</div>, root)}
   </div>;
 }
 
-function Sample({ names, phone }: { names: readonly PageNameMark[]; phone: boolean }) {
+/** 登录页的样子，不能实际登录。 */
+function LoginSample({ effects }: { effects: NonNullable<SkinEffects['login']> }) {
+  const { t } = useTranslation();
+  return <div data-skin="login" className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-background px-4 text-foreground">
+    <div aria-hidden className="login-orb login-orb-a" /><div aria-hidden className="login-orb login-orb-b" />
+    <SkinBackdrop part="login" effects={effects} />
+    <div data-skin="login.card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
+      <div className="mb-7 text-center"><img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" /><p className="text-2xl font-bold tracking-tight">Dice!Next</p>
+        <p className="mt-0.5 text-sm font-medium text-muted-foreground">{t('header.panel_title')}</p></div>
+      <p className="mb-1.5 text-sm font-medium">{t('auth.password')}</p>
+      <input data-skin="input" readOnly aria-label={t('auth.password')} placeholder={t('auth.prompt')} className="mb-4 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none transition-shadow focus:ring-2 focus:ring-ring/40" />
+      <label className="mb-4 flex items-center gap-2 text-sm text-muted-foreground"><input type="checkbox" checked readOnly />{t('auth.trust_device')}</label>
+      <button type="button" data-skin="button.primary" className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90">{t('auth.login')}</button>
+    </div>
+    <p className="relative mt-6 text-xs text-muted-foreground">Dice!Next © 2025-2026 DiceZone</p>
+  </div>;
+}
+
+function Sample({ names, effects, phone }: { names: readonly PageNameMark[]; effects: NonNullable<SkinEffects['page']>; phone: boolean }) {
   const { t } = useTranslation();
   const [on, setOn] = useState(true), [checked, setChecked] = useState(true), [nav, setNav] = useState(0), [tab, setTab] = useState(0);
   const header = useMemo(() => pageNameStyle(names, 'OVERVIEW', draw), [names]);
@@ -96,6 +119,7 @@ function Sample({ names, phone }: { names: readonly PageNameMark[]; phone: boole
         <button type="button" data-skin="input" className="flex h-9 w-full max-w-md items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground"><Search className="h-4 w-4" />{t('common.search')}</button>
         <Button variant="ghost" size="icon" aria-label={t('skin_editor.light')} className="ml-auto h-9 w-9"><Sun className="h-4 w-4" /></Button>
       </header>
+      <div className="relative isolate flex min-h-0 flex-1 flex-col"><SkinBackdrop part="page" effects={effects} />
       <main data-skin="page" className="v2-main flex-1 space-y-5 overflow-y-auto overflow-x-hidden p-4 sm:p-6">
         <div data-skin="page.header" style={header} className="min-w-0">
           <h1 data-skin="page.title" className="flex w-fit items-center gap-3 text-2xl font-semibold leading-snug tracking-tight sm:text-[28px]">{t('nav.dashboard')}</h1>
@@ -138,7 +162,8 @@ function Sample({ names, phone }: { names: readonly PageNameMark[]; phone: boole
             </div>
           </div>
         </div>
-      </main>
+        <Card><CardContent className="p-0"><LoadingState className="py-10" /></CardContent></Card>
+      </main></div>
     </div>
   </div>;
 }

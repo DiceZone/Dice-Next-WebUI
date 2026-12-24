@@ -1,6 +1,6 @@
 import shapes from '../../skins/shapes.json';
 import { parseHex } from './color';
-import { type Corner, HALFTONE_ROWS, type SkinMark, type SkinTextMark } from './spec';
+import { type Corner, HALFTONE_ROWS, LOGIN_NAME, SKIN_PAGES, type SkinIndexMark, type SkinMark, type SkinTextMark } from './spec';
 
 /** 样式表里的一层背景：图片、位置、大小、重复方式。 */
 export type Layer = [image: string, position: string, size: string, repeat: string];
@@ -15,7 +15,7 @@ export const paint = (attribute: 'fill' | 'stroke', hex: string): string => {
 const svg = (width: number, height: number, body: string, box = ''): string =>
   dataUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'${box}>${body}</svg>`);
 
-const GLYPHS = shapes.glyphs as unknown as Record<string, [advance: number, path: string]>;
+const GLYPHS = { bold: shapes.glyphs, mono: shapes.mono } as unknown as Record<SkinTextMark['face'], Record<string, [advance: number, path: string]>>;
 /** 斜体的倾斜程度，约 10 度。 */
 const SLANT = 0.18;
 
@@ -25,28 +25,66 @@ const place = (at: Corner, x: number, y: number): string => {
   return `${axis(at.endsWith('r'), x)} ${axis(at.startsWith('b'), y)}`;
 };
 
+/** 一行字母的轮廓与宽度；size 为大写字母的高度。 */
+function letters(content: string, { face, size, stretch, spacing, slant = 0, x: left, y: top }: {
+  face: SkinTextMark['face']; size: number; stretch: number; spacing: number; slant?: number; x: number; y: number;
+}): [path: string, width: number] {
+  const scale = size / 1000;
+  let x = 0, path = '';
+  for (const char of content) {
+    const [advance, outline] = GLYPHS[face][char] ?? [0, ''];
+    path += outline.replace(/(-?\d+) (-?\d+)/g, (_, px: string, py: string) =>
+      `${round1(left + x + (Number(px) * stretch + (1000 - Number(py)) * slant) * scale)} ${round1(top + Number(py) * scale)}`);
+    x += advance * stretch * scale + spacing * size;
+  }
+  return [path, Math.max(0, x - spacing * size)];
+}
+
 /** 会画到基线以下的字符。 */
 const DESCENDS = /[()/[\]_|Q%&?]/;
 /** 页面名称最多占页首宽度的比例，避免在窄屏上压住标题。 */
 export const PAGE_NAME_SPAN = 62;
+/** 页码组合颜色较实，在页首里最多占的比例；标题会为它让出位置。 */
+export const INDEX_SPAN = 40;
 
 /** 装饰文字。用字母轮廓绘制，不受系统字体影响；[content] 必须先经过 drawableText。 */
 export function textLayer(mark: SkinTextMark, content: string): Layer {
-  const { size, stretch, outline } = mark;
-  const scale = size / 1000, margin = Math.ceil((DESCENDS.test(content) ? size * 0.25 : 0) + outline), slant = mark.italic ? SLANT : 0;
-  let x = 0, path = '';
-  for (const char of content) {
-    const [advance, outlinePath] = GLYPHS[char] ?? [0, ''];
-    path += outlinePath.replace(/(-?\d+) (-?\d+)/g, (_, px: string, py: string) =>
-      `${round1(margin + x + (Number(px) * stretch + (1000 - Number(py)) * slant) * scale)} ${round1(margin + Number(py) * scale)}`);
-    x += advance * stretch * scale + mark.spacing * size;
-  }
-  const width = Math.ceil(Math.max(0, x - mark.spacing * size) + slant * size) + margin * 2, height = Math.ceil(size) + margin * 2;
+  const { size, outline } = mark;
+  const margin = Math.ceil((DESCENDS.test(content) ? size * 0.25 : 0) + outline), slant = mark.italic ? SLANT : 0;
+  const [path, length] = letters(content, { ...mark, slant, x: margin, y: margin });
+  const width = Math.ceil(length + slant * size) + margin * 2, height = Math.ceil(size) + margin * 2;
   const style = outline ? `fill='none' ${paint('stroke', mark.color)} stroke-width='${outline}'` : paint('fill', mark.color);
   const turned = mark.rotate !== 0;
   const turn = turned ? ` transform='${mark.rotate === 90 ? `translate(${height} 0) rotate(90)` : `translate(0 ${width}) rotate(-90)`}'` : '';
   const [w, h] = turned ? [height, width] : [width, height];
   return [svg(w, h, `<path d='${path}' ${style}${turn}/>`), place(mark.at, mark.x - margin, mark.y - margin), `${w}px ${h}px`, 'no-repeat'];
+}
+
+/** 页码组合的高度与页码字高之比。App 的 skin_painter.dart 使用相同的排版。 */
+export const INDEX_HEIGHT = 1.04;
+/** 页码与页面名称的组合。登录页为 00，其余页面按 SKIN_PAGES 的顺序编号。 */
+export function indexLayer(mark: SkinIndexMark, name: string): Layer {
+  const { size, ink } = mark, two = (value: number) => String(value).padStart(2, '0');
+  const at = name === LOGIN_NAME ? '00' : two(SKIN_PAGES.indexOf(name) + 1);
+  // 圆形数字会稍微超出上缘。
+  const edge = Math.ceil(size * 0.02);
+  const [number, reach] = letters(at, { face: 'bold', size, stretch: 1.1, spacing: 0, x: 0, y: edge });
+  const side = reach + size * 0.16;
+  const [title, titleWidth] = letters(name, { face: 'bold', size: size * 0.4, stretch: 1.2, spacing: 0.03, x: size * 0.42, y: edge + size * 0.64 });
+  const [counter, counterWidth] = letters(`// ${at} / ${two(SKIN_PAGES.length)}`, { face: 'mono', size: size * 0.16, stretch: 1, spacing: 0.1, x: side, y: edge + size * 0.34 });
+  const [label, labelWidth] = letters(mark.label, { face: 'mono', size: size * 0.12, stretch: 1, spacing: 0.2, x: side, y: edge + size * 0.08 });
+  const width = Math.ceil(Math.max(size * 0.42 + titleWidth, side + Math.max(counterWidth, labelWidth))), height = Math.ceil(size * INDEX_HEIGHT) + edge;
+  const body = `<path d='${number}' ${paint('fill', mark.color)}/><g ${paint('fill', ink)}><path d='${title}'/><path d='${counter}'/><path d='${label}' opacity='.6'/></g>`;
+  return [svg(width, height, body), place(mark.at, mark.x, mark.y - (mark.at.startsWith('t') ? edge : 0)), `${width}px ${height}px`, 'no-repeat'];
+}
+
+/** 从所在角向内逐渐变淡的点阵。 */
+export function dotsLayer({ at, size, rows, color }: Extract<SkinMark, { kind: 'dots' }>): Layer {
+  const reach = size * rows, x = at.endsWith('r') ? 1 : 0, y = at.startsWith('b') ? 1 : 0, all = `width='${reach}' height='${reach}'`;
+  const body = `<defs><pattern id='p' width='${size}' height='${size}' patternUnits='userSpaceOnUse'><circle cx='${size / 2}' cy='${size / 2}' r='${round(size / 7)}' ${paint('fill', color)}/></pattern>`
+    + `<radialGradient id='g' cx='${x}' cy='${y}' r='1'><stop stop-color='#fff'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient>`
+    + `<mask id='m'><rect ${all} fill='url(#g)'/></mask></defs><rect ${all} fill='url(#p)' mask='url(#m)'/>`;
+  return [svg(reach, reach, body), place(at, 0, 0), `${reach}px ${reach}px`, 'no-repeat'];
 }
 
 export function bracketLayer(mark: Extract<SkinMark, { kind: 'bracket' }>): Layer {
