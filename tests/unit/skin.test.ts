@@ -9,8 +9,11 @@ import {
   useActiveSkin,
 } from '../../src/skin/active';
 import { builtinSkins, compileBuiltin } from '../../src/skin/builtin';
-import { compileSkin } from '../../src/skin/compile';
-import { parseSkin } from '../../src/skin/parse';
+import routes from '../../src/routes/route-manifest.json';
+import { compileSkin, pageNameMarks } from '../../src/skin/compile';
+import { textLayer } from '../../src/skin/draw';
+import { PAGE_NAMES, pageName } from '../../src/skin/page-name';
+import { drawableText, parseSkin } from '../../src/skin/parse';
 import { skinPart } from '../../src/skin/part';
 import { DEFAULT_COLORS, SKIN_PARTS, SKIN_STATES, type Skin } from '../../src/skin/spec';
 
@@ -143,6 +146,41 @@ describe('skin stylesheet', () => {
     expect(compileSkin(skinOf({ button: { shape: { style: 'round', size: 8 } } }))).not.toContain(
       'outline:2px',
     );
+  });
+});
+
+describe('page names', () => {
+  it('names every page with letters that can be drawn', () => {
+    for (const { path } of routes) {
+      const name = PAGE_NAMES[path];
+      expect(name, path).toBeTruthy();
+      expect(drawableText(name), path).toBe(name);
+    }
+  });
+
+  it('falls back to the parent page', () => {
+    expect(pageName('/ai/unknown')).toBe(PAGE_NAMES['/ai']);
+    expect(pageName('/nowhere')).toBe(PAGE_NAMES['/']);
+    expect(pageName('/')).toBe(PAGE_NAMES['/']);
+  });
+
+  it('leaves the image to the page header and only fixes its place', () => {
+    const skin = skinOf({
+      'page.header': { marks: [{ kind: 'text', text: '{page}', at: 'tr', size: 50, x: 4 }] },
+    });
+    const [light, dark] = pageNameMarks(skin);
+    expect([light.variable, dark.variable]).toEqual(['--skin-page-light-0', '--skin-page-dark-0']);
+    const css = compileSkin(skin);
+    expect(css).toContain('var(--skin-page-light-0,none)');
+    expect(css).toContain('var(--skin-page-dark-0-size,0 0)');
+    expect(css).toContain('min-height:min(50px,10vw)');
+    // 位置与实际绘制时一致。
+    expect(css).toContain(textLayer(light.mark, 'OVERVIEW')[1]);
+    expect(textLayer(light.mark, 'STATISTICS')[2]).not.toBe(textLayer(light.mark, 'HELP')[2]);
+  });
+
+  it('draws nothing in the header without a page name', () => {
+    expect(compileSkin(skinOf({ 'page.header': { fill: '#111111' } }))).not.toContain('min-height');
   });
 });
 

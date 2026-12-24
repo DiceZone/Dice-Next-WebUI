@@ -19,6 +19,16 @@
       "card": { "shape": { "style": "star" }, "shadow": { "color": "#000000", "y": 99, "blur": 4 }, "border": { "width": 9 },
         "marks": [{ "kind": "corner", "at": "tl" }, { "kind": "bar", "side": "top", "align": "start", "length": 1, "size": 40, "pattern": "stripes", "color": "#010203" }, { "kind": "bar", "side": "middle" }, { "kind": "corner", "at": "br", "size": 6 }, { "kind": "corner", "at": "bl" }] },
       "input": { "fill": 3, "border": 1, "shape": 1, "marks": "x", "font": 1, "texture": 1, "image": 1, "shadow": 1 } } } },
+  { "name": "底纹、装饰文字与角框", "input": { "format": 1, "id": "patterns", "name": "x", "colors": { "light": {} }, "parts": {
+      "page": { "texture": { "kind": "contour", "size": 50 }, "marks": [{ "kind": "text", "text": "{page}", "at": "tl" }, { "kind": "text", "text": "  dice  次世代 next_v3 ", "at": "tr", "size": 999, "outline": 1.5, "stretch": 0.1, "spacing": 0.25, "italic": true, "rotate": 90, "x": -99, "y": 6 }] },
+      "page.header": { "text": "#000000", "marks": [{ "kind": "text", "text": "{page}", "at": "br", "rotate": 45 }, { "kind": "text", "text": "次世代", "at": "tl" }], "pad": 8 },
+      "topbar": { "texture": { "kind": "halftone", "color": "#010203", "side": "top", "size": 1 } },
+      "sidebar": { "texture": { "kind": "checker" } },
+      "row": { "texture": { "kind": "cross" } },
+      "table.row": { "texture": { "kind": "constructor" } },
+      "card": { "texture": { "kind": "halftone" }, "font": { "italic": true },
+        "marks": [{ "kind": "bracket", "at": "tl" }, { "kind": "bracket", "at": "br", "size": 100, "width": 9, "inset": 99 }, { "kind": "bracket", "at": "all" }, { "kind": "bar", "side": "left", "pattern": "checker" },
+          { "kind": "corner", "at": "tl" }, { "kind": "corner", "at": "tr" }, { "kind": "corner", "at": "bl" }, { "kind": "corner", "at": "br" }, { "kind": "corner", "at": "br" }] } } } },
   { "name": "图片路径", "input": { "format": 1, "id": "images", "name": "x", "colors": { "light": {} }, "parts": {
       "card": { "image": { "src": "images/card.png", "slice": [10, 12, 10, 12], "scale": 2 }, "texture": { "kind": "image", "src": "images/noise.webp" } },
       "dialog": { "image": { "src": "../card.png", "slice": [1, 1, 1, 1] }, "texture": { "kind": "image", "src": "https://example.com/a.png" } },

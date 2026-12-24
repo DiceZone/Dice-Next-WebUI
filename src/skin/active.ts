@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { PageNameMark } from './compile';
 import type { SkinMode } from './spec';
 
 /**
@@ -8,7 +9,11 @@ import type { SkinMode } from './spec';
 export const SKIN_STORAGE_KEY = 'dice-skin';
 export const SKIN_STYLE_ID = 'dn-skin';
 
-export interface ActiveSkin { id: string; modes: SkinMode[]; css: string }
+export interface ActiveSkin {
+  id: string; modes: SkinMode[]; css: string;
+  /** 页首里显示页面英文名称的装饰文字。 */
+  names?: PageNameMark[];
+}
 
 function read(): ActiveSkin | null {
   try {
@@ -51,5 +56,5 @@ export async function refreshActiveSkin(): Promise<void> {
   const { compileBuiltin } = await import('./builtin');
   const next = compileBuiltin(current.id);
   if (useActiveSkin.getState().skin !== current) return;
-  if (!next || next.css !== current.css || next.modes.join() !== current.modes.join()) useActiveSkin.getState().set(next);
+  if (!next || JSON.stringify(next) !== JSON.stringify(current)) useActiveSkin.getState().set(next);
 }

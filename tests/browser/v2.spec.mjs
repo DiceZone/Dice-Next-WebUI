@@ -1303,3 +1303,26 @@ test('a skin restyles shared parts, survives a reload and can always be turned o
   expect(new URL(page.url()).search).toBe('');
   expect(errors).toEqual([]);
 });
+
+test('a dark-only skin keeps the dark mode and explains why it cannot be switched', async ({ page }, testInfo) => {
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  const card = page.locator('[data-setting-anchor="webui-skin"]'), theme = page.locator('[data-setting-anchor="webui-theme"]');
+  const note = '当前皮肤只提供深色模式，不能切换为浅色。更换皮肤后可以切换。';
+  await theme.getByRole('button', { name: '浅色' }).click();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await card.getByRole('radio', { name: /^街头/ }).click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await expect(theme.getByText(note)).toBeVisible();
+  await expect(theme.getByRole('button', { name: '浅色' })).toBeDisabled();
+
+  if (testInfo.project.name === 'mobile') {
+    await page.getByTestId('header-more').click();
+    await page.getByTestId('header-theme-menu').click();
+  } else await page.getByTestId('header-theme').click({ force: true });
+  await expect(page.locator('[data-sonner-toast]').getByText(note)).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+
+  await card.getByRole('radio', { name: /^默认/ }).click();
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+});

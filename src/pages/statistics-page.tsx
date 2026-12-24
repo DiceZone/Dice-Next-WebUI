@@ -188,7 +188,7 @@ export const StatisticsPage: React.FC = () => {
     setAdapter('');
   };
 
-  const header = <PageHeader icon={BarChart3} title={t('statistics.title')} description={t('statistics.subtitle')} help={t('page_help.statistics')} />;
+  const header = <PageHeader className="grow" icon={BarChart3} title={t('statistics.title')} description={t('statistics.subtitle')} help={t('page_help.statistics')} />;
   if (!data && loading) return <div className="space-y-4">{header}<div className="h-[36rem] animate-pulse rounded-xl bg-muted" /></div>;
   if (!data) return <div className="space-y-4">{header}<p className="text-sm text-destructive">{t('statistics.load_failed')}: {error}</p></div>;
 

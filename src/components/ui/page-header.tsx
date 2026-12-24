@@ -2,6 +2,7 @@ import * as React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { FeatureHelp } from '@/components/ui/feature-help';
+import { usePageNameStyle } from '@/skin/page-name';
 
 interface PageHeaderProps {
   /** Page title (h1). */
@@ -29,7 +30,7 @@ interface PageHeaderProps {
  */
 export const PageHeader: React.FC<PageHeaderProps> = ({ title, description, help, helpTitle, icon: Icon, actions, className }) => (
   <div className={cn('v2-page-header flex flex-wrap items-start justify-between gap-x-6 gap-y-4', className)}>
-    <div className="min-w-0 flex-1 basis-64">
+    <div data-skin="page.header" style={usePageNameStyle()} className="min-w-0 flex-1 basis-64">
       <div className="flex items-center gap-2">
         <h1 data-skin="page.title" className="flex min-w-0 items-center gap-3 text-2xl font-semibold leading-snug tracking-tight sm:text-[28px]">
           {Icon && <Icon aria-hidden="true" className="hidden h-6 w-6 shrink-0 text-muted-foreground sm:block" />}

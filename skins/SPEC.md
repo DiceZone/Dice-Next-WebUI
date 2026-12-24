@@ -9,7 +9,7 @@ my-skin/
 └── images/        可选，png / webp / jpg
 ```
 
-内置皮肤放在本目录下，每套一个文件夹。`industrial/skin.json` 是完整示例。
+内置皮肤放在本目录下，每套一个文件夹：`industrial`（工业）、`street`（街头，只有深色）、`tactical`（战术），都可以作为示例。
 
 ## 基本信息
 
@@ -25,7 +25,7 @@ my-skin/
 ## 配色
 
 `colors.light` 与 `colors.dark` 各是一组颜色，格式为 `#RRGGBB` 或 `#RRGGBBAA`。只提供其中一组时，
-面板会固定在该明暗模式。没有填写的颜色使用面板默认值。
+面板会固定在该明暗模式：切换按钮停用，点按时说明原因。没有填写的颜色使用面板默认值。
 
 | 名称 | 用途 |
 | --- | --- |
@@ -57,6 +57,7 @@ my-skin/
 | --- | --- | --- |
 | `page`、`sidebar`、`topbar` | 页面底、侧边栏、顶栏 | – |
 | `nav.item` | 导航项 | hover selected pressed focus |
+| `page.header` | 页首：页面标题与说明所在的区域，不含右侧按钮 | – |
 | `page.title`、`section.title` | 页面标题、卡片标题 | – |
 | `card` | 卡片 | – |
 | `row` | App 的设置行与列表行 | hover pressed |
@@ -93,23 +94,42 @@ my-skin/
 | `border` | `{ "color", "width" }` | 外框，粗细 0.5–4。`null` 为无外框。不影响元件尺寸 |
 | `shape` | `{ "style", "size" }` | 外形：`round` 圆角、`cut` 切角、`pill` 胶囊。`size` 为 0–32，或依次填写左上、右上、右下、左下四个值 |
 | `image` | `{ "src", "slice", "scale" }` | 九宫格贴图，替代外框。`slice` 依次为上、右、下、左保留不拉伸的像素；`scale` 为图片倍率，默认 1 |
-| `texture` | `{ "kind", "color", "size" }` | 底纹：`dots`、`grid`、`stripes`；或 `{ "kind": "image", "src", "scale" }` 平铺图片 |
-| `marks` | 最多 4 个 | 色条或角标，见下 |
+| `texture` | `{ "kind", "color", "size" }` | 底纹，见下；或 `{ "kind": "image", "src", "scale" }` 平铺图片 |
+| `marks` | 最多 8 个 | 色条、角标、角框与装饰文字，见下 |
 | `shadow` | `{ "color", "x", "y", "blur" }` | 阴影。`null` 为无阴影。切角零件不绘制阴影 |
-| `font` | `{ "weight", "spacing", "upper" }` | 字重 400–800、字间距 0–0.2（相对字号）、是否转为大写 |
+| `font` | `{ "weight", "spacing", "upper", "italic" }` | 字重 400–800、字间距 0–0.2（相对字号）、是否转为大写、是否倾斜 |
 | `pad` | 数值或上、右、下、左四个值 | 标题的内边距 0–24，给色条留出位置 |
+
+### 底纹
+
+| `kind` | 样子 | `size` |
+| --- | --- | --- |
+| `dots`、`grid`、`stripes`、`checker` | 圆点、方格线、斜线、棋盘格 | 间距 3–64，默认 12 |
+| `cross` | 十字 | 间距 8–96，默认 32 |
+| `contour` | 等高线 | 图块边长 200–1200，默认 640 |
+| `halftone` | 由边缘向内逐行缩小的网点；`side` 可用 `bottom`（默认）或 `top` | 间距 4–24，默认 8 |
+
+### 标记
 
 ```json
 { "kind": "bar", "side": "left", "align": "center", "size": 4, "length": 70, "pattern": "solid", "color": "$primary" }
 { "kind": "corner", "at": "br", "size": 8, "color": "$foreground/35" }
+{ "kind": "bracket", "at": "tl", "size": 12, "width": 2, "inset": 0, "color": "$foreground/75" }
+{ "kind": "text", "text": "{page}", "at": "tr", "size": 56, "color": "$foreground/10" }
 ```
 
-色条的 `length` 为所在边长的百分比，`pattern` 可用 `solid` 或 `stripes`；角标的 `at` 为 `tl`、`tr`、`br`、`bl`。
+- 色条 `bar`：`length` 为所在边长的百分比，`pattern` 可用 `solid`、`stripes` 或 `checker`。
+- 角标 `corner` 为实心三角，角框 `bracket` 为 L 形线框。`at` 为 `tl`、`tr`、`br`、`bl`。
+- 装饰文字 `text`：`size` 为大写字母的高度（6–160），`outline` 为描边粗细（0 为实心，最大 4），`stretch` 为字宽倍率（0.5–1.6），
+  `spacing` 为字间距（0–1，相对字高），`italic` 为倾斜，`rotate` 可用 `0`、`90`、`-90`，`x`、`y` 为与所在角的距离（−64–64）。
+  字形随面板附带，两端画出来相同；只能使用英文字母（一律转为大写）、数字与常用符号，最多 48 个字符。
+- `{page}` 代表当前页面的英文名称，例如 `STATISTICS`，只能用在 `page.header`。文字最多占页首宽度的 62%，超出时按比例缩小。
 
 并非每个零件都能更改全部内容：
 
 - `page`、`sidebar`、`topbar`、`row`、`table.header`、`table.row` 占满整行或整边，只能更改 `fill`、`text`、
   `border`（仅颜色）、`texture`、`marks`、`font`。
+- `page.header` 可以更改 `fill`、`border`、`shape`、`image`、`texture`、`marks`、`pad`。
 - `page.title`、`section.title` 可以更改 `fill`、`text`、`shape`、`texture`、`marks`、`font`、`pad`。
 - 其余零件可以更改除 `pad` 以外的全部内容。
 
@@ -126,6 +146,7 @@ my-skin/
 | 内容 | WebUI | App |
 | --- | --- | --- |
 | `topbar` | 每页顶部的操作栏 | 桌面端的标题栏与详情页标题区。手机页面的标题区沿用页面底色 |
+| `page.header` | 每个页面 | 桌面端各页与手机主要页面。手机的二级页面没有页首 |
 | `row` | 不使用 | 设置行与列表行 |
 | `table.header`、`table.row` | 表格 | 不使用 |
 | `toast` | 全部支持 | 底色只使用单色，渐变取起始颜色；不绘制底纹 |
@@ -144,6 +165,8 @@ App 的主题色和圆角倍率在使用皮肤时由皮肤决定；字体、字�
 - 零件与默认值定义在 `src/skin/spec.ts`，解析在 `parse.ts`，样式生成在 `compile.ts`。
 - App 的 `lib/skin` 是同一套规则的另一份实现。更改规则后运行 `npm run skin:vectors` 更新 `vectors.json`，
   再在 App 仓库运行 `dart run tool/sync_skins.dart`；两边的测试会核对解析结果是否一致。
+- `shapes.json` 是等高线与装饰文字的图形，由 `scripts/skin-shapes.py` 产生，两端共用。字母取自 Inter（SIL Open Font License 1.1）。
+- 新增 WebUI 页面时，在 `src/skin/page-name.ts` 补上英文名称；App 页面在 `V2PageHeader` 填写 `pageName`。
 - 新页面使用共用元件即可跟随皮肤：WebUI 是 `src/components/ui`，App 是 `lib/widgets`。自行绘制的卡片，WebUI 加上
   `data-skin="card"`，App 使用 `tokens.skinned('card', BoxDecoration(…))`；App 的弹窗与进度条使用 `StudioDialog`、
   `StudioAlertDialog`、`StudioProgressBar`。

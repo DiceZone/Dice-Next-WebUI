@@ -1,7 +1,8 @@
-import { mix, parseHex } from './color';
+import { mix } from './color';
+import { bracketLayer, contourLayer, crossLayer, dataUrl, halftoneLayer, type Layer, paint, round, textLayer } from './draw';
 import {
-  type Corner, SKIN_MODES, SKIN_PART_NAMES, SKIN_STATES, type Skin, type SkinBox, type SkinColorKey, type SkinImage, type SkinMark, type SkinMode,
-  type SkinPart, type SkinShape, type SkinState,
+  type Corner, PAGE_NAME, SKIN_MODES, SKIN_PART_NAMES, SKIN_STATES, type Skin, type SkinBox, type SkinColorKey, type SkinImage, type SkinMark, type SkinMode,
+  type SkinPart, type SkinShape, type SkinState, type SkinTextMark,
 } from './spec';
 
 /**
@@ -9,8 +10,9 @@ import {
  *
  * 面板自身的样式都在 @layer 里，这段样式不在任何层，因此总是优先。
  * 没有启用皮肤时不生成任何样式，面板外观与引入皮肤系统之前完全相同。
+ * assetUrl 返回可以直接写进样式的图片，例如 url("…") 或 var(--…)。
  */
-export function compileSkin(skin: Skin, assetUrl: (path: string) => string = (path) => path): string {
+export function compileSkin(skin: Skin, assetUrl: (path: string) => string = () => 'none'): string {
   const out: string[] = [];
   // 两种明暗结果相同的规则只写一次。
   const perMode = (build: (mode: SkinMode) => string[]) => {
@@ -28,13 +30,24 @@ export function compileSkin(skin: Skin, assetUrl: (path: string) => string = (pa
   for (const part of SKIN_PART_NAMES) {
     const entry = skin.parts[part];
     if (!entry) continue;
-    perMode((mode) => rules(part, null, entry[mode].normal, assetUrl));
+    perMode((mode) => rules(part, null, entry[mode].normal, assetUrl, mode));
     for (const state of SKIN_STATES) if (entry.light.states[state] || entry.dark.states[state])
-      perMode((mode) => rules(part, state, entry[mode].states[state] ?? entry[mode].normal, assetUrl));
+      perMode((mode) => rules(part, state, entry[mode].states[state] ?? entry[mode].normal, assetUrl, mode));
   }
+  const names = pageNameMarks(skin);
+  // 没有说明文字的页首较矮，留出装饰文字的高度；窄屏上文字会缩小，高度随之减少。
+  if (names.length) out.push(`[data-skin="page.header"]${PRIORITY}{min-height:min(${Math.max(...names.map(({ mark }) => mark.size))}px,10vw)}`);
   if (skin.parts.toast?.light.normal.shape?.style === 'cut') out.push(TOAST_CLOSE);
   out.push(focusRules(skin));
   return out.filter(Boolean).join('\n');
+}
+
+/** 页首里显示页面英文名称的装饰文字。文字随页面变化，由页首元件写入对应的变量。 */
+export interface PageNameMark { variable: string; mark: SkinTextMark }
+const pageNameVariable = (mode: SkinMode, index: number): string => `--skin-page-${mode}-${index}`;
+export function pageNameMarks(skin: Skin): PageNameMark[] {
+  return SKIN_MODES.flatMap((mode) => (skin.parts['page.header']?.[mode].normal.marks ?? []).flatMap((mark, i) =>
+    (mark.kind === 'text' && mark.text === PAGE_NAME ? [{ variable: pageNameVariable(mode, i), mark }] : [])));
 }
 
 /* ── 颜色变量 ─────────────────────────────────────────────── */
@@ -103,10 +116,10 @@ const OWNERS = { bg: ':not([data-skin-own~="bg"])', text: ':not([data-skin-own~=
 /** 成功、失败等提示保留各自的状态色，只套用外形。 */
 const PLAIN_TOAST = ':not([data-type="success"],[data-type="error"],[data-type="warning"],[data-type="info"])';
 
-function rules(part: SkinPart, state: SkinState | null, box: SkinBox, assetUrl: (path: string) => string): string[] {
+function rules(part: SkinPart, state: SkinState | null, box: SkinBox, assetUrl: (path: string) => string, mode: SkinMode): string[] {
   const suffix = state ? STATE_OVERRIDES[part]?.[state] ?? STATE_SELECTORS[state] : '';
   const surface = SELECTORS[part] ?? [`[data-skin="${part}"]`];
-  const groups = declarations(part, box, assetUrl);
+  const groups = declarations(part, box, assetUrl, mode);
   return (Object.keys(OWNERS) as (keyof typeof OWNERS)[]).map((group) => {
     const list = groups[group];
     if (!list.length) return '';
@@ -116,12 +129,12 @@ function rules(part: SkinPart, state: SkinState | null, box: SkinBox, assetUrl: 
   });
 }
 
-function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => string): Record<keyof typeof OWNERS, string[]> {
+function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => string, mode: SkinMode): Record<keyof typeof OWNERS, string[]> {
   const bg: string[] = [], text: string[] = [], border: string[] = [], all: string[] = [];
   const { fill, shape, marks, texture, image } = box;
 
   // 从上到下：角标与色条、底纹、渐变；纯色放在 background-color。
-  const layers: string[][] = (marks ?? []).map(markLayer);
+  const layers: Layer[] = (marks ?? []).flatMap((mark, i) => markLayers(mark, pageNameVariable(mode, i)));
   if (texture) layers.push(...textureLayers(texture, assetUrl));
   if (fill && typeof fill !== 'string') layers.push([`linear-gradient(${fill.angle}deg,${fill.from},${fill.to})`, '0 0', '100% 100%', 'no-repeat']);
   // 状态可能去掉平时的渐变、底纹或色条，因此没有图层时也要写明。
@@ -161,6 +174,7 @@ function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => 
   if (box.font?.weight) all.push(`font-weight:${box.font.weight}`);
   if (box.font?.spacing !== undefined) all.push(`letter-spacing:${box.font.spacing}em`);
   if (box.font?.upper !== undefined) all.push(`text-transform:${box.font.upper ? 'uppercase' : 'none'}`);
+  if (box.font?.italic !== undefined) all.push(`font-style:${box.font.italic ? 'italic' : 'normal'}`);
   return { bg, text, border, all };
 }
 
@@ -187,13 +201,6 @@ function polygon([tl, tr, br, bl]: SkinShape['corners']): string {
     `${bl}px 100%`, `0 calc(100% - ${bl}px)`, `0 ${tl}px`].join(',')})`;
 }
 
-const round = (value: number): number => Math.round(value * 1000) / 1000;
-const dataUrl = (svg: string): string => `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}")`;
-const paint = (attribute: string, hex: string): string => {
-  const [, , , alpha] = parseHex(hex);
-  return `${attribute}='${hex.slice(0, 7)}'${alpha === 255 ? '' : ` ${attribute}-opacity='${round(alpha / 255)}'`}`;
-};
-
 /** 九宫格描边：四角按原尺寸绘制，四边拉伸；只画线，不遮挡底色与底纹。 */
 function outline(corners: SkinShape['corners'], cut: boolean, width: number, color: string, edge: number): string {
   const size = edge * 3, inset = width / 2, far = size - inset;
@@ -207,32 +214,51 @@ function outline(corners: SkinShape['corners'], cut: boolean, width: number, col
 
 function imageBorder(image: SkinImage, assetUrl: (path: string) => string): string[] {
   const width = image.slice.map((edge) => `${round(edge / image.scale)}px`).join(' ');
-  return ['border-color:transparent', `border-image:url(${JSON.stringify(assetUrl(image.src))}) ${image.slice.join(' ')} fill / ${width} stretch`];
+  return ['border-color:transparent', `border-image:${assetUrl(image.src)} ${image.slice.join(' ')} fill / ${width} stretch`];
 }
 
 const STRIPE = 4;
-function markLayer(mark: SkinMark): string[] {
+function markLayers(mark: SkinMark, pageName: string): Layer[] {
+  if (mark.kind === 'text') {
+    if (mark.text !== PAGE_NAME) return [textLayer(mark, mark.text)];
+    // 位置只取决于字高，可以事先算好；图片与宽度由页首元件提供。
+    return [[`var(${pageName},none)`, textLayer(mark, '')[1], `var(${pageName}-size,0 0)`, 'no-repeat']];
+  }
+  if (mark.kind === 'bracket') return [bracketLayer(mark)];
   if (mark.kind === 'corner') {
     const toward: Record<Corner, string> = { tl: 'to top left', tr: 'to top right', br: 'to bottom right', bl: 'to bottom left' };
     const at: Record<Corner, string> = { tl: '0 0', tr: '100% 0', br: '100% 100%', bl: '0 100%' };
-    return [`linear-gradient(${toward[mark.at]},transparent 50%,${mark.color} 50%)`, at[mark.at], `${mark.size}px ${mark.size}px`, 'no-repeat'];
+    return [[`linear-gradient(${toward[mark.at]},transparent 50%,${mark.color} 50%)`, at[mark.at], `${mark.size}px ${mark.size}px`, 'no-repeat']];
   }
   const vertical = mark.side === 'left' || mark.side === 'right';
   const along = { start: '0', center: '50%', end: '100%' }[mark.align];
-  const across = mark.side === 'left' || mark.side === 'top' ? '0' : '100%';
-  const image = mark.pattern === 'stripes'
-    ? `repeating-linear-gradient(135deg,${mark.color} 0 ${STRIPE}px,transparent ${STRIPE}px ${STRIPE * 2}px)`
-    : `linear-gradient(${mark.color},${mark.color})`;
-  return [image, vertical ? `${across} ${along}` : `${along} ${across}`, vertical ? `${mark.size}px ${mark.length}%` : `${mark.length}% ${mark.size}px`, 'no-repeat'];
+  const layer = (image: string, thickness: number, offset = 0): Layer => {
+    const across = mark.side === 'left' || mark.side === 'top' ? `${offset}px` : offset ? `calc(100% - ${offset}px)` : '100%';
+    return [image, vertical ? `${across} ${along}` : `${along} ${across}`, vertical ? `${thickness}px ${mark.length}%` : `${mark.length}% ${thickness}px`, 'no-repeat'];
+  };
+  if (mark.pattern === 'stripes') return [layer(`repeating-linear-gradient(135deg,${mark.color} 0 ${STRIPE}px,transparent ${STRIPE}px ${STRIPE * 2}px)`, mark.size)];
+  if (mark.pattern === 'checker') {
+    // 两行方格，靠边缘的一行在先；另一行错开一格。
+    const cell = round(mark.size / 2), direction = vertical ? '180deg' : '90deg';
+    const row = (first: string, second: string) => `repeating-linear-gradient(${direction},${first} 0 ${cell}px,${second} ${cell}px ${cell * 2}px)`;
+    return [layer(row(mark.color, 'transparent'), cell), layer(row('transparent', mark.color), cell, cell)];
+  }
+  return [layer(`linear-gradient(${mark.color},${mark.color})`, mark.size)];
 }
 
-function textureLayers(texture: NonNullable<SkinBox['texture']>, assetUrl: (path: string) => string): string[][] {
+function textureLayers(texture: NonNullable<SkinBox['texture']>, assetUrl: (path: string) => string): Layer[] {
   if (texture.kind === 'image') {
-    const url = `url(${JSON.stringify(assetUrl(texture.src))})`;
+    const url = assetUrl(texture.src);
     return [[texture.scale === 1 ? url : `image-set(${url} ${texture.scale}x)`, '0 0', 'auto', 'repeat']];
   }
   const { color, size } = texture, cell = `${size}px ${size}px`;
-  if (texture.kind === 'dots') return [[`radial-gradient(circle at center,${color} 1px,transparent 1.5px)`, '0 0', cell, 'repeat']];
-  if (texture.kind === 'grid') return ['', '90deg,'].map((angle) => [`linear-gradient(${angle}${color} 1px,transparent 1px)`, '0 0', cell, 'repeat']);
-  return [[`repeating-linear-gradient(135deg,${color} 0 1px,transparent 1px ${size}px)`, '0 0', 'auto', 'repeat']];
+  switch (texture.kind) {
+    case 'contour': return [contourLayer(color, size)];
+    case 'cross': return [crossLayer(color, size)];
+    case 'halftone': return [halftoneLayer(color, size, texture.side)];
+    case 'checker': return [[`repeating-conic-gradient(${color} 0 25%,transparent 0 50%)`, '0 0', `${size * 2}px ${size * 2}px`, 'repeat']];
+    case 'dots': return [[`radial-gradient(circle at center,${color} 1px,transparent 1.5px)`, '0 0', cell, 'repeat']];
+    case 'grid': return ['', '90deg,'].map((angle) => [`linear-gradient(${angle}${color} 1px,transparent 1px)`, '0 0', cell, 'repeat']);
+    default: return [[`repeating-linear-gradient(135deg,${color} 0 1px,transparent 1px ${size}px)`, '0 0', 'auto', 'repeat']];
+  }
 }

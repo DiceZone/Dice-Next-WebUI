@@ -1,5 +1,5 @@
 import type { ActiveSkin } from './active';
-import { compileSkin } from './compile';
+import { compileSkin, pageNameMarks } from './compile';
 import { parseSkin } from './parse';
 import type { Skin } from './spec';
 
@@ -13,5 +13,7 @@ export const builtinSkins: Skin[] = Object.values(manifests)
 
 export function compileBuiltin(id: string): ActiveSkin | null {
   const skin = builtinSkins.find((item) => item.id === id);
-  return skin ? { id, modes: skin.modes, css: compileSkin(skin, (path) => images[`../../skins/${id}/${path}`] ?? '') } : null;
+  if (!skin) return null;
+  const url = (path: string) => (images[`../../skins/${id}/${path}`] ? `url(${JSON.stringify(images[`../../skins/${id}/${path}`])})` : 'none');
+  return { id, modes: skin.modes, css: compileSkin(skin, url), names: pageNameMarks(skin) };
 }

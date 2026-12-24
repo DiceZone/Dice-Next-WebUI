@@ -1,8 +1,8 @@
 import { contrast, flatten, isHex, parseHex, toHex } from './color';
 import {
-  type Corner, DEFAULT_COLORS, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
-  type Side, type Skin, type SkinBox, type SkinColorKey, type SkinIssue, type SkinMark, type SkinMode, type SkinPalette, type SkinPart,
-  type SkinProperty, type SkinState, type SkinTexture,
+  type Corner, DEFAULT_COLORS, MAX_MARKS, PAGE_NAME, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
+  TEXT_CHARS, TEXTURE_SIZES, type Side, type Skin, type SkinBox, type SkinColorKey, type SkinIssue, type SkinMark, type SkinMode, type SkinPalette, type SkinPart,
+  type SkinPattern, type SkinProperty, type SkinState, type SkinTexture,
 } from './spec';
 
 /**
@@ -53,7 +53,7 @@ export function parseSkin(input: unknown): { skin: Skin | null; issues: SkinIssu
     const { allows, states: allowed }: { allows: readonly SkinProperty[]; states: readonly SkinState[] } = SKIN_PARTS[part];
     const perMode = {} as NonNullable<Skin['parts'][SkinPart]>;
     for (const mode of SKIN_MODES) {
-      const context: Context = { mode: modes.includes(mode) ? mode : modes[0], palette: colors[mode], allows,
+      const context: Context = { part, mode: modes.includes(mode) ? mode : modes[0], palette: colors[mode], allows,
         report: mode === modes[0] ? (level, path, code, detail) => report(level, path, code, detail) : () => {} };
       let normal: SkinBox = {};
       const states: Partial<Record<SkinState, SkinBox>> = {};
@@ -92,7 +92,7 @@ export function parseSkin(input: unknown): { skin: Skin | null; issues: SkinIssu
 
 type Raw = Record<string, unknown>;
 type Report = (level: SkinIssue['level'], path: string, code: string, detail?: string) => void;
-interface Context { mode: SkinMode; palette: SkinPalette; allows: readonly SkinProperty[]; report: Report }
+interface Context { part: string; mode: SkinMode; palette: SkinPalette; allows: readonly SkinProperty[]; report: Report }
 
 const isObject = (value: unknown): value is Raw => !!value && typeof value === 'object' && !Array.isArray(value);
 const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -188,8 +188,8 @@ function box(source: Raw, path: string, context: Context): SkinBox {
 
   if (raw.marks === null) result.marks = null;
   else if (Array.isArray(raw.marks)) {
-    result.marks = raw.marks.slice(0, 4).map((item, i) => mark(item, `${path}.marks.${i}`, context)).filter((item): item is SkinMark => !!item);
-    if (raw.marks.length > 4) bad('marks', 'too_many');
+    result.marks = raw.marks.slice(0, MAX_MARKS).map((item, i) => mark(item, `${path}.marks.${i}`, context)).filter((item): item is SkinMark => !!item);
+    if (raw.marks.length > MAX_MARKS) bad('marks', 'too_many');
   } else if (raw.marks !== undefined) bad('marks');
 
   if (raw.shadow === null) result.shadow = null;
@@ -203,6 +203,7 @@ function box(source: Raw, path: string, context: Context): SkinBox {
     if (raw.font.weight !== undefined) font.weight = Math.round(number(raw.font.weight, 400, 800, 500) / 100) * 100;
     if (raw.font.spacing !== undefined) font.spacing = number(raw.font.spacing, 0, 0.2, 0);
     if (raw.font.upper !== undefined) font.upper = raw.font.upper === true;
+    if (raw.font.italic !== undefined) font.italic = raw.font.italic === true;
     result.font = font;
   } else if (raw.font !== undefined) bad('font');
 
@@ -217,9 +218,12 @@ function box(source: Raw, path: string, context: Context): SkinBox {
 
 function texture(raw: Raw, path: string, context: Context): SkinTexture | undefined {
   if (raw.kind === 'image') return imagePath(raw.src) ? { kind: 'image', src: raw.src, scale: number(raw.scale, 1, 4, 1) } : undefined;
-  if (raw.kind !== 'dots' && raw.kind !== 'grid' && raw.kind !== 'stripes') return undefined;
+  if (typeof raw.kind !== 'string' || !Object.keys(TEXTURE_SIZES).includes(raw.kind)) return undefined;
+  const kind = raw.kind as SkinPattern;
   const value = color(raw.color ?? '$foreground/8', `${path}.color`, context);
-  return value ? { kind: raw.kind, color: value, size: number(raw.size, 3, 64, 12) } : undefined;
+  if (!value) return undefined;
+  const size = number(raw.size, ...TEXTURE_SIZES[kind]);
+  return kind === 'halftone' ? { kind, color: value, size, side: raw.side === 'top' ? 'top' : 'bottom' } : { kind, color: value, size };
 }
 
 function mark(raw: unknown, path: string, context: Context): SkinMark | undefined {
@@ -228,9 +232,25 @@ function mark(raw: unknown, path: string, context: Context): SkinMark | undefine
     return { kind: 'corner', at: raw.at as Corner, size: number(raw.size, 2, 32, 8), color: value };
   if (isObject(raw) && value && raw.kind === 'bar' && SIDES.includes(raw.side as Side))
     return { kind: 'bar', side: raw.side as Side, align: raw.align === 'start' || raw.align === 'end' ? raw.align : 'center',
-      size: number(raw.size, 1, 16, 3), length: number(raw.length, 5, 100, 100), pattern: raw.pattern === 'stripes' ? 'stripes' : 'solid', color: value };
+      size: number(raw.size, 1, 16, 3), length: number(raw.length, 5, 100, 100), pattern: raw.pattern === 'stripes' || raw.pattern === 'checker' ? raw.pattern : 'solid', color: value };
+  if (isObject(raw) && value && raw.kind === 'bracket' && CORNERS.includes(raw.at as Corner))
+    return { kind: 'bracket', at: raw.at as Corner, size: number(raw.size, 4, 48, 12), width: number(raw.width, 1, 6, 2), inset: number(raw.inset, 0, 24, 0), color: value };
+  if (isObject(raw) && value && raw.kind === 'text' && CORNERS.includes(raw.at as Corner)) {
+    const content = markText(raw.text, context.part);
+    if (content) return { kind: 'text', text: content, at: raw.at as Corner, size: number(raw.size, 6, 160, 24), color: value,
+      outline: number(raw.outline, 0, 4, 0), stretch: number(raw.stretch, 0.5, 1.6, 1), spacing: number(raw.spacing, 0, 1, 0), italic: raw.italic === true,
+      rotate: raw.rotate === 90 || raw.rotate === -90 ? raw.rotate : 0, x: number(raw.x, -64, 64, 0), y: number(raw.y, -64, 64, 0) };
+  }
   context.report('warning', path, 'value');
   return undefined;
+}
+
+/** 转成大写并去掉没有字形的字符。 */
+export const drawableText = (value: string): string => [...value.toUpperCase()].filter((char) => TEXT_CHARS.includes(char)).join('').replace(/ +/g, ' ').trim();
+
+function markText(value: unknown, part: string): string {
+  if (value === PAGE_NAME) return part === 'page.header' ? PAGE_NAME : '';
+  return typeof value === 'string' ? drawableText(value).slice(0, 48).trim() : '';
 }
 
 /** 后者整项覆盖前者；只有 font 逐项合并。 */
@@ -251,12 +271,16 @@ function checkContrast(skin: Skin, mode: SkinMode, report: Report): void {
     const ratio = contrast(flatten(c[front], flatten(c[back], c.background)), flatten(c[back], c.background));
     if (ratio < least) report('warning', `colors.${mode}.${front}`, 'contrast', `${back} ${ratio.toFixed(1)}`);
   }
-  const surfaces: Partial<Record<SkinPart, SkinColorKey>> = { page: 'background', 'page.title': 'background', topbar: 'card', sidebar: 'sidebar', 'nav.item': 'sidebar', dialog: 'card',
+  const surfaces: Partial<Record<SkinPart, SkinColorKey>> = { page: 'background', 'page.header': 'background', 'page.title': 'background', topbar: 'card', sidebar: 'sidebar', 'nav.item': 'sidebar', dialog: 'card',
     menu: 'popover', 'menu.item': 'popover', tooltip: 'popover' };
   for (const part of SKIN_PART_NAMES) {
     const entry = skin.parts[part]?.[mode];
     if (!entry) continue;
-    const under = c[surfaces[part] ?? 'card'];
+    const base = c[surfaces[part] ?? 'card'];
+    // 选项与菜单项放在各自的底上。
+    const holder = part === 'tabs.item' ? 'tabs' : part === 'menu.item' ? 'menu' : null;
+    const held = holder && skin.parts[holder]?.[mode].normal.fill;
+    const under = typeof held === 'string' ? flatten(held, base) : base;
     for (const [state, item] of [['', entry.normal], ...Object.entries(entry.states)] as [string, SkinBox][]) {
       if (!item.text || item.image || state === 'disabled') continue;
       const fills = !item.fill ? [under] : typeof item.fill === 'string' ? [item.fill] : [item.fill.from, item.fill.to];

@@ -66,6 +66,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
   }, []);
 
   const toggleTheme = () => {
+    if (lockedTheme) { toast({ title: t(`skin.only_${lockedTheme}`) }); return; }
     setTheme(nextTheme(theme, prefersDarkScheme()));
   };
   const themeLabel = t(`settings.theme_${theme}`);
@@ -145,7 +146,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
           </Button>
         )}
 
-        <Button variant="ghost" className="h-8 gap-1.5 px-2 sm:h-10" data-testid="header-theme" onClick={toggleTheme} disabled={!!lockedTheme} title={t('header.toggle_theme')} aria-label={themeLabel}>
+        <Button variant="ghost" className={`h-8 gap-1.5 px-2 sm:h-10 ${lockedTheme ? 'opacity-50' : ''}`} data-testid="header-theme" onClick={toggleTheme} aria-disabled={!!lockedTheme || undefined} title={t(lockedTheme ? `skin.only_${lockedTheme}` : 'header.toggle_theme')} aria-label={themeLabel}>
           {themeControl()}
         </Button>
         {!passwordless && <Button variant="ghost" size="icon" className="h-10 w-10" onClick={() => void logout()} disabled={loggingOut}
@@ -162,7 +163,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48">
             {canInstall && <DropdownMenuItem onSelect={() => void install()} data-testid="header-install-menu"><MonitorDown className="mr-2 h-4 w-4" />{t('pwa.install')}</DropdownMenuItem>}
-            <DropdownMenuItem data-testid="header-theme-menu" onSelect={toggleTheme} disabled={!!lockedTheme} className="gap-2">{themeControl()}</DropdownMenuItem>
+            <DropdownMenuItem data-testid="header-theme-menu" onSelect={toggleTheme} className={lockedTheme ? 'gap-2 opacity-50' : 'gap-2'}>{themeControl()}</DropdownMenuItem>
             {tourAvailable && <DropdownMenuItem onSelect={onReplayTour}><CircleHelp className="mr-2 h-4 w-4" />{t('onboarding.replay')}</DropdownMenuItem>}
             <DropdownMenuSeparator />
             <DropdownMenuLabel>{t('language.label')}</DropdownMenuLabel>

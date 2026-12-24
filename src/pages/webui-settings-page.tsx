@@ -358,6 +358,7 @@ export const WebuiSettingsPage: React.FC = () => {
               </Button>
             ))}
           </div>
+          {lockedTheme && <p className="mt-3 text-xs text-muted-foreground">{t(`skin.only_${lockedTheme}`)}</p>}
         </CardContent>
       </Card>
 
