@@ -1,6 +1,6 @@
 import { mix } from './color';
 import {
-  bracketLayer, contourLayer, crossLayer, dataUrl, dotsLayer, halftoneLayer, INDEX_HEIGHT, INDEX_SPAN, indexLayer, type Layer, PAGE_NAME_SPAN, paint, round, textLayer,
+  bracketLayer, contourLayer, crossLayer, dataUrl, dotsLayer, halftoneLayer, INDEX_HEIGHT, INDEX_SPAN, indexLayer, latticeLayer, type Layer, marqueeLayer, PAGE_NAME_SPAN, paint, round, textLayer,
 } from './draw';
 import {
   type Corner, type DRIFTS, LOGIN_NAME, MOTION_OFF, PAGE_NAME, SKIN_MODES, SKIN_PART_NAMES, SKIN_STATES, type Skin, type SkinBox, type SkinColorKey, type SkinEffect, type SkinImage, type SkinIndexMark, type SkinMark, type SkinMode,
@@ -33,6 +33,7 @@ export function compileSkin(skin: Skin, assetUrl: (path: string) => string = () 
   for (const part of SKIN_PART_NAMES) {
     const entry = skin.parts[part];
     if (!entry) continue;
+    if (part === 'scrollbar') { perMode((mode) => scrollbarRules(entry[mode])); continue; }
     if (entry.light.normal.motion || entry.dark.normal.motion) perMode((mode) => motionRules(part, entry[mode].normal, entry[mode].states.hover));
     // 有动态背景时，标记由动态背景绘制，盖在图案之上。
     const backdrop = part in effects;
@@ -203,21 +204,25 @@ const drifts = (box: SkinBox): boolean => !!box.effects?.some(({ kind }) => kind
 const playable = (box: SkinBox | undefined): SkinEffect[] => box?.effects?.filter(({ kind }) => kind !== 'drift' || drifts(box)) ?? [];
 const DIRECTIONS: Record<(typeof DRIFTS)[number], [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1], tl: [-1, -1], tr: [1, -1], bl: [-1, 1], br: [1, 1] };
 
-/** 动态背景。底纹只移动图层，不重新绘制；粒子与网点由 backdrop.ts 画在画布上。 */
+/** 动态背景。底纹与大字只移动图层，不重新绘制；粒子与骰子由 backdrop.ts 画在画布上。 */
 function effectRules(part: (typeof BACKDROPS)[number], box: SkinBox, assetUrl: (path: string) => string): string[] {
   const host = `%MODE%[data-skin-backdrop="${part}"]${PRIORITY}`, at = `${host}>`;
   const marks = (box.marks ?? []).flatMap((mark) => markLayers(mark, null));
   const over = marks.length ? [`${host}::after{content:"";position:absolute;inset:0;${backgrounds(marks).join(';')}}`] : [];
+  const move = (kind: string, inset: string, layers: Layer[], x: number, y: number, seconds: number) => [
+    `${at}[data-effect="${kind}"]{position:absolute;inset:${inset};${backgrounds(layers).join(';')};will-change:transform;animation:dn-skin-${kind}-${part} ${round(seconds)}s linear infinite}`,
+    `@keyframes dn-skin-${kind}-${part}{to{transform:translate(${x}px,${y}px)}}`];
   return [...over, ...(box.effects ?? []).flatMap((effect) => {
+    if (effect.kind === 'marquee') {
+      const [layer, period] = marqueeLayer(effect), right = effect.to === 'right';
+      return move('marquee', right ? `0 0 0 ${-period}px` : `0 ${-period}px 0 0`, [layer], right ? period : -period, 0, period / effect.speed);
+    }
     if (effect.kind !== 'drift') return [`${at}[data-effect="${effect.kind}"]{color:${effect.color}}`];
     const period = driftPeriod(box.texture);
     if (!period || !box.texture) return [];
-    const [x, y] = DIRECTIONS[effect.to], layers = textureLayers(box.texture, assetUrl), column = (i: number) => layers.map((layer) => layer[i]).join(',');
+    const [x, y] = DIRECTIONS[effect.to];
     const inset = [y > 0 ? -period : 0, x < 0 ? -period : 0, y < 0 ? -period : 0, x > 0 ? -period : 0].map((side) => `${side}px`).join(' ');
-    return [
-      `${at}[data-effect="drift"]{position:absolute;inset:${inset};background-image:${column(0)};background-position:${column(1)};background-size:${column(2)};background-repeat:${column(3)};`
-        + `will-change:transform;animation:dn-skin-drift-${part} ${round(period / effect.speed)}s linear infinite}`,
-      `@keyframes dn-skin-drift-${part}{to{transform:translate(${x * period}px,${y * period}px)}}`];
+    return move('drift', inset, textureLayers(box.texture, assetUrl), x * period, y * period, period / effect.speed);
   })];
 }
 
@@ -308,6 +313,17 @@ function loginRules(skin: Skin): string {
 
 const SQUARE = 8, GAP = 4, SQUARES = 5;
 /** 整页载入的动画与文字。元件平时不参与排版，启用后才成为一列。 */
+/** 滚动条的滑块。它是浏览器绘制的，只能更改颜色、圆角与粗细；不支持这种写法的浏览器只更改颜色。 */
+function scrollbarRules({ normal, states }: NonNullable<Skin['parts'][SkinPart]>[SkinMode]): string[] {
+  const thumb = '%MODE%::-webkit-scrollbar-thumb', rule = (selector: string, list: string[]) => (list.length ? `${selector}{${list.join(';')}}` : '');
+  const color = ({ fill }: SkinBox) => (fill === undefined ? '' : fill === null ? 'transparent' : typeof fill === 'string' ? fill : fill.from);
+  const look = (box: SkinBox) => [...(color(box) ? [`background-color:${color(box)}`] : []),
+    ...(box.shape ? [`border-radius:${box.shape.style === 'pill' ? 999 : box.shape.style === 'cut' ? 0 : box.shape.corners[0]}px`] : [])];
+  return [rule('%MODE%::-webkit-scrollbar', normal.thickness ? [`width:${normal.thickness}px`, `height:${normal.thickness}px`] : []),
+    rule(thumb, look(normal)), rule(`${thumb}:hover`, states.hover ? look(states.hover) : []),
+    color(normal) ? `@supports not selector(::-webkit-scrollbar){%MODE%body{scrollbar-color:${color(normal)} transparent}}` : ''];
+}
+
 function loadingRules(skin: Skin): string {
   const loading = skin.parts.loading?.light.normal ?? skin.parts.loading?.dark.normal;
   if (!loading) return '';
@@ -405,6 +421,7 @@ function textureLayers(texture: NonNullable<SkinBox['texture']>, assetUrl: (path
   switch (texture.kind) {
     case 'contour': return [contourLayer(color, size)];
     case 'cross': return [crossLayer(color, size)];
+    case 'lattice': return [latticeLayer(color, size)];
     case 'halftone': return [halftoneLayer(color, size, texture.side)];
     case 'checker': return [[`repeating-conic-gradient(${color} 0 25%,transparent 0 50%)`, '0 0', `${size * 2}px ${size * 2}px`, 'repeat']];
     case 'dots': return [[`radial-gradient(circle at center,${color} 1px,transparent 1.5px)`, '0 0', cell, 'repeat']];

@@ -8,11 +8,11 @@ export function SkinBackdrop({ part, effects }: { part: 'page' | 'login'; effect
   const active = useActiveSkin((state) => state.skin?.effects?.[part]), list = effects ?? active;
   if (!list?.length) return null;
   return <div aria-hidden="true" data-skin-backdrop={part} className={`pointer-events-none absolute inset-0 overflow-hidden${part === 'page' ? ' -z-10' : ''}`}>
-    {list.map((effect) => (effect.kind === 'drift' ? <div key={effect.kind} data-effect={effect.kind} /> : <Painted key={effect.kind} effect={effect} />))}
+    {list.map((effect) => (effect.kind === 'drift' || effect.kind === 'marquee' ? <div key={effect.kind} data-effect={effect.kind} /> : <Painted key={effect.kind} effect={effect} />))}
   </div>;
 }
 
-function Painted({ effect }: { effect: Exclude<SkinEffect, { kind: 'drift' }> }) {
+function Painted({ effect }: { effect: Extract<SkinEffect, { kind: 'particles' | 'figure' }> }) {
   const canvas = useRef<HTMLCanvasElement>(null), still = useStill((state) => state.still), settings = JSON.stringify(effect);
   useEffect(() => {
     let stop: (() => void) | undefined, gone = false;

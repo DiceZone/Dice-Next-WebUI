@@ -1331,17 +1331,17 @@ test('skin effects can be stopped at once and stay stopped', async ({ page }, te
   await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
   await page.goto('/#/webui-settings');
   const root = page.locator('html'), card = page.locator('[data-setting-anchor="webui-skin"]');
-  // 相隔片刻的两幅网点是否不同；停止后仍然显示，但不再变化。
-  const dots = page.locator('[data-skin-backdrop="page"] canvas[data-effect="flow"]');
-  const running = () => dots.evaluate(async (canvas) => {
-    const read = () => canvas.toDataURL(), first = read();
-    await new Promise((resolve) => setTimeout(resolve, 500));
+  // 背景大字的位置是否随时间改变；停止后仍然显示，但不再移动。
+  const letters = page.locator('[data-skin-backdrop="page"] [data-effect="marquee"]');
+  const running = () => letters.evaluate(async (node) => {
+    const read = () => getComputedStyle(node).transform, first = read();
+    await new Promise((resolve) => setTimeout(resolve, 300));
     return first !== read();
   });
-  const drawn = () => dots.evaluate((canvas) => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0));
+  const drawn = () => letters.evaluate((node) => getComputedStyle(node).display !== 'none' && getComputedStyle(node).backgroundImage.startsWith('url('));
   await expect(page.locator('[data-skin-backdrop]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '停止特效' })).toHaveCount(0);
-  await card.getByRole('radio', { name: /^战术/ }).click();
+  await card.getByRole('radio', { name: /^终端/ }).click();
   await expect.poll(running).toBe(true);
 
   if (testInfo.project.name === 'mobile') {
@@ -1359,10 +1359,10 @@ test('skin effects can be stopped at once and stay stopped', async ({ page }, te
   await card.getByRole('button', { name: '播放特效' }).click();
   await expect.poll(running).toBe(true);
 
-  // 系统要求减少动态效果时，不播放也不需要按钮，网点保持不动。
+  // 系统要求减少动态效果时，不播放也不需要按钮，大字保持不动。
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
-  await expect(card.getByRole('radio', { name: /^战术/ })).toBeVisible();
+  await expect(card.getByRole('radio', { name: /^终端/ })).toBeVisible();
   await expect(card.getByRole('button', { name: /特效/ })).toHaveCount(0);
   await expect.poll(drawn).toBe(true);
   expect(await running()).toBe(false);
@@ -1400,7 +1400,7 @@ test('the login page follows the skin and offers to stop its effects', async ({ 
   page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
   await page.goto('/#/webui-settings');
-  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^战术/ }).click();
+  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^终端/ }).click();
   await expect(page.locator('#dn-skin')).toHaveCount(1);
   await page.route('**/api/auth/status', (route) => route.fulfill({ json: { code: 0, data: { required: true, authed: false } } }));
   await page.reload();
@@ -1410,9 +1410,19 @@ test('the login page follows the skin and offers to stop its effects', async ({ 
   const wide = page.viewportSize().width >= 960;
   expect(Math.abs(box.x + box.width / 2 - (frame.x + frame.width / 2)) > 100).toBe(wide);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // 粒子骰子播放时不断变化；停止后仍然显示，但不再变化。
+  const dice = page.locator('canvas[data-effect="figure"]');
+  const running = () => dice.evaluate(async (canvas) => {
+    const first = canvas.toDataURL();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return first !== canvas.toDataURL();
+  });
+  await expect.poll(running).toBe(true);
   await page.getByRole('button', { name: '停止特效' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-skin-still', '');
   await expect(page.getByRole('button', { name: '播放特效' })).toBeVisible();
+  await expect.poll(running).toBe(false);
+  expect(await dice.evaluate((canvas) => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0))).toBe(true);
   expect(errors).toEqual([]);
 });
 

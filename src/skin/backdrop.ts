@@ -1,19 +1,18 @@
-import type { SkinEffect } from './spec';
+import { DICE, type SkinEffect } from './spec';
 
 type Effect<K extends SkinEffect['kind']> = Extract<SkinEffect, { kind: K }>;
 type Draw = (context: CanvasRenderingContext2D, width: number, height: number, seconds: number) => void;
+type Point = [x: number, y: number, z: number];
 interface Particle { x: number; y: number; angle: number; depth: number }
 
 /** 画面上最多的粒子数；连线需要两两比较，因此更少。App 的 skin_effects.dart 使用相同的数值。 */
 const MOST = 200, MOST_LINKED = 90;
 /** 两个粒子的距离小于这个数值时连线。 */
 const LINK = 130;
-/** 网点疏密变化的范围。 */
-const EXTENT = 560;
 
-/** 在画布上播放动态背景，返回停止的方法。停止特效后网点保持不动，粒子不显示。 */
-export function startBackdrop(canvas: HTMLCanvasElement, effect: Effect<'particles' | 'flow'>, still: boolean): () => void {
-  if (effect.kind === 'flow') return animate(canvas, 66, still, flow(effect));
+/** 在画布上播放动态背景，返回停止的方法。停止特效后骰子保持不动，漂浮的粒子不显示。 */
+export function startBackdrop(canvas: HTMLCanvasElement, effect: Effect<'particles' | 'figure'>, still: boolean): () => void {
+  if (effect.kind === 'figure') return animate(canvas, 40, still, figure(effect, still));
   return still ? () => {} : animate(canvas, 32, false, particles(effect));
 }
 
@@ -51,25 +50,67 @@ function animate(canvas: HTMLCanvasElement, interval: number, still: boolean, dr
   return () => { view.cancelAnimationFrame(frame); size.disconnect(); mode.disconnect(); context.clearRect(0, 0, width, height); };
 }
 
-/** 起伏目前的进度。停止、继续特效或更换页面后，网点从原来的样子接着变化。 */
-let phase = 0;
-/** 网点固定在原位，大小随一片缓慢变化的起伏增减。App 的 skin_effects.dart 使用相同的算法。 */
-function flow({ size, seconds }: Effect<'flow'>): Draw {
-  const step = (Math.PI * 2) / EXTENT;
-  let time = phase;
+const PHI = (1 + Math.sqrt(5)) / 2;
+const signs = (x: number, y: number, z: number): Point[] => [1, -1].flatMap((a) => [1, -1].flatMap((b) => [1, -1].map((c): Point => [x * a, y * b, z * c])));
+const turns = ([x, y, z]: Point): Point[] => [[x, y, z], [y, z, x], [z, x, y]];
+/** 各种骰子每一面的朝向，与中心到各面的距离。距离已调整到大小相近。App 的 skin_effects.dart 使用相同的数值。 */
+const FACES: Record<string, [distance: number, faces: Point[]]> = {
+  d4: [0.4, [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]],
+  d6: [0.57, [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]],
+  d8: [0.57, signs(1, 1, 1)],
+  d10: [0.64, Array.from({ length: 10 }, (_, i): Point => [Math.cos((i * Math.PI) / 5), i % 2 ? -0.9 : 0.9, Math.sin((i * Math.PI) / 5)])],
+  d12: [0.79, signs(0, 1, PHI).filter((_, i) => i < 4).flatMap(turns)],
+  d20: [0.79, [...signs(1, 1, 1), ...signs(0, 1 / PHI, PHI).filter((_, i) => i < 4).flatMap(turns)]],
+};
+/** 聚拢与散开所需的秒数。 */
+const GATHER = 1.8, SCATTER = 1.3;
+/** 光线的方向；画面的下方为正。 */
+const LIGHT: Point = [-0.46, -0.68, 0.57];
+const ease = (value: number) => { const at = Math.min(1, Math.max(0, value)); return at * at * (3 - 2 * at); };
+
+/** 由整齐的方点画出的旋转骰子，变换形状时散开再聚拢。App 的 skin_effects.dart 使用相同的算法。 */
+function figure({ shape, size, x: left, y: top, seconds }: Effect<'figure'>, still: boolean): Draw {
+  const order = shape === 'all' ? DICE.slice(1) : [shape], hold = shape === 'all' ? Math.max(6, seconds / 2) : Number.POSITIVE_INFINITY;
+  let time = 0;
   return (context, width, height, elapsed) => {
-    phase = time += (elapsed / seconds) * Math.PI * 2;
+    time += elapsed;
+    // 窄屏上内容占满宽度，骰子缩小并移到上方中央。
+    const narrow = width < 960, wide = narrow ? Math.min(size, width * 0.6, height * 0.3) : Math.min(size, height * 0.92), gap = Math.max(4, wide / 92), reach = Math.ceil(wide / 2 / gap);
+    const [cx, cy] = narrow ? [width / 2, wide * 0.56] : [(width * left) / 100, (height * top) / 100], local = time % hold;
+    const [distance, faces] = FACES[order[Math.floor(time / hold) % order.length]];
+    const apart = still ? 0 : local < GATHER ? 1 - local / GATHER : Math.max(0, (local - hold + SCATTER) / SCATTER);
+    // 绕竖轴旋转，同时缓慢俯仰。
+    const angle = 0.5 + (time / seconds) * Math.PI * 2, tilt = 0.42 + 0.18 * Math.sin(angle * 0.5);
+    const [sa, ca, st, ct] = [Math.sin(angle), Math.cos(angle), Math.sin(tilt), Math.cos(tilt)];
+    const front: number[][] = [], back: number[][] = [];
+    for (const [a, b, c] of faces) {
+      const length = Math.hypot(a, b, c), depth = c * ca - a * sa;
+      const x = (a * ca + c * sa) / length, y = (b * ct - depth * st) / length, z = (depth * ct + b * st) / length || 0.001;
+      (z > 0 ? front : back).push([x, y, z, Math.max(0, x * LIGHT[0] + y * LIGHT[1] + z * LIGHT[2])]);
+    }
     context.beginPath();
-    for (let y = size / 2; y < height; y += size) {
-      const v = y * step, bend = 1.1 * Math.sin(v * 0.7 + time * 0.6);
-      for (let x = size / 2; x < width; x += size) {
-        const a = x * step + bend, b = v + 1.1 * Math.sin(x * step * 0.6 - time * 0.5);
-        const rise = (Math.sin(a) + Math.sin(b * 0.9 + 1.3) + Math.sin((a + b) * 0.6 + time * 0.8)) / 3;
-        const radius = Math.min(1, (rise + 0.15) / 0.95) * size * 0.3;
-        if (radius < 0.45) continue;
-        context.moveTo(x + radius, y);
-        context.arc(x, y, radius, 0, Math.PI * 2);
+    for (let row = -reach; row <= reach; row++) for (let column = -reach; column <= reach; column++) {
+      const u = column / reach, v = row / reach;
+      if (u * u + v * v > 1.44) continue;
+      let near = Infinity, second = Infinity, light = 0, far = -Infinity;
+      for (const [x, y, z, bright] of front) {
+        const at = (distance - x * u - y * v) / z;
+        if (at < near) { second = near; near = at; light = bright; } else if (at < second) second = at;
       }
+      for (const [x, y, z] of back) far = Math.max(far, (distance - x * u - y * v) / z);
+      if (near <= far) continue;
+      // 棱线与轮廓最亮，其余按面的朝向决定大小。
+      const edge = Math.min(second - near, (near - far) * 0.6) < 0.05, noise = Math.abs(Math.sin(column * 127.1 + row * 311.7) * 43758.5453) % 1;
+      let level = edge ? 0.86 : 0.14 + 0.5 * light * light;
+      level *= 0.86 + 0.14 * Math.sin(time * 2.4 + noise * 40);
+      let x = cx + column * gap, y = cy + row * gap;
+      if (apart > 0) {
+        const away = ease(apart * 1.6 - noise * 0.6), turn = noise * 97;
+        x += (u * 0.5 + Math.cos(turn) * 0.75) * wide * away; y += (v * 0.5 + Math.sin(turn) * 0.55) * wide * away;
+        level *= 1 - 0.75 * away;
+      }
+      const side = gap * level;
+      if (side >= 0.5) context.rect(x - side / 2, y - side / 2, side, side);
     }
     context.fill();
   };

@@ -1,6 +1,6 @@
 import { contrast, flatten, isHex, parseHex, toHex } from './color';
 import {
-  type Corner, DEFAULT_COLORS, MAX_MARKS, DRIFTS, EFFECT_KINDS, motionKinds, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
+  type Corner, DEFAULT_COLORS, DICE, MAX_MARKS, DRIFTS, EFFECT_KINDS, motionKinds, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
   SPINNERS, TEXT_CHARS, TEXTURE_SIZES, type Side, type Skin, type SkinBox, type SkinColorKey, type SkinEffect, type SkinIssue, type SkinMark, type SkinMode, type SkinMotion, type SkinPalette, type SkinPart,
   type SkinPattern, type SkinProperty, type SkinState, type SkinTexture,
 } from './spec';
@@ -264,7 +264,13 @@ function effect(raw: unknown, path: string, context: Context): SkinEffect | unde
   if (raw.kind === 'drift') return { kind: 'drift', to: pick(raw.to, DRIFTS, 'left'), speed: number(raw.speed, 2, 60, 8) };
   const value = color(raw.color ?? '$primary/40', `${path}.color`, context);
   if (!value) return undefined;
-  if (raw.kind === 'flow') return { kind: 'flow', color: value, size: number(raw.size, 8, 24, 12), seconds: number(raw.seconds, 10, 60, 24) };
+  if (raw.kind === 'figure') return { kind: 'figure', shape: pick(raw.shape, DICE, 'all'), color: value, size: number(raw.size, 120, 900, 480),
+    x: number(raw.x, 0, 100, 50), y: number(raw.y, 0, 100, 50), seconds: number(raw.seconds, 8, 90, 24) };
+  if (raw.kind === 'marquee') {
+    const text = label(raw.text ?? 'DICE!NEXT');
+    return text ? { kind: 'marquee', text, color: value, size: number(raw.size, 60, 640, 220), stretch: number(raw.stretch, 0.5, 1.6, 1),
+      y: number(raw.y, -50, 150, 100), to: raw.to === 'right' ? 'right' : 'left', speed: number(raw.speed, 2, 60, 14) } : undefined;
+  }
   return { kind: 'particles', style: pick(raw.style, PARTICLES, 'float'), shape: raw.shape === 'square' ? 'square' : 'dot', color: value,
     size: number(raw.size, 1, 8, 2), count: Math.round(number(raw.count, 5, 150, 40)), speed: number(raw.speed, 2, 120, 16) };
 }
@@ -283,7 +289,7 @@ function mark(raw: unknown, path: string, context: Context): SkinMark | undefine
     return { kind: 'dots', at: raw.at as Corner, size: number(raw.size, 4, 24, 8), rows: Math.round(number(raw.rows, 6, 60, 28)), color: value };
   if (isObject(raw) && value && raw.kind === 'index' && CORNERS.includes(raw.at as Corner) && NAMED_PARTS.includes(context.part)) {
     const ink = color(raw.ink ?? '$foreground', `${path}.ink`, context);
-    if (ink) return { kind: 'index', at: raw.at as Corner, size: number(raw.size, 24, 160, 56), color: value, ink, label: label(raw.label),
+    if (ink) return { kind: 'index', at: raw.at as Corner, size: number(raw.size, 24, 200, 72), color: value, ink, label: label(raw.label),
       x: number(raw.x, -64, 64, 0), y: number(raw.y, -64, 64, 0) };
   }
   if (isObject(raw) && value && raw.kind === 'text' && CORNERS.includes(raw.at as Corner)) {

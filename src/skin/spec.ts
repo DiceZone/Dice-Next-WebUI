@@ -99,6 +99,7 @@ export const SKIN_PARTS = {
   toast: { allows: BOX, states: [] },
   progress: { allows: [...BOX, 'thickness'], states: [] },
   'progress.bar': { allows: ACTIVE, states: [] },
+  scrollbar: { allows: ['fill', 'shape', 'thickness'], states: ['hover'] },
   loading: { allows: ['text', 'spinner', 'label'], states: [] },
   login: { allows: LOGIN, states: [] },
   'login.card': { allows: BOX, states: [] },
@@ -120,10 +121,10 @@ export interface SkinGradient { from: string; to: string; angle: number }
 export interface SkinBorder { color: string; width: number }
 export interface SkinShape { style: 'round' | 'cut' | 'pill'; corners: [number, number, number, number] }
 export interface SkinImage { src: string; slice: [number, number, number, number]; scale: number }
-export type SkinPattern = 'dots' | 'grid' | 'stripes' | 'cross' | 'checker' | 'contour' | 'halftone';
+export type SkinPattern = 'dots' | 'grid' | 'lattice' | 'stripes' | 'cross' | 'checker' | 'contour' | 'halftone';
 /** 各种底纹的 [最小, 最大, 默认] 大小。 */
 export const TEXTURE_SIZES: Record<SkinPattern, readonly [number, number, number]> = {
-  dots: [3, 64, 12], grid: [3, 240, 12], stripes: [3, 64, 12], cross: [8, 240, 32], checker: [3, 64, 12],
+  dots: [3, 64, 12], grid: [3, 240, 12], lattice: [40, 320, 160], stripes: [3, 64, 12], cross: [8, 240, 32], checker: [3, 64, 12],
   contour: [200, 1200, 640], halftone: [4, 24, 8],
 };
 /** 半调网点由边缘向内逐行缩小的行数。 */
@@ -145,7 +146,7 @@ export interface SkinTextMark {
   /** 与所在角的距离。 */
   x: number; y: number;
 }
-/** 页码与页面名称的组合：大号页码下半截被名称遮住，右侧是“// 01 / 38”与小字。 */
+/** 页码与页面名称的组合：大号页码截去下方约三分之一，名称紧接在切口下方，右侧是“// 01 / 38”与小字。 */
 export interface SkinIndexMark {
   kind: 'index'; at: Corner; size: number;
   /** 页码的颜色；其余文字使用 ink。 */
@@ -181,15 +182,19 @@ export interface SkinMotion { kind: (typeof MOTIONS)[number] | (typeof BAR_MOTIO
 export const MOTION_OFF = 'data-skin-still';
 export const DRIFTS = ['left', 'right', 'up', 'down', 'tl', 'tr', 'bl', 'br'] as const;
 export const PARTICLES = ['rise', 'fall', 'float', 'link'] as const;
+/** 粒子骰子的形状；all 依次变换。 */
+export const DICE = ['all', 'd20', 'd12', 'd10', 'd8', 'd6', 'd4'] as const;
 /** 页面与登录页的动态背景。 */
 export type SkinEffect =
   /** 底纹向一个方向匀速移动，speed 为每秒像素数。图片与渐变网点不移动。 */
   | { kind: 'drift'; to: (typeof DRIFTS)[number]; speed: number }
   /** count 为每百万平方像素的粒子数。 */
   | { kind: 'particles'; style: (typeof PARTICLES)[number]; shape: 'dot' | 'square'; color: string; size: number; count: number; speed: number }
-  /** 网点成片地变大、变小；size 为网点间距，seconds 为一次起伏所需的时间。停止特效后保持不动。 */
-  | { kind: 'flow'; color: string; size: number; seconds: number };
-export const EFFECT_KINDS = ['drift', 'particles', 'flow'] as const;
+  /** 横向缓慢移动的一行大字；size 为字高，y 为垂直位置的百分比，超出 0–100 时会被裁掉一部分。停止特效后保持不动。 */
+  | { kind: 'marquee'; text: string; color: string; size: number; stretch: number; y: number; to: 'left' | 'right'; speed: number }
+  /** 由粒子聚成、缓慢旋转的骰子；size 为直径，x 与 y 为中心位置的百分比，seconds 为旋转一圈所需的时间。停止特效后保持不动。 */
+  | { kind: 'figure'; shape: (typeof DICE)[number]; color: string; size: number; x: number; y: number; seconds: number };
+export const EFFECT_KINDS = ['drift', 'particles', 'marquee', 'figure'] as const;
 export const SPINNERS = ['ring', 'blocks', 'diamond'] as const;
 export const PLACES = ['left', 'center', 'right'] as const;
 /** 装饰文字可以使用的字符；其余字符会被去掉。 */

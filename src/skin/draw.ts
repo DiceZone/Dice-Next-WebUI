@@ -1,6 +1,6 @@
 import shapes from '../../skins/shapes.json';
 import { parseHex } from './color';
-import { type Corner, HALFTONE_ROWS, LOGIN_NAME, SKIN_PAGES, type SkinIndexMark, type SkinMark, type SkinTextMark } from './spec';
+import { type Corner, HALFTONE_ROWS, LOGIN_NAME, SKIN_PAGES, type SkinEffect, type SkinIndexMark, type SkinMark, type SkinTextMark } from './spec';
 
 /** 样式表里的一层背景：图片、位置、大小、重复方式。 */
 export type Layer = [image: string, position: string, size: string, repeat: string];
@@ -15,7 +15,8 @@ export const paint = (attribute: 'fill' | 'stroke', hex: string): string => {
 const svg = (width: number, height: number, body: string, box = ''): string =>
   dataUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'${box}>${body}</svg>`);
 
-const GLYPHS = { bold: shapes.glyphs, mono: shapes.mono } as unknown as Record<SkinTextMark['face'], Record<string, [advance: number, path: string]>>;
+/** digits 只有数字与斜线，是编号使用的中心线，需要描边。 */
+const GLYPHS = { bold: shapes.glyphs, mono: shapes.mono, digits: shapes.digits } as unknown as Record<SkinTextMark['face'] | 'digits', Record<string, [advance: number, path: string]>>;
 /** 斜体的倾斜程度，约 10 度。 */
 const SLANT = 0.18;
 
@@ -27,7 +28,7 @@ const place = (at: Corner, x: number, y: number): string => {
 
 /** 一行字母的轮廓与宽度；size 为大写字母的高度。 */
 function letters(content: string, { face, size, stretch, spacing, slant = 0, x: left, y: top }: {
-  face: SkinTextMark['face']; size: number; stretch: number; spacing: number; slant?: number; x: number; y: number;
+  face: SkinTextMark['face'] | 'digits'; size: number; stretch: number; spacing: number; slant?: number; x: number; y: number;
 }): [path: string, width: number] {
   const scale = size / 1000;
   let x = 0, path = '';
@@ -61,20 +62,26 @@ export function textLayer(mark: SkinTextMark, content: string): Layer {
 }
 
 /** 页码组合的高度与页码字高之比。App 的 skin_painter.dart 使用相同的排版。 */
-export const INDEX_HEIGHT = 1.04;
+export const INDEX_HEIGHT = 0.95;
+/** 编号字形右侧的空隙，靠右对齐时不计算在内。 */
+const DIGIT_GAP = 0.14;
 /** 页码与页面名称的组合。登录页为 00，其余页面按 SKIN_PAGES 的顺序编号。 */
 export function indexLayer(mark: SkinIndexMark, name: string): Layer {
   const { size, ink } = mark, two = (value: number) => String(value).padStart(2, '0');
   const at = name === LOGIN_NAME ? '00' : two(SKIN_PAGES.indexOf(name) + 1);
   // 圆形数字会稍微超出上缘。
   const edge = Math.ceil(size * 0.02);
-  const [number, reach] = letters(at, { face: 'bold', size, stretch: 1.1, spacing: 0, x: 0, y: edge });
-  const side = reach + size * 0.16;
-  const [title, titleWidth] = letters(name, { face: 'bold', size: size * 0.4, stretch: 1.2, spacing: 0.03, x: size * 0.42, y: edge + size * 0.64 });
-  const [counter, counterWidth] = letters(`// ${at} / ${two(SKIN_PAGES.length)}`, { face: 'mono', size: size * 0.16, stretch: 1, spacing: 0.1, x: side, y: edge + size * 0.34 });
-  const [label, labelWidth] = letters(mark.label, { face: 'mono', size: size * 0.12, stretch: 1, spacing: 0.2, x: side, y: edge + size * 0.08 });
-  const width = Math.ceil(Math.max(size * 0.42 + titleWidth, side + Math.max(counterWidth, labelWidth))), height = Math.ceil(size * INDEX_HEIGHT) + edge;
-  const body = `<path d='${number}' ${paint('fill', mark.color)}/><g ${paint('fill', ink)}><path d='${title}'/><path d='${counter}'/><path d='${label}' opacity='.6'/></g>`;
+  const [number, reach] = letters(at, { face: 'bold', size, stretch: 0.95, spacing: -0.03, x: 0, y: edge });
+  const [title, titleWidth] = letters(name, { face: 'bold', size: size * 0.25, stretch: 1, spacing: 0.1, x: size * 0.28, y: edge + size * 0.695 });
+  // 编号与小字靠右对齐，名称较长时与名称的末尾对齐。
+  const count = `// ${at} / ${two(SKIN_PAGES.length)}`, counterLook = { face: 'digits', size: size * 0.18, stretch: 1, spacing: 0, x: 0, y: edge + size * 0.22 } as const;
+  const labelLook = { face: 'bold', size: size * 0.095, stretch: 1, spacing: 0.4, x: 0, y: edge + size * 0.5 } as const;
+  const [counterWidth, labelWidth] = [letters(count, counterLook)[1] - DIGIT_GAP * counterLook.size, letters(mark.label, labelLook)[1]];
+  const right = Math.max(size * 0.28 + titleWidth, reach + size * 0.1 + Math.max(counterWidth, labelWidth));
+  const [counter] = letters(count, { ...counterLook, x: right - counterWidth }), [label] = letters(mark.label, { ...labelLook, x: right - labelWidth });
+  const width = Math.ceil(right), height = Math.ceil(size * INDEX_HEIGHT) + edge;
+  // 数字在约三分之二高处平切，名称紧接在切口下方。
+  const body = `<svg width='${width}' height='${round(edge + size * 0.68)}'><path d='${number}' ${paint('fill', mark.color)}/></svg><g ${paint('fill', ink)}><path d='${title}'/><path d='${label}'/></g><path d='${counter}' fill='none' ${paint('stroke', ink)} stroke-width='${round(counterLook.size * 0.13)}'/>`;
   return [svg(width, height, body), place(mark.at, mark.x, mark.y - (mark.at.startsWith('t') ? edge : 0)), `${width}px ${height}px`, 'no-repeat'];
 }
 
@@ -98,6 +105,17 @@ export function bracketLayer(mark: Extract<SkinMark, { kind: 'bracket' }>): Laye
 export const contourLayer = (color: string, size: number): Layer => [
   svg(size, size, `<path d='${shapes.contour}' fill='none' ${paint('stroke', color)} stroke-width='${round(1000 / size)}'/>`, " viewBox='0 0 1000 1000'"),
   '0 0', `${size}px ${size}px`, 'repeat'];
+
+/** 方格加上两条对角线。 */
+export const latticeLayer = (color: string, size: number): Layer => [
+  svg(size, size, `<path d='M0 .5H${size}M.5 0V${size}M0 0L${size} ${size}M${size} 0L0 ${size}' fill='none' ${paint('stroke', color)}/>`), '0 0', `${size}px ${size}px`, 'repeat'];
+
+/** 动态背景里横向重复的一行大字，与重复一次的宽度。垂直位置从顶栏下方算起。App 的 skin_effects.dart 使用相同的间隔。 */
+export function marqueeLayer({ text, color, size, stretch, y }: Extract<SkinEffect, { kind: 'marquee' }>): [layer: Layer, period: number] {
+  const [path, length] = letters(text, { face: 'bold', size, stretch, spacing: 0.02, x: 0, y: size * 0.02 });
+  const period = Math.ceil(length + size * 0.4), height = Math.ceil(size * 1.04);
+  return [[svg(period, height, `<path d='${path}' ${paint('fill', color)}/>`), `0 calc(${y}% + var(--topbar-under,0px)*${round(1 - y / 100)})`, `${period}px ${height}px`, 'repeat-x'], period];
+}
 
 export function crossLayer(color: string, size: number): Layer {
   const middle = Math.floor(size / 2) + 0.5, arm = Math.max(2.5, Math.round(size / 10) + 0.5);

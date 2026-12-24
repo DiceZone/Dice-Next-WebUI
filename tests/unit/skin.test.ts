@@ -219,8 +219,35 @@ describe('login page, loading and motion', () => {
     expect(css).not.toContain('data-skin-backdrop="page"');
   });
 
+  it('restyles scrollbars only when the skin asks for it', () => {
+    expect(compileSkin(skinOf({ card: { fill: '#111111' } }))).not.toContain('scrollbar');
+    const css = compileSkin(
+      skinOf({
+        scrollbar: {
+          fill: '#112233',
+          shape: { style: 'round', size: 3 },
+          thickness: 8,
+          states: { hover: { fill: '#445566' } },
+        },
+      }),
+    );
+    expect(css).toContain('::-webkit-scrollbar{width:8px;height:8px}');
+    expect(css).toContain('::-webkit-scrollbar-thumb{background-color:#112233FF;border-radius:3px}');
+    expect(css).toContain('::-webkit-scrollbar-thumb:hover{background-color:#445566FF;border-radius:3px}');
+  });
+
+  it('repeats the moving letters without a gap', () => {
+    const css = compileSkin(skinOf({ page: { effects: [{ kind: 'marquee', text: 'GO', speed: 10 }] } }));
+    const width = Number(/background-size:(\d+)px \d+px/.exec(css)?.[1]);
+    expect(css).toContain(`{to{transform:translate(${-width}px,0px)}}`);
+    expect(css).toContain(`dn-skin-marquee-page ${width / 10}s linear infinite`);
+    expect(css).toContain(`inset:0 ${-width}px 0 0`);
+    // 登录页没有顶栏，不会设置这个变量。
+    expect(css).toContain('background-position:0 calc(100% + var(--topbar-under,0px)*0)');
+  });
+
   it('draws the marks above the effects', () => {
-    const css = compileSkin(skinOf({ login: { ...login, effects: [{ kind: 'flow' }] } }));
+    const css = compileSkin(skinOf({ login: { ...login, effects: [{ kind: 'figure' }] } }));
     expect(css).toMatch(/\[data-skin-backdrop="login"\][^{]*::after\{[^}]*--skin-login-index/);
     expect(rulesFor(css, 'data-skin="login"')).not.toContain('--skin-login-index,');
   });

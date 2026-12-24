@@ -20,7 +20,7 @@ my-skin/
 - 上限：zip 文件 8 MB，`skin.json` 256 KB，`web.css` 64 KB，图片单张 1 MB、合计 3 MB、最多 64 张、边长不超过 4096 像素。
   图片放在 `images/` 下，文件名只能使用英文字母、数字、点、下划线与连字符。
 
-内置皮肤放在本目录下，每套一个文件夹：`industrial`（工业）、`outland`（旷野）、`street`（街头，只有深色）、`tactical`（战术），都可以作为示例。
+内置皮肤放在本目录下，每套一个文件夹：`industrial`（工业）、`outland`（旷野）、`street`（街头，只有深色）、`tactical`（战术）、`terminal`（终端），都可以作为示例。
 
 ## 基本信息
 
@@ -81,6 +81,7 @@ my-skin/
 | `badge.neutral` `.primary` `.success` `.warning` `.danger` `.info` | 标签 | – |
 | `dialog`、`menu`、`menu.item`、`tooltip`、`toast` | 弹窗、菜单、菜单项、提示、通知 | `menu.item`：hover selected disabled |
 | `progress`、`progress.bar` | 进度条的底与进度 | – |
+| `scrollbar` | 滚动条的滑块 | hover |
 | `loading` | 载入动画 | – |
 | `login`、`login.card` | 登录页的底、登录卡片 | – |
 | `table.header`、`table.row` | 表头与表格行（仅 WebUI） | `table.row`：hover selected |
@@ -137,6 +138,7 @@ my-skin/
 | --- | --- | --- |
 | `dots`、`stripes`、`checker` | 圆点、斜线、棋盘格 | 间距 3–64，默认 12 |
 | `grid` | 方格线 | 间距 3–240，默认 12 |
+| `lattice` | 方格线加上两条对角线 | 间距 40–320，默认 160 |
 | `cross` | 十字 | 间距 8–240，默认 32 |
 | `contour` | 等高线 | 图块边长 200–1200，默认 640 |
 | `halftone` | 由边缘向内逐行缩小的网点；`side` 可用 `bottom`（默认）或 `top` | 间距 4–24，默认 8 |
@@ -151,7 +153,7 @@ my-skin/
 { "kind": "bracket", "at": "tl", "size": 12, "width": 2, "inset": 0, "color": "$foreground/75" }
 { "kind": "text", "text": "{page}", "at": "tr", "size": 56, "color": "$foreground/10" }
 { "kind": "dots", "at": "tr", "size": 10, "rows": 44, "color": "$foreground/30" }
-{ "kind": "index", "at": "tr", "size": 58, "color": "$primary", "ink": "$foreground", "label": "DICE!NEXT" }
+{ "kind": "index", "at": "tr", "size": 74, "color": "$primary", "ink": "$foreground", "label": "DICE!NEXT" }
 ```
 
 - 色条 `bar`：`length` 为所在边长的百分比，`pattern` 可用 `solid`、`stripes` 或 `checker`。
@@ -163,8 +165,8 @@ my-skin/
 - `{page}` 代表当前页面的英文名称，例如 `STATISTICS`，只能用在 `page.header` 与 `login`；登录页的名称是 `LOGIN`。
   文字最多占所在零件宽度的 62%，超出时按比例缩小。
 - 点阵 `dots` 从所在角向内逐渐变淡：`size` 为间距（4–24），`rows` 为排数（6–60）。
-- 编号组合 `index`：大号页码的下半截被页面名称遮住，右侧是 `// 02 / 38` 与小字 `label`（最多 24 个字符）。
-  `size` 为页码的高度（24–160），`color` 为页码的颜色，`ink` 为其余文字的颜色，默认 `$foreground`。只能用在 `page.header` 与 `login`。
+- 编号组合 `index`：大号页码截去下方约三分之一，页面名称紧接在切口下方；右侧是 `// 02 / 38` 与小字 `label`（最多 24 个字符）。
+  `size` 为页码未截去时的高度（24–200），`color` 为页码的颜色，`ink` 为其余文字的颜色，默认 `$foreground`。只能用在 `page.header` 与 `login`。
   它最多占所在零件宽度的 40%；放在右侧时，页面标题与说明会让出相应的宽度。登录页的编号固定为 00，窗口宽度不足 960
   且高度不足 760 时不显示。
 
@@ -179,6 +181,8 @@ my-skin/
 - `page` 与 `login` 另外可以更改 `effects`；`login` 只能更改 `fill`、`texture`、`marks`、`place`、`effects`。
 - 五种按钮、`nav.item`、`tabs.item` 与 `progress.bar` 另外可以更改 `motion`，不能写在 `states` 里。
 - `topbar` 另外可以更改 `blur`。
+- `scrollbar` 只能更改 `fill`、`shape`、`thickness`，套用到所有滚动条：`fill` 只使用单色，渐变取起始颜色；圆角只使用左上角的数值，
+  切角按直角显示。
 - `progress` 另外可以更改 `thickness`。`loading` 只能更改 `text`（动画与文字的颜色）、`spinner`、`label`。
 
 ## 动效
@@ -189,7 +193,8 @@ my-skin/
 "effects": [
   { "kind": "drift", "to": "left", "speed": 8 },
   { "kind": "particles", "style": "rise", "shape": "square", "color": "$primary/60", "size": 1.5, "count": 34, "speed": 18 },
-  { "kind": "flow", "color": "$foreground/24", "size": 12, "seconds": 24 }
+  { "kind": "marquee", "text": "DICE!NEXT", "size": 230, "y": 100, "speed": 20, "color": "$foreground/5" },
+  { "kind": "figure", "shape": "all", "size": 520, "x": 32, "y": 42, "seconds": 26, "color": "$foreground/85" }
 ]
 ```
 
@@ -197,7 +202,8 @@ my-skin/
 | --- | --- | --- |
 | `drift` | 底纹匀速移动。渐变网点与图片不会移动 | `to` 为方向：`left`、`right`、`up`、`down`、`tl`、`tr`、`bl`、`br`；`speed` 为每秒 2–60 像素 |
 | `particles` | 粒子 | `style`：`rise` 上升、`fall` 落下、`float` 漂浮、`link` 漂浮并以细线相连；`shape`：`dot` 或 `square`；其余见下 |
-| `flow` | 排列整齐的网点成片地变大、变小 | `size` 为网点间距 8–24，`seconds` 为一次起伏所需的时间 10–60 |
+| `marquee` | 一行大字横向缓慢移动，首尾相接 | `text` 最多 24 个可用字符；`size` 为字高 60–640；`stretch` 为字宽 0.5–1.6；`y` 为垂直位置的百分比 −50–150，超出 0–100 时会裁掉一部分；`to` 为 `left` 或 `right`；`speed` 为每秒 2–60 像素 |
+| `figure` | 由粒子聚成的骰子，缓慢旋转 | `shape` 可用 `d20`、`d12`、`d10`、`d8`、`d6`、`d4`，或 `all` 依次变换；`size` 为直径 120–900；`x`、`y` 为中心位置的百分比 0–100；`seconds` 为旋转一圈所需的时间 8–90。区域窄于 960 像素时缩小并移到上方中央 |
 
 粒子的 `size` 为 1–8；`count` 为每百万平方像素的数量，5–150；`speed` 为每秒 2–120 像素。省略 `color` 时使用 `$primary/40`。
 
@@ -210,7 +216,7 @@ my-skin/
 | `pulse` | 持续的呼吸光 |
 | `shine` | 光带持续掠过。只能用于 `progress.bar`，它也只能使用这一种 |
 
-皮肤含有动效时，面板会提供“停止特效”按钮，位置在顶栏、登录页与界面皮肤设置；选择会保存。停止后画面静止：底纹与网点停在原处，粒子不显示；
+皮肤含有动效时，面板会提供“停止特效”按钮，位置在顶栏、登录页与界面皮肤设置；选择会保存。停止后画面静止：底纹、大字与骰子停在原处，漂浮的粒子不显示；
 悬停与选中仍会变色。系统或浏览器设置了“减少动态效果”时，一律不播放。切角的元件没有外侧发光。
 
 ## 附加样式表
@@ -242,6 +248,7 @@ my-skin/
 | `toast` | 全部支持 | 底色只使用单色，渐变取起始颜色；不绘制底纹 |
 | `page` | 全部支持 | 用户设置了背景图片时，不绘制底色、底纹与动态背景 |
 | `loading` 的 `label` | 整页载入时显示 | 整页载入时显示；启动画面已有说明文字，不显示 |
+| `scrollbar` | Firefox 只支持颜色 | 全部支持 |
 | 动态背景 | 随屏幕刷新率 | 每秒约 30 次 |
 | `sidebar`、`topbar` 的 `border` | 更改分隔线颜色 | 分隔线使用配色里的 `border` |
 
@@ -259,7 +266,7 @@ App 的主题色和圆角倍率在使用皮肤时由皮肤决定；字体、字�
 - App 的 `lib/skin` 是同一套规则的另一份实现，皮肤包在 `skin_pack.dart`。更改规则后运行 `npm run skin:vectors` 更新 `vectors.json`，
   再在 App 仓库运行 `dart run tool/sync_skins.dart`；两边的测试会核对解析结果是否一致。
 - `shapes.json` 是等高线与装饰文字的图形，由 `scripts/skin-shapes.py` 产生，两端共用。粗体字母取自 Inter，等宽字母取自
-  JetBrains Mono，均为 SIL Open Font License 1.1。
+  JetBrains Mono，均为 SIL Open Font License 1.1；`index` 右侧的编号是自行绘制的线条。
 - 新增 WebUI 页面时，在 `src/skin/page-name.ts` 补上英文名称；App 页面在 `V2PageHeader` 填写 `pageName`。
   新的名称同时加在 `src/skin/spec.ts` 的 `SKIN_PAGES` 末尾，页码就是所在的位置。
 - 新页面使用共用元件即可跟随皮肤：WebUI 是 `src/components/ui`，App 是 `lib/widgets`。自行绘制的卡片，WebUI 加上

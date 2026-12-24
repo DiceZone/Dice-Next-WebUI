@@ -103,7 +103,7 @@ export function Fields({ fields, value, context, onChange }: {
   const { t } = useTranslation();
   return <div className="grid min-w-0 gap-3 sm:grid-cols-2">
     {fields.map((field) => {
-      const { key } = field, label = t(`skin_editor.field_${key}`), current = value[key];
+      const { key } = field, label = t(`skin_editor.field_${(field.kind === 'number' && field.label) || key}`), current = value[key];
       if (field.kind === 'color') return <div key={key} className="min-w-0 sm:col-span-2"><ColorInput label={label} value={current} context={context} onChange={(next) => onChange(key, next)} /></div>;
       if (field.kind === 'flag') return <div key={key} className="flex h-9 items-center justify-between gap-2 self-end"><Label>{label}</Label>
         <Switch aria-label={label} checked={current === true} onCheckedChange={(next) => onChange(key, next || undefined)} /></div>;

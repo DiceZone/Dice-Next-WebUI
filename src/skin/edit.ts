@@ -1,6 +1,6 @@
 import type { SkinSource } from './pack';
 import {
-  DRIFTS, NAMED_PARTS, PARTICLES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_PART_NAMES, SKIN_PARTS, TEXTURE_SIZES, type Skin, type SkinIssue, type SkinMode, type SkinPart, type SkinProperty, type SkinState,
+  DICE, DRIFTS, NAMED_PARTS, PARTICLES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_PART_NAMES, SKIN_PARTS, TEXTURE_SIZES, type Skin, type SkinIssue, type SkinMode, type SkinPart, type SkinProperty, type SkinState,
 } from './spec';
 
 /** 皮肤编辑器读写 skin.json 原文的方法。原文里不认识的内容一律保留。 */
@@ -35,10 +35,12 @@ export function setIn<T>(target: T, [key, ...rest]: readonly (string | number)[]
 
 export type Field =
   | { key: string; kind: 'color' | 'text' | 'flag' }
-  | { key: string; kind: 'number'; min: number; max: number; step?: number; fallback: number }
+  | { key: string; kind: 'number'; min: number; max: number; step?: number; fallback: number; label?: string }
   | { key: string; kind: 'choice'; options: readonly string[]; fallback: string }
   | { key: string; kind: 'image' };
 const number = (key: string, min: number, max: number, fallback: number, step = 1): Field => ({ key, kind: 'number', min, max, fallback, step });
+/** 以百分比表示的位置。 */
+const percent = (key: 'x' | 'y', min: number, max: number, fallback: number): Field => ({ key, kind: 'number', min, max, fallback, label: `${key}_percent` });
 const choice = (key: string, options: readonly string[], fallback: string): Field => ({ key, kind: 'choice', options, fallback });
 const color = (key = 'color'): Field => ({ key, kind: 'color' });
 const CORNERS = ['tl', 'tr', 'br', 'bl'] as const;
@@ -54,8 +56,8 @@ export const MARK_FIELDS: Record<string, { fields: Field[]; initial: Json }> = {
   text: { fields: [{ key: 'text', kind: 'text' }, choice('face', ['bold', 'mono'], 'bold'), choice('at', CORNERS, 'br'), number('size', 6, 160, 24), number('outline', 0, 4, 0, 0.5), number('stretch', 0.5, 1.6, 1, 0.05),
     number('spacing', 0, 1, 0, 0.01), choice('rotate', ['0', '90', '-90'], '0'), number('x', -64, 64, 0), number('y', -64, 64, 0), { key: 'italic', kind: 'flag' }, color()],
   initial: { kind: 'text', text: 'DICE!NEXT', at: 'br', size: 24, color: '$foreground/12' } },
-  index: { fields: [choice('at', CORNERS, 'tr'), number('size', 24, 160, 56), number('x', -64, 64, 0), number('y', -64, 64, 0), { key: 'label', kind: 'text' }, color(), color('ink')],
-    initial: { kind: 'index', at: 'tr', size: 56, color: '$primary', ink: '$foreground', label: 'DICE!NEXT' } },
+  index: { fields: [choice('at', CORNERS, 'tr'), number('size', 24, 200, 72), number('x', -64, 64, 0), number('y', -64, 64, 0), { key: 'label', kind: 'text' }, color(), color('ink')],
+    initial: { kind: 'index', at: 'tr', size: 72, color: '$primary', ink: '$foreground', label: 'DICE!NEXT' } },
 };
 /** 只有页首与登录页有页面名称与页码。 */
 export const markKinds = (part: EditablePart): string[] => Object.keys(MARK_FIELDS).filter((kind) => kind !== 'index' || NAMED_PARTS.includes(part));
@@ -63,7 +65,10 @@ export const EFFECT_FIELDS: Record<string, { fields: Field[]; initial: Json }> =
   drift: { fields: [choice('to', DRIFTS, 'left'), number('speed', 2, 60, 8)], initial: { kind: 'drift', to: 'left', speed: 8 } },
   particles: { fields: [choice('style', PARTICLES, 'float'), choice('shape', ['dot', 'square'], 'dot'), number('size', 1, 8, 2, 0.5), number('count', 5, 150, 40), number('speed', 2, 120, 16), color()],
     initial: { kind: 'particles', style: 'float', color: '$primary/40' } },
-  flow: { fields: [number('size', 8, 24, 12), number('seconds', 10, 60, 24), color()], initial: { kind: 'flow', color: '$foreground/25' } },
+  marquee: { fields: [{ key: 'text', kind: 'text' }, number('size', 60, 640, 220), number('stretch', 0.5, 1.6, 1, 0.05), percent('y', -50, 150, 100), choice('to', ['left', 'right'], 'left'), number('speed', 2, 60, 14), color()],
+    initial: { kind: 'marquee', text: 'DICE!NEXT', color: '$foreground/5' } },
+  figure: { fields: [choice('shape', DICE, 'all'), number('size', 120, 900, 480), percent('x', 0, 100, 50), percent('y', 0, 100, 50), number('seconds', 8, 90, 24), color()],
+    initial: { kind: 'figure', shape: 'all', color: '$foreground/60' } },
 };
 export const textureFields = (kind: string): Field[] => (kind === 'image'
   ? [{ key: 'src', kind: 'image' }, choice('fit', ['tile', 'cover'], 'tile'), number('scale', 1, 4, 1, 0.5)]
