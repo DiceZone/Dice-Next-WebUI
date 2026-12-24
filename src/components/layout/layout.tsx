@@ -7,6 +7,7 @@ import { OnboardingGate } from '@/components/onboarding/onboarding-gate';
 import { readTourMode, setTourMode, type TourMode } from '@/lib/onboarding';
 import { getPageTourProfile } from '@/lib/page-tours';
 import { SkinBackdrop } from '@/components/skin/skin-backdrop';
+import { markScrolled } from '@/skin/scrolled';
 import { useActiveSkin } from '@/skin/active';
 import { zustandAppStore } from '@/store/app-store';
 import { TourDataContext } from '@/components/onboarding/tour-data';
@@ -97,7 +98,7 @@ export const Layout: React.FC<LayoutProps> = ({
     <TourDataContext.Provider value={showingSamples}>
     <div ref={shellRef} className="v2-shell flex h-dvh overflow-hidden bg-background" data-tour-sample={showingSamples || undefined}>
       <Sidebar currentPath={currentPath} onNavigate={onNavigate} mobileMenuOpen={mobileMenuOpen} onMobileMenuChange={setMobileMenuOpen} />
-      <div className="v2-stage flex flex-1 flex-col overflow-hidden">
+      <div data-skin-stage className="v2-stage flex flex-1 flex-col overflow-hidden">
         <Header
           currentPath={currentPath}
           mobileMenuOpen={mobileMenuOpen}
@@ -112,9 +113,10 @@ export const Layout: React.FC<LayoutProps> = ({
         <main
           data-tour="page-content"
           data-skin="page"
+          onScroll={markScrolled}
           className={cn(
-            'v2-main flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 xl:p-9',
-            currentPath === '/' && 'xl:py-6',
+            'v2-main flex-1 overflow-y-auto overflow-x-hidden p-4 pt-[calc(1rem+var(--topbar-under))] sm:p-6 sm:pt-[calc(1.5rem+var(--topbar-under))] xl:p-9 xl:pt-[calc(2.25rem+var(--topbar-under))]',
+            currentPath === '/' && 'xl:py-6 xl:pt-[calc(1.5rem+var(--topbar-under))]',
             sidebarCollapsed ? 'lg:ml-0' : 'ml-0'
           )}
         >

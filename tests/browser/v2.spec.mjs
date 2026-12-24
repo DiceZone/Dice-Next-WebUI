@@ -1331,32 +1331,68 @@ test('skin effects can be stopped at once and stay stopped', async ({ page }, te
   await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
   await page.goto('/#/webui-settings');
   const root = page.locator('html'), card = page.locator('[data-setting-anchor="webui-skin"]');
-  const running = () => page.evaluate(() => document.getAnimations().filter((item) => item.playState === 'running' && item.effect?.target?.closest?.('[data-skin-backdrop]')).length);
+  // 相隔片刻的两幅网点是否不同；停止后仍然显示，但不再变化。
+  const dots = page.locator('[data-skin-backdrop="page"] canvas[data-effect="flow"]');
+  const running = () => dots.evaluate(async (canvas) => {
+    const read = () => canvas.toDataURL(), first = read();
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return first !== read();
+  });
+  const drawn = () => dots.evaluate((canvas) => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value > 0));
   await expect(page.locator('[data-skin-backdrop]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '停止特效' })).toHaveCount(0);
   await card.getByRole('radio', { name: /^战术/ }).click();
-  await expect.poll(running).toBeGreaterThan(0);
+  await expect.poll(running).toBe(true);
 
   if (testInfo.project.name === 'mobile') {
     await page.getByTestId('header-more').click();
     await page.getByRole('menuitem', { name: '停止特效' }).click();
   } else await page.locator('header').getByRole('button', { name: '停止特效' }).click();
   await expect(root).toHaveAttribute('data-skin-still', '');
-  await expect.poll(running).toBe(0);
+  await expect.poll(running).toBe(false);
+  expect(await drawn()).toBe(true);
   await page.reload();
   await expect(card.getByRole('button', { name: '播放特效' })).toBeVisible();
   await expect(root).toHaveAttribute('data-skin-still', '');
-  expect(await running()).toBe(0);
+  await expect.poll(drawn).toBe(true);
+  expect(await running()).toBe(false);
   await card.getByRole('button', { name: '播放特效' }).click();
-  await expect.poll(running).toBeGreaterThan(0);
+  await expect.poll(running).toBe(true);
 
-  // 系统要求减少动态效果时，不播放也不需要按钮；扫描线停在画面之外。
+  // 系统要求减少动态效果时，不播放也不需要按钮，网点保持不动。
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await expect(card.getByRole('radio', { name: /^战术/ })).toBeVisible();
   await expect(card.getByRole('button', { name: /特效/ })).toHaveCount(0);
-  await expect.poll(running).toBe(0);
-  expect(await page.locator('[data-effect="scan"]').evaluate((node) => { const box = node.getBoundingClientRect(), frame = node.parentElement.getBoundingClientRect(); return box.bottom <= frame.top + 1 || box.top >= frame.bottom - 1 || getComputedStyle(node).display === 'none'; })).toBe(true);
+  await expect.poll(drawn).toBe(true);
+  expect(await running()).toBe(false);
+});
+
+test('the top bar turns translucent once the page is scrolled', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  const main = page.locator('main'), card = page.locator('[data-setting-anchor="webui-skin"]');
+  const bar = () => page.locator('header[data-skin="topbar"]').evaluate((node) => {
+    const style = getComputedStyle(node), color = style.backgroundColor, [bar, area] = [node.getBoundingClientRect(), document.querySelector('main').getBoundingClientRect()];
+    return { solid: !/rgba|\/ 0?\./.test(color), blurred: style.backdropFilter !== 'none', behind: Math.round(bar.bottom - area.top) };
+  });
+  const top = () => main.evaluate((node) => { node.scrollTo(0, 0); return Math.round(node.querySelector('h1').getBoundingClientRect().top); });
+  await expect(main.locator('h1')).toBeVisible();
+  const before = await top();
+  expect(await bar()).toEqual({ solid: true, blurred: false, behind: 0 });
+  await main.evaluate((node) => node.scrollTo(0, 200));
+  expect(await bar()).toEqual({ solid: true, blurred: false, behind: 0 });
+
+  await card.getByRole('radio', { name: /^旷野/ }).click();
+  await expect.poll(async () => (await bar()).behind).toBeGreaterThan(50);
+  // 内容经过顶栏下方，但没有滚动时仍从原来的位置开始。
+  expect(await top()).toBe(before);
+  await expect.poll(bar).toMatchObject({ solid: true, blurred: false });
+  await main.evaluate((node) => node.scrollTo(0, 200));
+  await expect.poll(bar).toMatchObject({ solid: false, blurred: true });
+  // 停止特效后不再模糊。
+  await card.getByRole('button', { name: '停止特效' }).click();
+  await expect.poll(bar).toMatchObject({ solid: true, blurred: false });
 });
 
 test('the login page follows the skin and offers to stop its effects', async ({ page }) => {

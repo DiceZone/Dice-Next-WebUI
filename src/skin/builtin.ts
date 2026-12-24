@@ -7,7 +7,7 @@ import type { Skin } from './spec';
 const manifests = import.meta.glob<unknown>('../../skins/*/skin.json', { eager: true, import: 'default' });
 const images = import.meta.glob<string>('../../skins/*/images/*.{png,webp,jpg,jpeg}', { eager: true, import: 'default', query: '?url' });
 
-/** 随面板附带的皮肤。 */
+/** 随面板附带的皮肤，按文件夹名称排列。 */
 export const builtinSkins: Skin[] = Object.values(manifests)
   .map((manifest) => parseSkin(manifest).skin)
   .filter((skin): skin is Skin => !!skin);

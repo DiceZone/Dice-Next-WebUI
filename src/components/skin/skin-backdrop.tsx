@@ -8,17 +8,16 @@ export function SkinBackdrop({ part, effects }: { part: 'page' | 'login'; effect
   const active = useActiveSkin((state) => state.skin?.effects?.[part]), list = effects ?? active;
   if (!list?.length) return null;
   return <div aria-hidden="true" data-skin-backdrop={part} className={`pointer-events-none absolute inset-0 overflow-hidden${part === 'page' ? ' -z-10' : ''}`}>
-    {list.map((effect) => (effect.kind === 'particles' ? <Particles key="particles" effect={effect} /> : <div key={effect.kind} data-effect={effect.kind} />))}
+    {list.map((effect) => (effect.kind === 'drift' ? <div key={effect.kind} data-effect={effect.kind} /> : <Painted key={effect.kind} effect={effect} />))}
   </div>;
 }
 
-function Particles({ effect }: { effect: Extract<SkinEffect, { kind: 'particles' }> }) {
+function Painted({ effect }: { effect: Exclude<SkinEffect, { kind: 'drift' }> }) {
   const canvas = useRef<HTMLCanvasElement>(null), still = useStill((state) => state.still), settings = JSON.stringify(effect);
   useEffect(() => {
-    if (still || prefersStill()) return;
     let stop: (() => void) | undefined, gone = false;
-    void import('@/skin/particles').then(({ startParticles }) => { if (!gone && canvas.current) stop = startParticles(canvas.current, JSON.parse(settings)); });
+    void import('@/skin/backdrop').then(({ startBackdrop }) => { if (!gone && canvas.current) stop = startBackdrop(canvas.current, JSON.parse(settings), still || prefersStill()); });
     return () => { gone = true; stop?.(); };
   }, [still, settings]);
-  return <canvas ref={canvas} className="absolute inset-0 h-full w-full" />;
+  return <canvas ref={canvas} data-effect={effect.kind} className="absolute inset-0 h-full w-full" />;
 }

@@ -50,8 +50,9 @@
   { "name": "登录页的错误写法", "input": { "format": 1, "id": "screens-bad", "name": "x", "colors": { "light": {} }, "parts": {
       "card": { "fill": "#101010" }, "login": { "place": "top", "effects": 3 }, "loading": { "spinner": "wheel", "label": 5, "fill": "#000000" }, "progress": { "thickness": null } } } },
   { "name": "动态背景与动效", "input": { "format": 1, "id": "motion", "name": "x", "colors": { "light": {} }, "parts": {
-      "page": { "effects": [{ "kind": "drift", "to": "tl", "speed": 500 }, { "kind": "drift" }, { "kind": "particles", "style": "link", "shape": "square", "size": 0, "count": 33.5, "speed": 9 }, { "kind": "scan", "color": "$nope" }, { "kind": "scan" }, { "kind": "rain" }, 7] },
+      "page": { "effects": [{ "kind": "drift", "to": "tl", "speed": 500 }, { "kind": "drift" }, { "kind": "particles", "style": "link", "shape": "square", "size": 0, "count": 33.5, "speed": 9 }, { "kind": "flow", "color": "$nope" }, { "kind": "flow", "size": 40, "seconds": 2 }, { "kind": "flow" }, { "kind": "scan" }, { "kind": "rain" }, 7] },
+      "topbar": { "blur": 99, "states": { "scrolled": { "fill": "$card/50", "blur": 8 }, "hover": {} } }, "card": { "blur": 4 },
       "login": { "effects": null }, "sidebar": { "effects": [] },
       "button": { "motion": { "kind": "glow", "color": { "light": "#112233", "dark": "#445566" } }, "states": { "hover": { "fill": "#000000", "motion": { "kind": "wipe" } } } },
-      "button.primary": { "motion": null }, "button.ghost": { "motion": { "kind": "spin" } }, "button.outline": { "motion": 1 }, "tabs.item": { "motion": { "kind": "pulse", "color": "#12" } }, "card": { "motion": { "kind": "wipe" } } } } }
+      "button.primary": { "motion": null }, "button.secondary": { "motion": { "kind": "shine" } }, "progress.bar": { "motion": { "kind": "wipe" } }, "button.ghost": { "motion": { "kind": "spin" } }, "button.outline": { "motion": 1 }, "tabs.item": { "motion": { "kind": "pulse", "color": "#12" } }, "dialog": { "motion": { "kind": "wipe" }, "states": { "scrolled": {} } } } } }
 ]

@@ -15,7 +15,7 @@ import {
  * assetUrl 返回可以直接写进样式的图片，例如 url("…") 或 var(--…)。
  */
 export function compileSkin(skin: Skin, assetUrl: (path: string) => string = () => 'none'): string {
-  const out: string[] = [];
+  const out: string[] = [], effects = skinEffects(skin);
   // 两种明暗结果相同的规则只写一次。
   const perMode = (build: (mode: SkinMode) => string[]) => {
     const [light, dark] = SKIN_MODES.map(build);
@@ -34,17 +34,20 @@ export function compileSkin(skin: Skin, assetUrl: (path: string) => string = () 
     const entry = skin.parts[part];
     if (!entry) continue;
     if (entry.light.normal.motion || entry.dark.normal.motion) perMode((mode) => motionRules(part, entry[mode].normal, entry[mode].states.hover));
-    perMode((mode) => rules(part, null, entry[mode].normal, assetUrl, mode));
+    // 有动态背景时，标记由动态背景绘制，盖在图案之上。
+    const backdrop = part in effects;
+    perMode((mode) => rules(part, null, backdrop ? { ...entry[mode].normal, marks: undefined } : entry[mode].normal, assetUrl, mode));
     for (const state of SKIN_STATES) if (entry.light.states[state] || entry.dark.states[state])
       perMode((mode) => rules(part, state, entry[mode].states[state] ?? entry[mode].normal, assetUrl, mode));
   }
   for (const part of BACKDROPS) {
     const entry = skin.parts[part];
-    if (!entry || !skinEffects(skin)[part]) continue;
+    if (!entry || !(part in effects)) continue;
     perMode((mode) => effectRules(part, entry[mode].normal, assetUrl));
-    // 页面会滚动，动态背景放在它的下层，由下层绘制页面的底色与标记。
+    // 页面会滚动，动态背景放在它的下层，由下层绘制页面的底色。
     if (part === 'page') out.push(`[data-skin="page"]${PRIORITY}{background:transparent}`);
   }
+  if (hasGlass(skin)) out.push(GLASS);
   const names = pageNameMarks(skin);
   // 没有说明文字的页首较矮，留出装饰文字的高度；窄屏上文字会缩小，高度随之减少。
   if (names.length) out.push(`[data-skin="page.header"]${PRIORITY}{min-height:min(${Math.ceil(Math.max(...names.map(({ mark }) => mark.size * (mark.kind === 'index' ? INDEX_HEIGHT : 1))))}px,10vw)}`);
@@ -52,7 +55,7 @@ export function compileSkin(skin: Skin, assetUrl: (path: string) => string = () 
   out.push(loginRules(skin), loadingRules(skin));
   if (skin.parts.toast?.light.normal.shape?.style === 'cut') out.push(TOAST_CLOSE);
   out.push(focusRules(skin));
-  if (hasMotion(skin)) out.push(`html[${MOTION_OFF}] [data-skin-backdrop]>*{animation-play-state:paused!important}html[${MOTION_OFF}] :is([data-effect="scan"],[data-skin-backdrop]>canvas){display:none}`);
+  if (hasMotion(skin)) out.push(`html[${MOTION_OFF}] [data-skin-backdrop]>*{animation-play-state:paused!important}html[${MOTION_OFF}] [data-effect="particles"]{display:none}`);
   return out.filter(Boolean).join('\n');
 }
 
@@ -69,14 +72,17 @@ export type SkinEffects = Partial<Record<(typeof BACKDROPS)[number], SkinEffect[
 /** 动态背景的种类与参数。两种明暗只有颜色不同，颜色写在样式里。 */
 export function skinEffects(skin: Skin): SkinEffects {
   return Object.fromEntries(BACKDROPS.flatMap((part) => {
-    const box = skin.parts[part]?.[skin.modes[0]].normal, list = box?.effects?.filter((effect) => effect.kind !== 'drift' || drifts(box));
-    return list?.length ? [[part, list]] : [];
+    const list = playable(skin.parts[part]?.[skin.modes[0]].normal);
+    return list.length ? [[part, list]] : [];
   }));
 }
 /** 样式之外，元件需要知道的内容。 */
 export const skinExtras = (skin: Skin) => ({ names: pageNameMarks(skin), effects: skinEffects(skin), motion: hasMotion(skin) });
+/** 顶栏会模糊下方内容，或在页面滚动后有另外的样子时，页面内容从顶栏下方经过，顶部留出同样的高度。 */
+const hasGlass = ({ parts: { topbar } }: Skin): boolean => !!topbar && SKIN_MODES.some((mode) => !!topbar[mode].states.scrolled || !!topbar[mode].normal.blur);
+const GLASS = '[data-skin="topbar"]{transition:background-color .2s}[data-skin="topbar"]+*{--topbar-under:var(--topbar-height);margin-top:calc(-1*var(--topbar-height));isolation:isolate}';
 /** 皮肤是否含有可以停止的特效。 */
-const hasMotion = (skin: Skin): boolean => !!Object.keys(skinEffects(skin)).length
+const hasMotion = (skin: Skin): boolean => !!Object.keys(skinEffects(skin)).length || hasGlass(skin)
   || SKIN_PART_NAMES.some((part) => skin.parts[part]?.light.normal.motion || skin.parts[part]?.dark.normal.motion);
 
 /** 页首右侧有页码组合时，标题与说明不与它重叠；窄屏上它与标题同高，只有标题让出位置。 */
@@ -139,6 +145,8 @@ const STATE_SELECTORS: Record<SkinState, string> = {
   pressed: ':active:where(:not(:disabled))',
   focus: ':focus-visible',
   disabled: ':is(:disabled,[data-disabled],[aria-disabled="true"])',
+  // 模糊会占用较多显示性能，停止特效后顶栏保持平时的样子。
+  scrolled: `:where(html:not([${MOTION_OFF}]) [data-scrolled] *)`,
 };
 const STATE_OVERRIDES: Partial<Record<SkinPart, Partial<Record<SkinState, string>>>> = {
   'menu.item': { hover: ':is(:hover,:focus,[data-highlighted]):where(:not([data-disabled]))' },
@@ -175,9 +183,8 @@ function motionRules(part: SkinPart, box: SkinBox, hover: SkinBox | undefined): 
       `${moving}${UNSELECTED}{transition:background-color 0s 9999s,color .2s}`, `${moving}${UNSELECTED}::before{background-size:100% 100%}`,
       `${moving}:active{transition:none}`, `${moving}:active::before{opacity:0}`);
   } else if (motion.kind === 'shine') {
-    const always = part === 'progress.bar';
     out.push(`${at}::after{${layer};background:linear-gradient(105deg,transparent 40%,${motion.color} 50%,transparent 60%) 100% 0/250% 100% no-repeat}`,
-      `${moving}${always ? '' : HOVER}::after{animation:dn-skin-shine ${always ? '2.4s linear infinite' : '.7s ease-out'}}`, '@keyframes dn-skin-shine{to{background-position:0 0}}');
+      `${moving}::after{animation:dn-skin-shine 2.4s linear infinite}`, '@keyframes dn-skin-shine{to{background-position:0 0}}');
   } else {
     out.push(`${at}::before{${layer};z-index:-1;box-shadow:0 0 16px 1px ${motion.color};opacity:0;transition:opacity .25s}`,
       motion.kind === 'glow' ? `${moving}${HOVER}::before{opacity:1}` : `${moving}::before{animation:dn-skin-pulse 1.8s ease-in-out infinite alternate}`);
@@ -192,18 +199,17 @@ function driftPeriod(texture: SkinBox['texture']): number {
   return texture.kind === 'stripes' ? round(texture.size * Math.SQRT2) : texture.kind === 'checker' ? texture.size * 2 : texture.size;
 }
 const drifts = (box: SkinBox): boolean => !!box.effects?.some(({ kind }) => kind === 'drift') && driftPeriod(box.texture) > 0;
+/** 可以播放的动态背景；没有可以移动的底纹时，drift 不起作用。 */
+const playable = (box: SkinBox | undefined): SkinEffect[] => box?.effects?.filter(({ kind }) => kind !== 'drift' || drifts(box)) ?? [];
 const DIRECTIONS: Record<(typeof DRIFTS)[number], [number, number]> = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1], tl: [-1, -1], tr: [1, -1], bl: [-1, 1], br: [1, 1] };
 
-/** 动态背景。底纹与扫描线只移动图层，不重新绘制；粒子由 particles.ts 画在画布上。 */
+/** 动态背景。底纹只移动图层，不重新绘制；粒子与网点由 backdrop.ts 画在画布上。 */
 function effectRules(part: (typeof BACKDROPS)[number], box: SkinBox, assetUrl: (path: string) => string): string[] {
-  const at = `%MODE%[data-skin-backdrop="${part}"]${PRIORITY}>`;
-  return (box.effects ?? []).flatMap((effect) => {
-    if (effect.kind === 'particles') return [`${at}canvas{color:${effect.color}}`];
-    if (effect.kind === 'scan') return [
-      `${at}[data-effect="scan"]{position:absolute;inset:0;border-bottom:1px solid ${effect.color};background:linear-gradient(transparent,color-mix(in srgb,${effect.color} 22%,transparent)) 0 100%/100% ${effect.size}px no-repeat;`
-        // 不播放时停在画面之外。
-        + `transform:translateY(-100%);will-change:transform;animation:dn-skin-scan-${part} ${effect.seconds}s linear infinite}`,
-      `@keyframes dn-skin-scan-${part}{from{transform:translateY(-100%)}to{transform:translateY(${effect.size}px)}}`];
+  const host = `%MODE%[data-skin-backdrop="${part}"]${PRIORITY}`, at = `${host}>`;
+  const marks = (box.marks ?? []).flatMap((mark) => markLayers(mark, null));
+  const over = marks.length ? [`${host}::after{content:"";position:absolute;inset:0;${backgrounds(marks).join(';')}}`] : [];
+  return [...over, ...(box.effects ?? []).flatMap((effect) => {
+    if (effect.kind !== 'drift') return [`${at}[data-effect="${effect.kind}"]{color:${effect.color}}`];
     const period = driftPeriod(box.texture);
     if (!period || !box.texture) return [];
     const [x, y] = DIRECTIONS[effect.to], layers = textureLayers(box.texture, assetUrl), column = (i: number) => layers.map((layer) => layer[i]).join(',');
@@ -212,7 +218,7 @@ function effectRules(part: (typeof BACKDROPS)[number], box: SkinBox, assetUrl: (
       `${at}[data-effect="drift"]{position:absolute;inset:${inset};background-image:${column(0)};background-position:${column(1)};background-size:${column(2)};background-repeat:${column(3)};`
         + `will-change:transform;animation:dn-skin-drift-${part} ${round(period / effect.speed)}s linear infinite}`,
       `@keyframes dn-skin-drift-${part}{to{transform:translate(${x * period}px,${y * period}px)}}`];
-  });
+  })];
 }
 
 function rules(part: SkinPart, state: SkinState | null, box: SkinBox, assetUrl: (path: string) => string, mode: SkinMode): string[] {
@@ -224,9 +230,15 @@ function rules(part: SkinPart, state: SkinState | null, box: SkinBox, assetUrl: 
     if (!list.length) return '';
     // 表头单元格各自带有文字颜色与字重，直接设在单元格上。
     const targets = part === 'table.header' && (group === 'text' || group === 'all') ? surface.map((target) => `${target} th`)
-      : part === 'page' && group === 'bg' && box.effects?.length ? ['[data-skin-backdrop="page"]'] : surface;
+      : part === 'page' && group === 'bg' && playable(box).length ? ['[data-skin-backdrop="page"]'] : surface;
     return `${targets.map((target) => `%MODE%${target}${PRIORITY}${part === 'toast' && group !== 'all' ? PLAIN_TOAST : OWNERS[group]}${suffix}`).join(',')}{${list.join(';')}}`;
   });
+}
+
+function backgrounds(layers: readonly Layer[]): string[] {
+  const column = (i: number, none: string) => layers.map((layer) => layer[i]).join(',') || none;
+  return [`background-image:${column(0, 'none')}`, `background-position:${column(1, '0 0')}`, `background-size:${column(2, 'auto')}`,
+    `background-repeat:${column(3, 'repeat')}`, 'background-origin:border-box'];
 }
 
 function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => string, mode: SkinMode): Record<keyof typeof OWNERS, string[]> {
@@ -238,11 +250,7 @@ function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => 
   if (texture && !drifts(box)) layers.push(...textureLayers(texture, assetUrl));
   if (fill && typeof fill !== 'string') layers.push([`linear-gradient(${fill.angle}deg,${fill.from},${fill.to})`, '0 0', '100% 100%', 'no-repeat']);
   // 状态可能去掉平时的渐变、底纹或色条，因此没有图层时也要写明。
-  if (layers.length || marks === null || texture === null || fill !== undefined) {
-    const column = (i: number, none: string) => layers.map((layer) => layer[i]).join(',') || none;
-    bg.push(`background-image:${column(0, 'none')}`, `background-position:${column(1, '0 0')}`, `background-size:${column(2, 'auto')}`,
-      `background-repeat:${column(3, 'repeat')}`, 'background-origin:border-box');
-  }
+  if (layers.length || marks === null || texture === null || fill !== undefined) bg.push(...backgrounds(layers));
   if (fill !== undefined) bg.push(`background-color:${typeof fill === 'string' ? fill : 'transparent'}`);
 
   if (box.text) text.push(`color:${box.text}`);
@@ -257,7 +265,8 @@ function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => 
   else if (box.border === null) border.push('border-image:none', 'border-color:transparent');
 
   if (shape) {
-    if (shape.style === 'pill') all.push('border-radius:9999px', 'clip-path:none');
+    // 设置页的选项卡在宽屏上竖向排列，圆角过大时会变成椭圆。
+    if (shape.style === 'pill') all.push(`border-radius:${part === 'tabs' ? '24px' : '9999px'}`, 'clip-path:none');
     else if (shape.style === 'round') all.push(`border-radius:${shape.corners.map((c) => `${c}px`).join(' ')}`, 'clip-path:none');
     else {
       all.push('border-radius:0', `clip-path:${polygon(shape.corners)}`);
@@ -270,6 +279,7 @@ function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => 
     const value = box.shadow ? `${box.shadow.x}px ${box.shadow.y}px ${box.shadow.blur}px ${box.shadow.color}` : '0 0 #0000';
     all.push(`--tw-shadow:${value}`, 'box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)');
   }
+  if (box.blur !== undefined) bg.push(`backdrop-filter:${box.blur ? `blur(${box.blur}px)` : 'none'}`);
   if (box.thickness) all.push(`height:${box.thickness}px`);
   if (box.pad) all.push(`padding:${box.pad.map((side) => `${side}px`).join(' ')}`);
   if (box.font?.weight) all.push(`font-weight:${box.font.weight}`);

@@ -20,7 +20,7 @@ my-skin/
 - 上限：zip 文件 8 MB，`skin.json` 256 KB，`web.css` 64 KB，图片单张 1 MB、合计 3 MB、最多 64 张、边长不超过 4096 像素。
   图片放在 `images/` 下，文件名只能使用英文字母、数字、点、下划线与连字符。
 
-内置皮肤放在本目录下，每套一个文件夹：`industrial`（工业）、`street`（街头，只有深色）、`tactical`（战术），都可以作为示例。
+内置皮肤放在本目录下，每套一个文件夹：`industrial`（工业）、`outland`（旷野）、`street`（街头，只有深色）、`tactical`（战术），都可以作为示例。
 
 ## 基本信息
 
@@ -66,7 +66,8 @@ my-skin/
 
 | 零件 | 对应元件 | 可用状态 |
 | --- | --- | --- |
-| `page`、`sidebar`、`topbar` | 页面底、侧边栏、顶栏 | – |
+| `page`、`sidebar` | 页面底、侧边栏 | – |
+| `topbar` | 顶栏 | scrolled |
 | `nav.item` | 导航项 | hover selected pressed focus |
 | `page.header` | 页首：页面标题与说明所在的区域，不含右侧按钮 | – |
 | `page.title`、`section.title` | 页面标题、卡片标题 | – |
@@ -97,6 +98,15 @@ my-skin/
 ```
 
 同时处于多个状态时，按 hover → selected → pressed → focus → disabled 的顺序，以靠后的为准。
+
+`scrolled` 是页面向下滚动后的顶栏。设置后，页面内容会从顶栏下方经过；底色写成半透明并加上 `blur`，就能透出下方的内容：
+
+```json
+"topbar": { "states": { "scrolled": { "fill": "$card/58", "blur": 12 } } }
+```
+
+停止特效后，顶栏保持平时的样子。App 只使用平时的样子。
+
 页面已经用颜色表达含义的元件（例如红色的删除按钮）保留原有颜色，只套用外形。
 
 ## 可以更改的内容
@@ -116,6 +126,7 @@ my-skin/
 | `effects` | 最多三种，每种一个 | 动态背景，见“动效”。`null` 为没有 |
 | `motion` | `{ "kind", "color" }` | 元件的动效，见“动效”。`null` 为没有 |
 | `place` | `left`、`center` 或 `right` | 登录卡片的位置，默认居中。窗口宽度不足 960 时一律居中 |
+| `blur` | 数值 | 顶栏下方内容的模糊程度 0–32，单位为像素。底色半透明时可见 |
 | `thickness` | 数值 | 进度条的粗细 1–16，单位为像素 |
 | `spinner` | `ring`、`blocks` 或 `diamond` | 载入动画：圆环、三个方块、旋转的方框 |
 | `label` | 文字 | 整页载入时显示在动画旁的文字，最多 24 个字符，可用字符与装饰文字相同 |
@@ -167,17 +178,18 @@ my-skin/
 
 - `page` 与 `login` 另外可以更改 `effects`；`login` 只能更改 `fill`、`texture`、`marks`、`place`、`effects`。
 - 五种按钮、`nav.item`、`tabs.item` 与 `progress.bar` 另外可以更改 `motion`，不能写在 `states` 里。
+- `topbar` 另外可以更改 `blur`。
 - `progress` 另外可以更改 `thickness`。`loading` 只能更改 `text`（动画与文字的颜色）、`spinner`、`label`。
 
 ## 动效
 
-`effects` 是页面与登录页的动态背景，画在内容下方，不影响点按：
+`effects` 是页面与登录页的动态背景，画在 `texture` 之上、`marks` 之下，不影响点按：
 
 ```json
 "effects": [
   { "kind": "drift", "to": "left", "speed": 8 },
   { "kind": "particles", "style": "rise", "shape": "square", "color": "$primary/60", "size": 1.5, "count": 34, "speed": 18 },
-  { "kind": "scan", "color": "$primary/45", "size": 220, "seconds": 10 }
+  { "kind": "flow", "color": "$foreground/24", "size": 12, "seconds": 24 }
 ]
 ```
 
@@ -185,7 +197,7 @@ my-skin/
 | --- | --- | --- |
 | `drift` | 底纹匀速移动。渐变网点与图片不会移动 | `to` 为方向：`left`、`right`、`up`、`down`、`tl`、`tr`、`bl`、`br`；`speed` 为每秒 2–60 像素 |
 | `particles` | 粒子 | `style`：`rise` 上升、`fall` 落下、`float` 漂浮、`link` 漂浮并以细线相连；`shape`：`dot` 或 `square`；其余见下 |
-| `scan` | 扫描线自上而下掠过 | `size` 为拖尾高度 20–400，`seconds` 为一次所需的时间 3–30 |
+| `flow` | 排列整齐的网点成片地变大、变小 | `size` 为网点间距 8–24，`seconds` 为一次起伏所需的时间 10–60 |
 
 粒子的 `size` 为 1–8；`count` 为每百万平方像素的数量，5–150；`speed` 为每秒 2–120 像素。省略 `color` 时使用 `$primary/40`。
 
@@ -194,11 +206,11 @@ my-skin/
 | `kind` | 效果 |
 | --- | --- |
 | `wipe` | 悬停时，`states.hover` 的 `fill` 从左侧展开；不使用 `color` |
-| `shine` | 一道光带掠过。按钮、导航项与选项卡在悬停时出现一次，进度条持续出现 |
 | `glow` | 悬停时发光 |
 | `pulse` | 持续的呼吸光 |
+| `shine` | 光带持续掠过。只能用于 `progress.bar`，它也只能使用这一种 |
 
-皮肤含有动效时，面板会提供“停止特效”按钮，位置在顶栏、登录页与界面皮肤设置；选择会保存。停止后画面静止，
+皮肤含有动效时，面板会提供“停止特效”按钮，位置在顶栏、登录页与界面皮肤设置；选择会保存。停止后画面静止：底纹与网点停在原处，粒子不显示；
 悬停与选中仍会变色。系统或浏览器设置了“减少动态效果”时，一律不播放。切角的元件没有外侧发光。
 
 ## 附加样式表

@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { SKIN_STYLE_ID } from '@/skin/active';
 import type { PageNameMark, SkinEffects } from '@/skin/compile';
 import { SkinBackdrop } from '@/components/skin/skin-backdrop';
+import { markScrolled } from '@/skin/scrolled';
 import * as draw from '@/skin/draw';
 import type { EditablePart } from '@/skin/edit';
 import { useStill } from '@/skin/motion';
@@ -114,13 +115,13 @@ function Sample({ names, effects, phone }: { names: readonly PageNameMark[]; eff
         className="v2-nav-item flex w-full items-center gap-3 px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         <Icon className="h-[18px] w-[18px] shrink-0" /><span className="truncate">{t(key)}</span></button>)}</nav>
     </aside>}
-    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      <header data-skin="topbar" className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4 sm:px-6">
+    <div data-skin-stage className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <header data-skin="topbar" className="v2-topbar z-20 flex shrink-0 items-center gap-3 border-b bg-card px-4 sm:px-6">
         <button type="button" data-skin="input" className="flex h-9 w-full max-w-md items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground"><Search className="h-4 w-4" />{t('common.search')}</button>
         <Button variant="ghost" size="icon" aria-label={t('skin_editor.light')} className="ml-auto h-9 w-9"><Sun className="h-4 w-4" /></Button>
       </header>
       <div className="relative isolate flex min-h-0 flex-1 flex-col"><SkinBackdrop part="page" effects={effects} />
-      <main data-skin="page" className="v2-main flex-1 space-y-5 overflow-y-auto overflow-x-hidden p-4 sm:p-6">
+      <main data-skin="page" onScroll={markScrolled} className="v2-main flex-1 space-y-5 overflow-y-auto overflow-x-hidden p-4 pt-[calc(1rem+var(--topbar-under))] sm:p-6 sm:pt-[calc(1.5rem+var(--topbar-under))]">
         <div data-skin="page.header" style={header} className="min-w-0">
           <h1 data-skin="page.title" className="flex w-fit items-center gap-3 text-2xl font-semibold leading-snug tracking-tight sm:text-[28px]">{t('nav.dashboard')}</h1>
           <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">{text}</p>

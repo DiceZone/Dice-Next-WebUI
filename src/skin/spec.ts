@@ -38,13 +38,13 @@ export const SKIN_COLOR_KEYS: readonly SkinColorKey[] = [
 ];
 export type SkinPalette = Record<SkinColorKey, string>;
 
-export type SkinState = 'hover' | 'selected' | 'pressed' | 'focus' | 'disabled';
+export type SkinState = 'hover' | 'selected' | 'pressed' | 'focus' | 'disabled' | 'scrolled';
 /** 由低到高：同时处于多个状态时，以排在后面的为准。 */
-export const SKIN_STATES: readonly SkinState[] = ['hover', 'selected', 'pressed', 'focus', 'disabled'];
+export const SKIN_STATES: readonly SkinState[] = ['hover', 'selected', 'pressed', 'focus', 'disabled', 'scrolled'];
 
 /** 零件可以更改的内容。 */
 export type SkinProperty = 'fill' | 'text' | 'border' | 'shape' | 'image' | 'texture' | 'marks' | 'shadow' | 'font' | 'pad'
-  | 'place' | 'thickness' | 'spinner' | 'label' | 'effects' | 'motion';
+  | 'place' | 'thickness' | 'spinner' | 'label' | 'effects' | 'motion' | 'blur';
 /** 有独立外框的元件。 */
 const BOX = ['fill', 'text', 'border', 'shape', 'image', 'texture', 'marks', 'shadow', 'font'] as const;
 /** 占满一条边或一整行的区域，外形由布局决定；border 只改分隔线颜色。 */
@@ -67,7 +67,8 @@ interface PartSpec { allows: readonly SkinProperty[]; states: readonly SkinState
 export const SKIN_PARTS = {
   page: { allows: [...FLAT, 'effects'], states: [] },
   sidebar: { allows: FLAT, states: [] },
-  topbar: { allows: FLAT, states: [] },
+  // scrolled：页面向下滚动后。App 的页面没有顶栏，只使用平时的样子。
+  topbar: { allows: [...FLAT, 'blur'], states: ['scrolled'] },
   'nav.item': { allows: ACTIVE, states: ['hover', 'selected', 'pressed', 'focus'] },
   'page.header': { allows: HEADER, states: [] },
   'page.title': { allows: TITLE, states: [] },
@@ -171,9 +172,11 @@ export const SKIN_PAGES: readonly string[] = [
   'GROUPS', 'PLAYERS', 'RECORDS', 'PERMISSIONS', 'MODELS', 'AI CHAT', 'NPC', 'POLISH', 'TRANSLATE', 'KNOWLEDGE', 'SCHEDULES', 'SETTINGS',
   'WEBUI', 'SKIN', 'NOTICES', 'CLOUD', 'MCP', 'PERFORMANCE', 'FEEDBACK', 'BACKUP', 'ROADMAP', 'ABOUT', 'EXTENSIONS', 'DATA', 'CONTROL', 'LOGS',
 ];
-/** 元件的动效：wipe 悬停时底色从左侧展开，shine 光带掠过，glow 悬停时发光，pulse 持续的呼吸光。 */
-export const MOTIONS = ['wipe', 'shine', 'glow', 'pulse'] as const;
-export interface SkinMotion { kind: (typeof MOTIONS)[number]; color: string }
+/** 元件的动效：wipe 悬停时底色从左侧展开，glow 悬停时发光，pulse 持续的呼吸光。进度条只有 shine：光带持续掠过。 */
+export const MOTIONS = ['wipe', 'glow', 'pulse'] as const;
+export const BAR_MOTIONS = ['shine'] as const;
+export const motionKinds = (part: string): readonly SkinMotion['kind'][] => (part === 'progress.bar' ? BAR_MOTIONS : MOTIONS);
+export interface SkinMotion { kind: (typeof MOTIONS)[number] | (typeof BAR_MOTIONS)[number]; color: string }
 /** 停止特效时，网页根元素带有这个标记。 */
 export const MOTION_OFF = 'data-skin-still';
 export const DRIFTS = ['left', 'right', 'up', 'down', 'tl', 'tr', 'bl', 'br'] as const;
@@ -184,9 +187,9 @@ export type SkinEffect =
   | { kind: 'drift'; to: (typeof DRIFTS)[number]; speed: number }
   /** count 为每百万平方像素的粒子数。 */
   | { kind: 'particles'; style: (typeof PARTICLES)[number]; shape: 'dot' | 'square'; color: string; size: number; count: number; speed: number }
-  /** 扫描线自上而下掠过；size 为拖尾的高度，seconds 为一次所需的时间。 */
-  | { kind: 'scan'; color: string; size: number; seconds: number };
-export const EFFECT_KINDS = ['drift', 'particles', 'scan'] as const;
+  /** 网点成片地变大、变小；size 为网点间距，seconds 为一次起伏所需的时间。停止特效后保持不动。 */
+  | { kind: 'flow'; color: string; size: number; seconds: number };
+export const EFFECT_KINDS = ['drift', 'particles', 'flow'] as const;
 export const SPINNERS = ['ring', 'blocks', 'diamond'] as const;
 export const PLACES = ['left', 'center', 'right'] as const;
 /** 装饰文字可以使用的字符；其余字符会被去掉。 */
@@ -216,6 +219,8 @@ export interface SkinBox {
   /** 动态背景，每种最多一个。 */
   effects?: SkinEffect[] | null;
   motion?: SkinMotion | null;
+  /** 顶栏下方内容的模糊程度，底色半透明时可见。 */
+  blur?: number;
 }
 
 export interface Skin {

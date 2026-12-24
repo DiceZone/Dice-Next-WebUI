@@ -170,7 +170,7 @@
   .v2-card-header + .v2-card-content { padding-top: 0; }
   .v2-card-footer { padding: 0 1.25rem 1.25rem; }
   .v2-workspace { width: 100%; max-width: 1480px; min-width: 0; margin-inline: auto; }
-  .v2-main { background-color: var(--background); }
+  .v2-main { background-color: var(--background); scroll-padding-top: var(--topbar-under); }
   .v2-nav-item { min-height: 2.25rem; border-radius: .375rem; font-weight: 450; }
   .v2-nav-item[aria-current="page"] { background-color: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--primary-text, var(--primary)); font-weight: 600; }
   .v2-section-label { padding: 1.25rem .75rem .5rem; font-size: .6875rem; font-weight: 600; letter-spacing: .04em; color: var(--muted-foreground); }
@@ -181,16 +181,19 @@
 }
 .v2-shell {
   --drawer-progress: 0;
+  --topbar-height: calc(3.5rem + var(--app-inset-top));
+  /* The part of the page behind the top bar. Only a skin lets content pass there. */
+  --topbar-under: 0px;
   padding-bottom: var(--app-inset-bottom);
   padding-left: var(--app-inset-left);
   padding-right: var(--app-inset-right);
 }
 .v2-topbar {
   padding-top: var(--app-inset-top);
-  min-height: calc(3.5rem + var(--app-inset-top));
+  min-height: var(--topbar-height);
 }
 @media (min-width: 640px) {
-  .v2-topbar { min-height: calc(4rem + var(--app-inset-top)); }
+  .v2-shell { --topbar-height: calc(4rem + var(--app-inset-top)); }
 }
 .v2-mobile-menu {
   top: 0;

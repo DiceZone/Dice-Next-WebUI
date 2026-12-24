@@ -103,6 +103,7 @@ const rows: [string, string, string, string, string][] = [
   ['state_pressed', '按下', '按下', 'Pressed', '押下'],
   ['state_focus', '焦点', '焦點', 'Focused', 'フォーカス'],
   ['state_disabled', '停用', '停用', 'Disabled', '無効'],
+  ['state_scrolled', '页面滚动后', '頁面捲動後', 'After scrolling', 'スクロール後'],
   // 可以更改的内容
   ['prop_fill', '底色', '底色', 'Fill', '塗り'],
   ['prop_text', '文字颜色', '文字顏色', 'Text color', '文字色'],
@@ -120,6 +121,7 @@ const rows: [string, string, string, string, string][] = [
   ['prop_label', '显示的文字', '顯示的文字', 'Text', '表示する文字'],
   ['prop_effects', '动态背景', '動態背景', 'Background effects', '背景エフェクト'],
   ['prop_motion', '动效', '動效', 'Motion', 'モーション'],
+  ['prop_blur', '模糊下方内容', '模糊下方內容', 'Blur content behind', '背後の内容をぼかす'],
   // 选项
   ['opt_solid', '单色', '單色', 'Solid', '単色'],
   ['opt_gradient', '渐变', '漸層', 'Gradient', 'グラデーション'],
@@ -159,7 +161,7 @@ const rows: [string, string, string, string, string][] = [
   ['opt_diamond', '菱形', '菱形', 'Diamond', 'ひし形'],
   ['opt_drift', '底纹移动', '底紋移動', 'Moving texture', '模様の移動'],
   ['opt_particles', '粒子', '粒子', 'Particles', 'パーティクル'],
-  ['opt_scan', '扫描线', '掃描線', 'Scan line', '走査線'],
+  ['opt_flow', '流动网点', '流動網點', 'Shifting dots', '揺らぐドット'],
   ['opt_wipe', '底色展开', '底色展開', 'Fill slides in', '塗りが広がる'],
   ['opt_shine', '光带掠过', '光帶掠過', 'Light sweep', '光が横切る'],
   ['opt_glow', '悬停时发光', '懸停時發光', 'Glow on hover', 'ホバー時に発光'],

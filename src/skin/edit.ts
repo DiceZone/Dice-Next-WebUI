@@ -1,6 +1,6 @@
 import type { SkinSource } from './pack';
 import {
-  DRIFTS, MOTIONS, NAMED_PARTS, PARTICLES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_PART_NAMES, SKIN_PARTS, TEXTURE_SIZES, type Skin, type SkinIssue, type SkinMode, type SkinPart, type SkinProperty, type SkinState,
+  DRIFTS, NAMED_PARTS, PARTICLES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_PART_NAMES, SKIN_PARTS, TEXTURE_SIZES, type Skin, type SkinIssue, type SkinMode, type SkinPart, type SkinProperty, type SkinState,
 } from './spec';
 
 /** 皮肤编辑器读写 skin.json 原文的方法。原文里不认识的内容一律保留。 */
@@ -63,9 +63,8 @@ export const EFFECT_FIELDS: Record<string, { fields: Field[]; initial: Json }> =
   drift: { fields: [choice('to', DRIFTS, 'left'), number('speed', 2, 60, 8)], initial: { kind: 'drift', to: 'left', speed: 8 } },
   particles: { fields: [choice('style', PARTICLES, 'float'), choice('shape', ['dot', 'square'], 'dot'), number('size', 1, 8, 2, 0.5), number('count', 5, 150, 40), number('speed', 2, 120, 16), color()],
     initial: { kind: 'particles', style: 'float', color: '$primary/40' } },
-  scan: { fields: [number('size', 20, 400, 160), number('seconds', 3, 30, 9), color()], initial: { kind: 'scan', color: '$primary/40' } },
+  flow: { fields: [number('size', 8, 24, 12), number('seconds', 10, 60, 24), color()], initial: { kind: 'flow', color: '$foreground/25' } },
 };
-export const MOTION_KINDS: readonly string[] = MOTIONS;
 export const textureFields = (kind: string): Field[] => (kind === 'image'
   ? [{ key: 'src', kind: 'image' }, choice('fit', ['tile', 'cover'], 'tile'), number('scale', 1, 4, 1, 0.5)]
   : [number('size', ...(TEXTURE_SIZES[kind as keyof typeof TEXTURE_SIZES] ?? [3, 64, 12])), ...(kind === 'halftone' ? [choice('side', ['bottom', 'top'], 'bottom')] : []), color()]);
@@ -103,7 +102,7 @@ export function freeId(id: string, taken: readonly string[]): string {
 
 /** 让某个元件平时就显示指定状态的外观，方便在预览里查看悬停、按下等效果。 */
 export function showState(skin: Skin, part: EditablePart, state: SkinState | null): Skin {
-  if (state !== 'hover' && state !== 'pressed' && state !== 'focus') return skin;
+  if (state !== 'hover' && state !== 'pressed' && state !== 'focus' && state !== 'scrolled') return skin;
   const parts = { ...skin.parts };
   for (const name of SKIN_PART_NAMES) {
     const entry = parts[name];

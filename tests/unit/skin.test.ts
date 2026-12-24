@@ -12,6 +12,7 @@ import { builtinSkins, compileBuiltin } from '../../src/skin/builtin';
 import routes from '../../src/routes/route-manifest.json';
 import { compileSkin, pageNameMarks, skinExtras } from '../../src/skin/compile';
 import { textLayer } from '../../src/skin/draw';
+import { showState } from '../../src/skin/edit';
 import { PAGE_NAMES, pageName } from '../../src/skin/page-name';
 import { drawableText, parseSkin } from '../../src/skin/parse';
 import { skinPart } from '../../src/skin/part';
@@ -210,6 +211,28 @@ describe('login page, loading and motion', () => {
     expect(skinExtras(skinOf({ 'progress.bar': { motion: { kind: 'shine' } } })).motion).toBe(true);
     // 没有可以移动的底纹时，drift 不起作用。
     expect(skinExtras(skinOf({ page: { effects: [{ kind: 'drift' }] } })).motion).toBe(false);
+  });
+
+  it('keeps the page color when none of its effects can play', () => {
+    const css = compileSkin(skinOf({ page: { fill: '#101010', effects: [{ kind: 'drift' }] } }));
+    expect(rulesFor(css, 'data-skin="page"')).toContain('#101010FF');
+    expect(css).not.toContain('data-skin-backdrop="page"');
+  });
+
+  it('draws the marks above the effects', () => {
+    const css = compileSkin(skinOf({ login: { ...login, effects: [{ kind: 'flow' }] } }));
+    expect(css).toMatch(/\[data-skin-backdrop="login"\][^{]*::after\{[^}]*--skin-login-index/);
+    expect(rulesFor(css, 'data-skin="login"')).not.toContain('--skin-login-index,');
+  });
+
+  it('lets the page pass behind the top bar only when the skin asks for it', () => {
+    const under = '--topbar-under:var(--topbar-height)';
+    expect(compileSkin(skinOf({ topbar: { fill: '#111111' } }))).not.toContain(under);
+    const glass = skinOf({ topbar: { states: { scrolled: { fill: '#11111180', blur: 9 } } } });
+    expect(compileSkin(glass)).toContain(under);
+    expect(compileSkin(glass)).toContain('backdrop-filter:blur(9px)');
+    expect(skinExtras(glass).motion).toBe(true);
+    expect(compileSkin(showState(glass, 'topbar', 'scrolled'))).toContain(under);
   });
 
   it('plays motion only while effects are allowed', () => {

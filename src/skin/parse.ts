@@ -1,6 +1,6 @@
 import { contrast, flatten, isHex, parseHex, toHex } from './color';
 import {
-  type Corner, DEFAULT_COLORS, MAX_MARKS, DRIFTS, EFFECT_KINDS, MOTIONS, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
+  type Corner, DEFAULT_COLORS, MAX_MARKS, DRIFTS, EFFECT_KINDS, motionKinds, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
   SPINNERS, TEXT_CHARS, TEXTURE_SIZES, type Side, type Skin, type SkinBox, type SkinColorKey, type SkinEffect, type SkinIssue, type SkinMark, type SkinMode, type SkinMotion, type SkinPalette, type SkinPart,
   type SkinPattern, type SkinProperty, type SkinState, type SkinTexture,
 } from './spec';
@@ -220,11 +220,12 @@ function box(source: Raw, path: string, context: Context): SkinBox {
   result.place = choice('place', PLACES);
   result.spinner = choice('spinner', SPINNERS);
   if (raw.thickness !== undefined) result.thickness = number(raw.thickness, 1, 16, 4);
+  if (raw.blur !== undefined) result.blur = number(raw.blur, 0, 32, 12);
   if (raw.label !== undefined) result.label = label(raw.label);
 
   if (raw.motion === null) result.motion = null;
   else if (raw.motion !== undefined) {
-    const value = isObject(raw.motion) && (MOTIONS as readonly unknown[]).includes(raw.motion.kind) ? color(raw.motion.color ?? '$primary', `${path}.motion.color`, context) : undefined;
+    const value = isObject(raw.motion) && (motionKinds(context.part) as readonly unknown[]).includes(raw.motion.kind) ? color(raw.motion.color ?? '$primary', `${path}.motion.color`, context) : undefined;
     if (value) result.motion = { kind: (raw.motion as Raw).kind as SkinMotion['kind'], color: value }; else bad('motion');
   }
 
@@ -263,7 +264,7 @@ function effect(raw: unknown, path: string, context: Context): SkinEffect | unde
   if (raw.kind === 'drift') return { kind: 'drift', to: pick(raw.to, DRIFTS, 'left'), speed: number(raw.speed, 2, 60, 8) };
   const value = color(raw.color ?? '$primary/40', `${path}.color`, context);
   if (!value) return undefined;
-  if (raw.kind === 'scan') return { kind: 'scan', color: value, size: number(raw.size, 20, 400, 160), seconds: number(raw.seconds, 3, 30, 9) };
+  if (raw.kind === 'flow') return { kind: 'flow', color: value, size: number(raw.size, 8, 24, 12), seconds: number(raw.seconds, 10, 60, 24) };
   return { kind: 'particles', style: pick(raw.style, PARTICLES, 'float'), shape: raw.shape === 'square' ? 'square' : 'dot', color: value,
     size: number(raw.size, 1, 8, 2), count: Math.round(number(raw.count, 5, 150, 40)), speed: number(raw.speed, 2, 120, 16) };
 }

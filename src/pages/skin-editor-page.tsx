@@ -281,7 +281,7 @@ export function SkinEditorPage() {
           {modeSwitch}
         </div>
         <SkinPreview css={compiled?.css ?? ''} names={compiled?.names ?? []} effects={compiled?.effects ?? {}} scene={scene} mode={mode} device={device} onPick={(next) => { setTab('parts'); if (next !== part) { setPart(next); setState(null); } }} />
-        <p className="text-xs text-muted-foreground">{shownState && ['hover', 'pressed', 'focus'].includes(shownState) ? t('skin_editor.preview_state', { state: t(`skin_editor.state_${shownState}`) }) : t('skin_editor.preview_hint')}</p>
+        <p className="text-xs text-muted-foreground">{shownState && ['hover', 'pressed', 'focus', 'scrolled'].includes(shownState) ? t('skin_editor.preview_state', { state: t(`skin_editor.state_${shownState}`) }) : t('skin_editor.preview_hint')}</p>
       </div>
     </div>
   </div>;
