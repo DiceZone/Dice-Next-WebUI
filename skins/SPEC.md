@@ -1,13 +1,23 @@
 # 皮肤规范（格式 1）
 
 一份皮肤只有数据：颜色、每个零件的外观，以及可选的图片。WebUI 与 App 读取同一份
-`skin.json`，各自绘制。皮肤不能包含脚本、样式表或外部网址，也不能改变页面布局与功能。
+`skin.json`，各自绘制。皮肤不能包含脚本或外部网址，`skin.json` 也不能改变页面布局与功能。
 
 ```text
 my-skin/
 ├── skin.json
-└── images/        可选，png / webp / jpg
+├── images/        可选，png / webp / jpg
+└── web.css        可选，只有 WebUI 使用，见“附加样式表”
 ```
+
+## 制作与分享
+
+- 在 WebUI 的“WebUI 设置 › 界面皮肤”中选择“新建皮肤”，或从内置皮肤的菜单选择“以此为基础新建”，即可打开皮肤编辑器。
+  编辑器的预览可以点选元件，改动在保存后才用于面板；“代码”里可以直接修改 `skin.json`。
+- 导出得到一个 zip 文件，内容就是上面的文件夹。WebUI 与 App（系统设置 › 界面设置 › 导入皮肤）都可以导入，也接受单独的 `skin.json`。
+- 导入的皮肤保存在当前浏览器或当前设备，不会上传到核心。`id` 相同时会替换原有的皮肤。
+- 上限：zip 文件 8 MB，`skin.json` 256 KB，`web.css` 64 KB，图片单张 1 MB、合计 3 MB、最多 64 张、边长不超过 4096 像素。
+  图片放在 `images/` 下，文件名只能使用英文字母、数字、点、下划线与连字符。
 
 内置皮肤放在本目录下，每套一个文件夹：`industrial`（工业）、`street`（街头，只有深色）、`tactical`（战术），都可以作为示例。
 
@@ -133,6 +143,15 @@ my-skin/
 - `page.title`、`section.title` 可以更改 `fill`、`text`、`shape`、`texture`、`marks`、`font`、`pad`。
 - 其余零件可以更改除 `pad` 以外的全部内容。
 
+## 附加样式表
+
+`web.css` 供需要更大自由度的皮肤使用，只在 WebUI 生效，App 会忽略。基本外观应写在 `skin.json`，这样两端都能显示。
+
+- 每个零件都有 `data-skin` 标记，例如 `[data-skin="card"]`。与 `skin.json` 设置同一内容时，需要写明 `!important`。
+- 可以使用普通规则、`@media`、`@supports` 与 `@keyframes`。其他规则（`@import`、`@font-face`、`@layer` 等）会被去掉。
+- 可以用 `url(images/…)` 引用皮肤里的图片。引用其他网址的声明，以及值中含有反斜线的声明会被去掉，因此样式表不能向外部发送内容。
+- 编辑器的“代码”会列出被去掉的内容。页面结构可能随版本改变，附加样式需要由作者自行维护。
+
 ## 检查
 
 - 缺少基本信息或配色时，整份皮肤不能使用。
@@ -162,8 +181,9 @@ App 的主题色和圆角倍率在使用皮肤时由皮肤决定；字体、字�
 
 ## 维护
 
-- 零件与默认值定义在 `src/skin/spec.ts`，解析在 `parse.ts`，样式生成在 `compile.ts`。
-- App 的 `lib/skin` 是同一套规则的另一份实现。更改规则后运行 `npm run skin:vectors` 更新 `vectors.json`，
+- 零件与默认值定义在 `src/skin/spec.ts`，解析在 `parse.ts`，样式生成在 `compile.ts`；皮肤包的读写在 `pack.ts` 与 `zip.ts`，
+  附加样式表的检查在 `extra.ts`，编辑器在 `src/pages/skin-editor-page.tsx`。增加零件、颜色或选项时，同时补上 `src/i18n/skin-editor.ts` 的名称。
+- App 的 `lib/skin` 是同一套规则的另一份实现，皮肤包在 `skin_pack.dart`。更改规则后运行 `npm run skin:vectors` 更新 `vectors.json`，
   再在 App 仓库运行 `dart run tool/sync_skins.dart`；两边的测试会核对解析结果是否一致。
 - `shapes.json` 是等高线与装饰文字的图形，由 `scripts/skin-shapes.py` 产生，两端共用。字母取自 Inter（SIL Open Font License 1.1）。
 - 新增 WebUI 页面时，在 `src/skin/page-name.ts` 补上英文名称；App 页面在 `V2PageHeader` 填写 `pageName`。

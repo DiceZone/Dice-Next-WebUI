@@ -34,7 +34,7 @@
           if (skin && typeof skin.css === 'string') {
             var style = document.createElement('style');
             style.id = 'dn-skin';
-            style.textContent = skin.css;
+            style.textContent = (skin.images || '') + skin.css;
             document.head.appendChild(style);
             if (skin.modes && skin.modes.length === 1) dark = skin.modes[0] === 'dark';
           }

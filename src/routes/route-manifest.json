@@ -145,6 +145,11 @@
     "file": "webui-settings-page"
   },
   {
+    "path": "/skin-editor",
+    "component": "SkinEditorPage",
+    "file": "skin-editor-page"
+  },
+  {
     "path": "/about",
     "component": "AboutPage",
     "file": "about-page"

@@ -67,7 +67,8 @@ const NAV: Node[] = [
 ];
 
 // 精确匹配（路由表均为精确键；/ai 与 /ai/polish 等前缀关系不能用 startsWith，否则串亮）。
-const isActivePath = (path: string, current: string) => current === path;
+// 皮肤编辑器从 WebUI 设置进入，侧栏仍标示 WebUI 设置。
+const isActivePath = (path: string, current: string) => (current === '/skin-editor' ? '/webui-settings' : current) === path;
 
 export function navigationTrail(path: string): string[] {
   for (const node of NAV) {

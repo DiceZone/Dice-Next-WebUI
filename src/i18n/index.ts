@@ -27,6 +27,7 @@ import { noticeManagerCopy } from './notice-manager';
 import { v2Copy } from './v2';
 import { mcpCopy } from './mcp';
 import { dashboardShortcutsCopy } from './dashboard-shortcuts';
+import { skinEditorCopy } from './skin-editor';
 import { visualEditorCopy } from './visual-editor';
 
 /**
@@ -60,6 +61,10 @@ const initialLanguage = detectInitialLanguage();
 for (const [language, bundle] of Object.entries(visualEditorCopy)) {
   const resource = ({ 'zh-Hans': zhHans, 'zh-Hant': zhHant, en, ja } as Record<string, object>)[language];
   Object.assign(resource, { visual_editor: bundle });
+}
+for (const [language, bundle] of Object.entries(skinEditorCopy)) {
+  const resource = ({ 'zh-Hans': zhHans, 'zh-Hant': zhHant, en, ja } as Record<string, object>)[language];
+  Object.assign(resource, { skin_editor: bundle });
 }
 for (const [language, bundle] of Object.entries(dashboardShortcutsCopy)) {
   const resource = ({ 'zh-Hans': zhHans, 'zh-Hant': zhHant, en, ja } as Record<string, object>)[language];

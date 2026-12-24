@@ -13,6 +13,8 @@ export interface ActiveSkin {
   id: string; modes: SkinMode[]; css: string;
   /** 页首里显示页面英文名称的装饰文字。 */
   names?: PageNameMark[];
+  /** 自制皮肤的图片，与样式分开存放。 */
+  images?: string;
 }
 
 function read(): ActiveSkin | null {
@@ -22,7 +24,8 @@ function read(): ActiveSkin | null {
   } catch { return null; }
 }
 
-function paint(css: string | null): void {
+function paint(skin: ActiveSkin | null): void {
+  const css = skin && [skin.images, skin.css].filter(Boolean).join('');
   let style = document.getElementById(SKIN_STYLE_ID);
   if (css === null) { style?.remove(); return; }
   if (!style) {
@@ -33,14 +36,21 @@ function paint(css: string | null): void {
   if (style.textContent !== css) style.textContent = css;
 }
 
+/** 图片较多时可能超出浏览器存储的上限：先不存图片，下次打开后再补上。仍然无法写入时，皮肤只在本次打开期间生效。 */
+function remember(skin: ActiveSkin | null): void {
+  for (const value of skin?.images ? [skin, { ...skin, images: undefined }] : [skin]) {
+    try {
+      if (value) localStorage.setItem(SKIN_STORAGE_KEY, JSON.stringify(value)); else localStorage.removeItem(SKIN_STORAGE_KEY);
+      return;
+    } catch { /* 换下一种 */ }
+  }
+}
+
 export const useActiveSkin = create<{ skin: ActiveSkin | null; set: (skin: ActiveSkin | null) => void }>()((set) => ({
   skin: read(),
   set: (skin) => {
-    // 无法写入浏览器存储时，皮肤仍在本次打开期间生效。
-    try {
-      if (skin) localStorage.setItem(SKIN_STORAGE_KEY, JSON.stringify(skin)); else localStorage.removeItem(SKIN_STORAGE_KEY);
-    } catch { /* ignore */ }
-    paint(skin?.css ?? null);
+    remember(skin);
+    paint(skin);
     set({ skin });
   },
 }));
@@ -49,12 +59,18 @@ export const useActiveSkin = create<{ skin: ActiveSkin | null; set: (skin: Activ
 export const lockedMode = (skin: ActiveSkin | null): SkinMode | null => (skin?.modes.length === 1 ? skin.modes[0] : null);
 export const useLockedMode = (): SkinMode | null => useActiveSkin((state) => lockedMode(state.skin));
 
+export async function compileById(id: string): Promise<ActiveSkin | null> {
+  if (id.startsWith('user:')) return (await import('./library')).compileSaved(id.slice('user:'.length));
+  return (await import('./builtin')).compileBuiltin(id);
+}
+
 /** 面板更新后编译结果可能不同；启动后重新编译一次，有变化才替换。 */
 export async function refreshActiveSkin(): Promise<void> {
   const current = useActiveSkin.getState().skin;
   if (!current) return;
-  const { compileBuiltin } = await import('./builtin');
-  const next = compileBuiltin(current.id);
+  let next: ActiveSkin | null;
+  // 读取失败（例如浏览器暂时不允许访问存储）时保留现有外观。
+  try { next = await compileById(current.id); } catch { return; }
   if (useActiveSkin.getState().skin !== current) return;
   if (!next || JSON.stringify(next) !== JSON.stringify(current)) useActiveSkin.getState().set(next);
 }

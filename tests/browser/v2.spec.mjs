@@ -1326,3 +1326,104 @@ test('a dark-only skin keeps the dark mode and explains why it cannot be switche
   await card.getByRole('radio', { name: /^默认/ }).click();
   await expect(page.locator('html')).not.toHaveClass(/dark/);
 });
+
+test('a skin can be made, exported, deleted and imported again', async ({ page }, testInfo) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/skin-editor?base=industrial');
+  const mobile = testInfo.project.name === 'mobile';
+  const preview = page.frameLocator('[data-testid="skin-preview"] iframe'), saveButton = page.getByRole('button', { name: '保存并使用' });
+  const fill = () => preview.locator('[data-skin="button.primary"]').first().evaluate((node) => getComputedStyle(node).backgroundColor);
+  await expect.poll(fill).toBe('rgb(255, 230, 0)');
+
+  // 编辑只影响预览；保存后才用于面板。
+  const theme = page.getByRole('textbox', { name: '主题色 · 颜色值', exact: true });
+  await theme.fill('#00C853');
+  await expect.poll(fill).toBe('rgb(0, 200, 83)');
+  await expect(page.locator('#dn-skin')).toHaveCount(0);
+  await page.getByRole('button', { name: '撤销' }).click();
+  await expect.poll(fill).toBe('rgb(255, 230, 0)');
+  await page.getByRole('button', { name: '重做' }).click();
+
+  // 点选预览里的元件。
+  if (mobile) await page.getByRole('tab', { name: '预览' }).click();
+  await preview.locator('[data-skin="section.title"]').first().click();
+  if (mobile) await page.getByRole('tab', { name: '编辑' }).click();
+  await expect(page.getByRole('combobox', { name: '元件' })).toContainText('卡片标题');
+
+  await page.getByRole('tab', { name: '资料' }).click();
+  await page.locator('#skin-name-zh-Hans').fill('希亚的皮肤');
+  await page.locator('#skin-id').fill('shia');
+  await saveButton.click();
+  await expect(page).toHaveURL(/skin-editor\?id=shia$/);
+  await expect.poll(() => saveButton.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe('rgb(0, 200, 83)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await page.goto('/#/webui-settings');
+  const card = page.locator('[data-setting-anchor="webui-skin"]'), mine = card.getByRole('radio', { name: /^希亚的皮肤/ });
+  await expect(mine).toHaveAttribute('aria-checked', 'true');
+  const more = card.getByRole('button', { name: '希亚的皮肤 · 更多操作' });
+  await more.click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: '导出' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('shia-1.0.0.zip');
+  const path = testInfo.outputPath('shia.zip');
+  await file.saveAs(path);
+
+  await more.click();
+  await page.getByRole('menuitem', { name: '删除' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '删除' }).click();
+  await expect(mine).toHaveCount(0);
+  await expect(page.locator('#dn-skin')).toHaveCount(0);
+
+  await card.locator('input[type="file"]').setInputFiles(path);
+  await expect(page.getByRole('dialog')).toContainText('导入皮肤“希亚的皮肤”？');
+  await page.getByRole('button', { name: '导入并使用' }).click();
+  await expect(mine).toHaveAttribute('aria-checked', 'true');
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary'))).toBe('rgb(0, 200, 83)');
+  expect(errors).toEqual([]);
+});
+
+test('extra style sheets cannot request anything outside the skin', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Same code at every width.');
+  const outside = [];
+  await page.route(/skin-probe\.invalid/, (route) => { outside.push(route.request().url()); return route.abort(); });
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  const at = 'https://skin-probe.invalid';
+  const css = `@import "${at}/import"; @import url(${at}/import2);
+    @font-face { font-family: probe; src: url(${at}/font); }
+    @namespace x url(${at}/ns);
+    body { background-image: url(${at}/plain); font-family: probe; --a: url(${at}/variable); --b: u\\72l(${at}/escaped); --c: "${at}"; cursor: url(${at}/cursor), auto; }
+    #root { background: var(--a); border-image-source: var(--b); list-style-image: image-set("${at}/set" 1x); mask-image: -webkit-image-set(url(${at}/webkit) 1x); }
+    #root::before { content: url(${at}/content); }
+    @media all { body { background: \\75 rl(${at}/media); } }
+    @supports (color: red) { body { filter: url(${at}/filter#a); } }
+    @layer extra { body { background: url(${at}/layer) !important; } }
+    main { background: url(${at}/parent); & h1 { background: url(${at}/nested); } outline: 3px solid rgb(1, 2, 3) !important; }
+    header { outline: 2px dashed rgb(4, 5, 6) !important; }`;
+  const skin = JSON.stringify({ format: 1, id: 'probe', name: '附加样式', colors: { light: {}, dark: {} }, parts: {} });
+  const zip = await page.evaluate(async ([skin, css]) => {
+    const { buildPack } = await import('/src/skin/pack.ts');
+    return Array.from(new Uint8Array(await buildPack({ manifest: JSON.parse(skin), images: {}, css }).arrayBuffer()));
+  }, [skin, css]).catch(() => null);
+  test.skip(!zip, 'Needs the source modules of the development server.');
+  await expect(page.locator('[data-setting-anchor="webui-skin"]').getByRole('button', { name: '导入' })).toBeEnabled();
+  await page.locator('[data-setting-anchor="webui-skin"] input[type="file"]').setInputFiles({ name: 'probe.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) });
+  await expect(page.getByRole('dialog')).toContainText('请只导入来源可信的皮肤');
+  await page.getByRole('button', { name: '导入并使用' }).click();
+  const style = page.locator('#dn-skin');
+  await expect(style).toHaveCount(1);
+  // 正常样式照常生效。
+  await expect.poll(() => page.locator('header').first().evaluate((node) => getComputedStyle(node).outlineStyle)).toBe('dashed');
+  const written = await style.evaluate((node) => node.textContent);
+  expect(written).not.toMatch(/skin-probe\.invalid\/|@import|@font-face|@layer/);
+  await page.reload();
+  await page.waitForTimeout(500);
+  // 最后主动发出一次，确认上面的拦截确实有效。
+  await page.evaluate((url) => fetch(url).catch(() => {}), `${at}/control`);
+  expect(outside).toEqual([`${at}/control`]);
+});

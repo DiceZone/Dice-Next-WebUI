@@ -46,6 +46,7 @@ const compiled = await build({
       "import { noticeManagerCopy } from './src/i18n/notice-manager';",
       "import { mcpCopy } from './src/i18n/mcp';",
       "import { visualEditorCopy } from './src/i18n/visual-editor';",
+      "export { skinEditorCopy } from './src/i18n/skin-editor';",
       "export { visualEditorCopy };",
       "export { mcpCopy };",
       "export { imageResourcesCopy, resourceTransferCopy, noticeManagerCopy };",
@@ -100,6 +101,7 @@ for (const language of languages) {
   messages[language].notice_manager = module.exports.noticeManagerCopy[language];
   messages[language].mcp = module.exports.mcpCopy[language];
   messages[language].visual_editor = module.exports.visualEditorCopy[language];
+  messages[language].skin_editor = module.exports.skinEditorCopy[language];
 }
 
 function renderPage(page, hash, language = 'zh-Hans', tour = false) {

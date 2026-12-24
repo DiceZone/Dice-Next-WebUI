@@ -15,6 +15,7 @@ import {
 } from '../.test-dist/lib/onboarding.js';
 import { PAGE_TOURS, getPageTourProfile } from '../.test-dist/lib/page-tours.js';
 import { noticeManagerCopy } from '../.test-dist/i18n/notice-manager.js';
+import { skinEditorCopy } from '../.test-dist/i18n/skin-editor.js';
 
 function memoryStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -60,7 +61,7 @@ test('every application route has a tour tied to real controls', () => {
     '/', '/statistics', '/playground', '/adapters', '/replies', '/decks',
     '/groups', '/players', '/schedules', '/roadmap', '/commands', '/help', '/modules',
     '/rules', '/permissions', '/banlist', '/settings', '/ai', '/ai/chat', '/ai/npc',
-    '/ai/polish', '/ai/translate', '/notice-settings', '/webui-settings', '/about',
+    '/ai/polish', '/ai/translate', '/notice-settings', '/webui-settings', '/skin-editor', '/about',
     '/backup', '/logs',
   ];
 
@@ -91,6 +92,7 @@ test('tour copy and referenced page labels exist in every locale', () => {
   for (const locale of locales) {
     const messages = JSON.parse(readFileSync(`src/i18n/locales/${locale}.json`, 'utf8'));
     messages.notice_manager = noticeManagerCopy[locale];
+    messages.skin_editor = skinEditorCopy[locale];
     for (const key of chromeKeys) {
       assert.equal(typeof lookup(messages, `onboarding.${key}`), 'string', `${locale}: tour copy ${key}`);
     }

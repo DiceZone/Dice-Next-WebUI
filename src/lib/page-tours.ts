@@ -213,6 +213,12 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
     step('[data-setting-anchor="webui-theme"]', 'settings.theme_title', 'immediate', 'settings.theme_desc'),
     step('[data-setting-anchor="webui-skin"]', 'skin.title', 'immediate', 'skin.desc'),
   ]),
+  '/skin-editor': profile('skin_editor.title', [
+    step(heading, 'skin_editor.title', 'overview', 'skin_editor.desc'),
+    step('[data-tour="skin-editor-fields"]', 'common.edit', 'configure'),
+    step('[data-tour="skin-editor-preview"]', 'common.preview', 'inspect', 'skin_editor.preview_hint'),
+    step('[data-tour="skin-editor-actions"]', 'skin_editor.save_use', 'save'),
+  ]),
   '/about': profile('about.title', [
     step(heading, 'about.title', 'overview', 'about.subtitle'),
     step('[data-tour="about-version"]', 'about.version_title', 'inspect'),

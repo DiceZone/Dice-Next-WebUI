@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useActiveSkin } from './active';
+import type { PageNameMark } from './compile';
 
 /** 页首装饰文字使用的英文名称，与界面语言无关。 */
 export const PAGE_NAMES: Record<string, string> = {
@@ -7,7 +8,7 @@ export const PAGE_NAMES: Record<string, string> = {
   '/qq-official': 'TEMPLATES', '/commands': 'COMMANDS', '/help': 'HELP', '/modules': 'MODULES', '/rules': 'RULES', '/decks': 'DECKS',
   '/files': 'FILES', '/groups': 'GROUPS', '/players': 'PLAYERS', '/logs': 'RECORDS', '/permissions': 'PERMISSIONS', '/banlist': 'PERMISSIONS',
   '/ai': 'MODELS', '/ai/chat': 'AI CHAT', '/ai/npc': 'NPC', '/ai/polish': 'POLISH', '/ai/translate': 'TRANSLATE', '/ai/knowledge': 'KNOWLEDGE',
-  '/schedules': 'SCHEDULES', '/settings': 'SETTINGS', '/webui-settings': 'WEBUI', '/notice-settings': 'NOTICES', '/cloud-services': 'CLOUD',
+  '/schedules': 'SCHEDULES', '/settings': 'SETTINGS', '/webui-settings': 'WEBUI', '/skin-editor': 'SKIN', '/notice-settings': 'NOTICES', '/cloud-services': 'CLOUD',
   '/mcp': 'MCP', '/performance': 'PERFORMANCE', '/feedback': 'FEEDBACK', '/backup': 'BACKUP', '/roadmap': 'ROADMAP', '/about': 'ABOUT',
 };
 
@@ -25,7 +26,10 @@ export function usePageNameStyle(): Record<string, string> | undefined {
   const wanted = !!marks?.length;
   useEffect(() => { if (wanted) void import('./draw').then(setDraw); }, [wanted]);
   if (!marks?.length || !draw) return undefined;
-  const name = pageName(location.hash.slice(1).split('?')[0]);
+  return pageNameStyle(marks, pageName(location.hash.slice(1).split('?')[0]), draw);
+}
+
+export function pageNameStyle(marks: readonly PageNameMark[], name: string, draw: Draw): Record<string, string> {
   return Object.fromEntries(marks.flatMap(({ variable, mark }) => {
     const [image, , size] = draw.textLayer(mark, name);
     return [[variable, image], [`${variable}-size`, `min(${size.split(' ')[0]},${draw.PAGE_NAME_SPAN}%) auto`]];
