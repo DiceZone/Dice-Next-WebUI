@@ -22,6 +22,8 @@ function load(path) {
     if (name === '@radix-ui/react-dialog') return tags(['Root', 'Trigger', 'Portal', 'Close', 'Overlay', 'Content', 'Title', 'Description']);
     if (name === 'lucide-react') return { X: 'X' };
     if (name === '@/skin/part') return { skinPart: () => ({}) };
+    if (name === '@/components/skin/skin-backdrop') return { SkinBackdrop: 'SkinBackdrop' };
+    if (name === '@/components/skin/dialog-panel') return { DialogPanel: 'DialogPanel' };
     if (name === '@/lib/utils') return { cn: (...values) => twMerge(clsx(values)) };
     throw new Error('Unexpected dependency: ' + name);
   } });

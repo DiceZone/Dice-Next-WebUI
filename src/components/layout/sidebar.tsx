@@ -208,7 +208,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
           </Button>
         </div>
 
-        <ScrollArea className="min-h-0 flex-1 pb-3">
+        <ScrollArea className="-mt-1 min-h-0 flex-1 pb-3 pt-1">
           <nav aria-label={t('header.panel_title')} className="space-y-0.5 px-3">
             {!sidebarCollapsed && <p className="v2-section-label">{t('v2.navigation.monitor')}</p>}
             {NAV.filter((n) => isGroup(n) || !['/roadmap', '/about'].includes(n.path)).map((n) => {

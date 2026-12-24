@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import vectors from '../../skins/vectors.json';
+import shapes from '../../skins/shapes.json';
 import {
   SKIN_STORAGE_KEY,
   SKIN_STYLE_ID,
@@ -12,7 +13,23 @@ import { builtinSkins, compileBuiltin } from '../../src/skin/builtin';
 import routes from '../../src/routes/route-manifest.json';
 import { compileSkin, pageNameMarks, skinExtras } from '../../src/skin/compile';
 import * as draw from '../../src/skin/draw';
-import { showState } from '../../src/skin/edit';
+import {
+  BORDER_FIELDS,
+  EFFECT_FIELDS,
+  type EditablePart,
+  type Field,
+  frameFields,
+  GRADIENT_FIELDS,
+  LABEL_FIELDS,
+  MARK_FIELDS,
+  motionFields,
+  partSpec,
+  SHADOW_FIELDS,
+  showState,
+  SIGN_FIELDS,
+  textureFields,
+} from '../../src/skin/edit';
+import { skinEditorCopy } from '../../src/i18n/skin-editor';
 import { PAGE_NAMES, pageName, pageNameStyle } from '../../src/skin/page-name';
 import { drawableText, parseSkin } from '../../src/skin/parse';
 import { skinPart } from '../../src/skin/part';
@@ -23,7 +40,11 @@ import {
   SKIN_PARTS,
   SKIN_STATES,
   SPINNERS,
+  effectsOf,
+  FRAMES,
+  motionsOf,
   type Skin,
+  type SkinMotion,
 } from '../../src/skin/spec';
 
 const skinOf = (parts: unknown, colors: unknown = { light: {}, dark: {} }): Skin => {
@@ -56,9 +77,28 @@ describe('skin manifest', () => {
     const files = import.meta.glob<unknown>('../../skins/*/skin.json', { eager: true, import: 'default' });
     expect(Object.keys(files).length).toBeGreaterThan(0);
     for (const file of Object.values(files)) expect(parseSkin(file).issues).toEqual([]);
-    expect(new Set(builtinSkins.map((skin) => skin.id)).size).toBe(Object.keys(files).length);
+    expect(builtinSkins.map((skin) => skin.id).sort()).toEqual(
+      Object.keys(files)
+        .map((path) => path.split('/').at(-2))
+        .sort(),
+    );
     for (const skin of builtinSkins)
       expect(Object.keys(skin.name).sort()).toEqual(['en', 'ja', 'zh-Hans', 'zh-Hant']);
+    // 字宽留给皮肤作者调整，内置皮肤保持字形原本的比例。
+    expect(JSON.stringify([files, shapes])).not.toContain('"stretch"');
+  });
+
+  it('rests on the color of the effect when effects are stopped', () => {
+    const css = compileBuiltin('street')!.css;
+    const still = [...css.matchAll(/:where\(html\[data-skin-still\] \*\)\{([^}]*)\}/g)].map(
+      (match) => match[1],
+    );
+    expect(still).toContain('background-color:#9BCD00FF');
+    expect(still).toContain('--dn-face:#9BCD00FF');
+    expect(still).toContain('--dn-rest:#9BCD00FF');
+    // 播放时，按住的外圈仍从焦点色开始变化。
+    expect(css.match(/--dn-rest/g)).toHaveLength(3);
+    expect(still.some((body) => body.startsWith('outline:none;'))).toBe(true);
   });
 
   it('documents every part', () => {
@@ -78,6 +118,58 @@ describe('skin manifest', () => {
 });
 
 describe('skin stylesheet', () => {
+  it('keeps street interactions in sync across the panel, login and dialogs', () => {
+    const street = compileBuiltin('street')!;
+    expect(street.modes).toEqual(['dark']);
+    expect(builtinSkins.find((skin) => skin.id === 'street')?.name).toMatchObject({
+      'zh-Hans': '潮酷',
+      'zh-Hant': '潮酷',
+    });
+    for (const part of ['page', 'login', 'dialog'] as const) {
+      expect(street.effects?.[part]?.[0].kind).toBe('bands');
+    }
+    // 弹窗里的图形比页面大得多。
+    const sizes = (['page', 'dialog'] as const).map((part) => {
+      const effect = street.effects![part]![0];
+      return effect.kind === 'bands' ? effect.size : 0;
+    });
+    expect(sizes[1]).toBeGreaterThan(sizes[0] * 2);
+    expect(street.css).toContain('@keyframes dn-bands{');
+    expect(street.css).toContain('dn-skin-tint');
+    expect(street.css).toMatch(/\[data-skin="tabs"\]:not\(#_\)\[data-tabs-fit\]\{overflow:visible\}/);
+    // 竖排选项卡与导航项只变色，不倾斜也不缩放；竖排的两端各有一个带三角形的圆头。
+    expect(street.css).not.toContain('skewX(');
+    const plates = street.css.split('}').filter((rule) => rule.includes('animation:dn-skin-tab'));
+    expect(plates.length).toBeGreaterThan(0);
+    for (const rule of plates) expect(rule).toContain('[data-skin="tabs.item"]');
+    expect(street.css).not.toMatch(/\[data-skin="nav\.item"\][^{}]*::before\{[^}]*animation/);
+    expect(street.css).toMatch(/\[aria-orientation="vertical"\]::before,[^{}]*::after\{[^}]*position:sticky/);
+    // 横排的底板由一条轮廓画出，靠边的一侧为圆角；缩到最小时为原尺寸，不会小于轨道。
+    expect(street.css).toContain('@keyframes dn-skin-tab{from{scale:var(--dn-grow)}to{scale:1 1;');
+    expect(street.css).toContain('--dn-grow:1.06 1.1;');
+    for (const name of ['middle', 'first', 'last', 'only']) {
+      expect(street.css).toContain(`--dn-${name}:polygon(`);
+      expect(street.css).toContain(`clip-path:var(--dn-${name})`);
+    }
+    expect(street.css).not.toContain(':first-child::before{border-top-left-radius:22px');
+    expect(street.css).not.toContain(':last-child::before{border-top-right-radius:22px');
+    expect(shapes.bands.groups).toHaveLength(2);
+    expect(street.names?.[0].mark).toMatchObject({ kind: 'text', stretch: 1, color: '#CECECEFF' });
+    expect(street.css).toContain('padding-right:calc(min(var(--skin-page-dark-0-width');
+    expect(street.css).toContain('dn-skin-rim');
+    expect(street.css).toContain('dn-skin-drive');
+    // 过场、标记、按钮英文与弹窗内容区由元件绘制，按需启用。
+    expect(street).toMatchObject({ sweep: 0.8, signs: ['new', 'alert'], words: true, dialogBody: true });
+    for (const name of ['dn-sweep-in', 'dn-skin-hop', 'dn-skin-squash', 'dn-skin-march'])
+      expect(street.css).toContain(`@keyframes ${name}{`);
+    expect(street.css).toMatch(/\[data-skin="overlay"\][^{}]*\{[^}]*backdrop-filter:blur\(5px\)/);
+    expect(street.effects?.page?.some((effect) => (effect.kind as string) === 'sweep')).toBe(false);
+    const { sweep, signs, words, dialogBody } = compileBuiltin('industrial')!;
+    expect([sweep, signs, words, dialogBody]).toEqual([undefined, undefined, undefined, undefined]);
+    expect(street.css).toContain('prefers-reduced-motion:no-preference');
+    expect(street.css).not.toContain('%MODE%');
+    expect(compileBuiltin('industrial')!.css).not.toContain('dn-skin-tint');
+  });
   it('never carries author text into the stylesheet', () => {
     const evil = 'red;}body{display:none}/*';
     const css = compileSkin(
@@ -321,9 +413,32 @@ describe('login page, loading and motion', () => {
       const css = compileSkin(skinOf({ loading: { text: '#112233', spinner, label: 'LOADING' } }));
       const lines = css.split('\n').filter((line) => line.includes('"loading"'));
       expect(lines.some((line) => line.includes('color:#112233FF'))).toBe(true);
-      expect(lines.some((line) => line.includes('::after') && line.includes('mask:'))).toBe(true);
+      // 逐字升起的文字由元件绘制，其余画在 ::after 上。
+      const drawn = spinner === 'rise' ? '[data-loader]' : '::after{content:"";';
+      expect(lines.some((line) => line.includes(drawn))).toBe(true);
       expect(lines.some((line) => line.includes('prefers-reduced-motion'))).toBe(true);
     }
+  });
+
+  it('raises the loading letters one by one and lets them leave in the same order', () => {
+    const label = { text: 'NOW LOADING', face: 'bold', size: 24, italic: true };
+    const skin = skinOf({ loading: { text: '#9BCD00', spinner: 'rise', label } }),
+      css = compileSkin(skin);
+    expect(skinExtras(skin).loader).toMatchObject({ text: 'NOW LOADING', size: 24 });
+    expect(skinExtras(skinOf({ loading: { spinner: 'rise' } })).loader).toBeUndefined();
+    // 空格不占一次升起的时间。
+    const { paths, height } = draw.loaderLetters(skinExtras(skin).loader!);
+    expect(paths).toHaveLength(10);
+    // 从正下方升起、停住，再移到正上方；最后一个字母停住之后，第一个字母才开始退场。
+    const [, stops] = css.match(/@keyframes dn-skin-rise\{(.*)\}/)!,
+      seconds = Number(css.match(/dn-skin-rise ([\d.]+)s/)![1]);
+    expect(stops).toContain(`,${height}px)`);
+    expect(stops).toContain(`,-${height}px)`);
+    const [enter, leave, gone] = [...stops.matchAll(/([\d.]+)%/g)]
+      .slice(1)
+      .map((match) => (Number(match[1]) / 100) * seconds);
+    expect(leave).toBeGreaterThan(9 * 0.07 + enter);
+    expect(seconds).toBeGreaterThan(9 * 0.07 + gone);
   });
 
   it('restyles the login page only when the skin asks for it', () => {
@@ -340,6 +455,163 @@ describe('login page, loading and motion', () => {
     });
     expect(parts['login.card']?.light.normal).toMatchObject({ fill: '#222222FF', text: '#EEEEEEFF' });
     expect(parts.card?.light.normal.fill).toBe('#111111FF');
+  });
+});
+
+describe('skin options', () => {
+  type Json = Record<string, unknown>;
+  const keysOf = (fields: Field[]) => ['kind', ...fields.map(({ key }) => key)];
+  const parts = Object.keys(SKIN_PARTS) as (keyof typeof SKIN_PARTS)[];
+
+  it('lets the editor change everything a built-in skin uses', () => {
+    const lists: Record<string, (item: Json, part: EditablePart) => string[]> = {
+      effects: (item) => keysOf(EFFECT_FIELDS[String(item.kind)].fields),
+      marks: (item) => keysOf(MARK_FIELDS[String(item.kind)].fields),
+      texture: (item) => keysOf(textureFields(String(item.kind))),
+      motion: (item, part) => keysOf(motionFields(part, item.kind as SkinMotion['kind'])),
+      frame: (item) => keysOf(frameFields(String(item.kind))),
+      label: (_, part) => keysOf(part === 'sign.new' ? SIGN_FIELDS : LABEL_FIELDS),
+      fill: () => keysOf(GRADIENT_FIELDS),
+      border: () => keysOf(BORDER_FIELDS),
+      shadow: () => keysOf(SHADOW_FIELDS),
+      shape: () => ['style', 'size'],
+      image: () => ['src', 'slice', 'scale'],
+      font: () => ['weight', 'spacing', 'upper', 'italic'],
+    };
+    for (const { id } of builtinSkins) {
+      const source = JSON.parse(readFileSync(`skins/${id}/skin.json`, 'utf8')) as {
+        parts: Record<EditablePart, Json>;
+      };
+      for (const [part, look] of Object.entries(source.parts) as [EditablePart, Json][]) {
+        const { states, ...normal } = look;
+        for (const box of [normal, ...Object.values((states ?? {}) as Record<string, Json>)])
+          for (const [property, value] of Object.entries(box)) {
+            expect(partSpec(part).allows, `${id} ${part}`).toContain(property);
+            for (const item of [value].flat())
+              if (item && typeof item === 'object' && !('light' in item || 'dark' in item))
+                for (const key of Object.keys(item))
+                  expect(lists[property](item as Json, part), `${id} ${part}.${property}`).toContain(key);
+          }
+      }
+    }
+  });
+
+  it('offers a field for every option of the effects, motions and frames', () => {
+    for (const [kind, { fields, initial }] of Object.entries(EFFECT_FIELDS)) {
+      const { page } = skinOf({ page: { effects: [{ ...initial, lines: ['A'] }] } }).parts;
+      expect(keysOf(fields).sort(), kind).toEqual(Object.keys(page!.light.normal.effects![0]).sort());
+    }
+    for (const part of parts)
+      for (const kind of SKIN_PARTS[part].allows.includes('motion') ? motionsOf(part) : []) {
+        const options = { kind, seconds: 1, speed: 20, grow: 5 },
+          motion = skinOf({ [part]: { motion: options } }).parts[part]!.light.normal.motion!;
+        const fields = keysOf(motionFields(part, kind as SkinMotion['kind']));
+        for (const key of Object.keys(motion).filter((name) => name !== 'color'))
+          expect(fields, `${part} ${kind}`).toContain(key);
+        for (const key of fields) expect(Object.keys(motion), `${part} ${kind}`).toContain(key);
+      }
+    for (const kind of FRAMES) {
+      const frame = skinOf({ 'login.card': { frame: { kind, src: 'images/a.png' } } }).parts['login.card']!
+        .light.normal.frame!;
+      for (const key of keysOf(frameFields(kind))) expect(Object.keys(frame), kind).toContain(key);
+    }
+  });
+
+  it('names every option in all languages', () => {
+    const fields = [...Object.values(EFFECT_FIELDS), ...Object.values(MARK_FIELDS)]
+      .flatMap(({ fields }) => fields)
+      .concat(
+        FRAMES.flatMap(frameFields),
+        SIGN_FIELDS,
+        LABEL_FIELDS,
+        parts.flatMap((part) =>
+          motionsOf(part).flatMap((kind) => motionFields(part, kind as SkinMotion['kind'])),
+        ),
+      );
+    for (const copy of Object.values(skinEditorCopy)) {
+      for (const field of fields) {
+        expect(copy[`field_${('label' in field && field.label) || field.key}`], field.key).toBeTruthy();
+        if (field.kind === 'choice' && field.key !== 'rotate')
+          for (const option of field.options) expect(copy[`opt_${option}`], option).toBeTruthy();
+      }
+      for (const name of [...FRAMES, ...parts.flatMap((part) => [...motionsOf(part), ...effectsOf(part)])])
+        expect(copy[`opt_${name}`], name).toBeTruthy();
+      for (const part of parts)
+        for (const property of SKIN_PARTS[part].allows)
+          expect(copy[`prop_${property}`], property).toBeTruthy();
+    }
+  });
+
+  it('follows the options of the page transition', () => {
+    const cssOf = (options: object) =>
+      compileSkin(
+        skinOf({
+          page: {
+            effects: [{ kind: 'sweep', color: '#112233', next: '#445566', last: '#778899', ...options }],
+          },
+        }),
+      );
+    expect(cssOf({})).not.toContain('repeating-linear-gradient');
+    expect(
+      cssOf({ stripes: 10, angle: 30 }).match(
+        /repeating-linear-gradient\(30deg,#(?:112233|445566|778899)FF 0 4\.6px/g,
+      ),
+    ).toHaveLength(3);
+    expect(cssOf({ edge: 'straight' })).toContain('clip-path:none');
+    expect(cssOf({ to: 'right' })).toContain('scale:-1 1');
+    expect(cssOf({ name: false })).toContain('display:none;animation:dn-sweep-open');
+    expect(skinExtras(skinOf({ page: { effects: [{ kind: 'sweep', ink: '#112233' }] } }))).toMatchObject({
+      sweep: 0.8,
+      sweepInk: '#112233FF',
+    });
+  });
+
+  it('follows the options of buttons, tabs and the new-version marker', () => {
+    const css = compileSkin(
+      skinOf({
+        'button.primary': { motion: { kind: 'drive', words: false, speed: 16, grow: 0, seconds: 2 } },
+        'tabs.item': {
+          motion: { kind: 'pop', plate: false, caps: false },
+          states: { selected: { fill: '#112233' } },
+        },
+        'sign.new': { label: 'beta', motion: { kind: 'hop', color: '#445566', next: '#778899', seconds: 3 } },
+        'progress.bar': { motion: { kind: 'march', color: '#ABCDEF' } },
+      }),
+    );
+    for (const text of [
+      'var(--dn-words-t,2s)',
+      '{scale:1 1;z-index:1}',
+      'dn-skin-tint 2s ease-in-out',
+      '--dn-flash:#445566FF;--dn-flash-next:#778899FF',
+      'dn-skin-hop 3s linear',
+      '%23ABCDEF',
+    ])
+      expect(css).toContain(text);
+    expect(css).not.toContain('position:sticky');
+    expect(css).not.toContain('--dn-middle');
+    const extras = skinExtras(
+      skinOf({
+        'button.primary': { motion: { kind: 'drive', words: false } },
+        'sign.new': { label: 'beta' },
+      }),
+    );
+    expect(extras.words).toBeUndefined();
+    expect(draw.newSign(extras.signLabel).letters).toHaveLength(4);
+  });
+
+  it('draws the login frame only when the skin asks for it', () => {
+    const plain = skinOf({ 'login.card': { fill: '#112233' } });
+    expect(compileSkin(plain)).not.toContain('data-login-frame');
+    expect(skinExtras(plain).frame).toBeUndefined();
+    const reel = skinOf({
+        'login.card': { frame: { kind: 'reel', text: 'go', src: 'images/a.png', rotate: 12, width: 640 } },
+      }),
+      css = compileSkin(reel, (path) => `url(${path})`);
+    for (const text of ['max-width:640px', 'url(images/a.png)', 'rotate:12deg']) expect(css).toContain(text);
+    expect(skinExtras(reel).frame).toEqual({ text: 'GO' });
+    expect(compileSkin(skinOf({ 'login.card': { frame: { kind: 'wide' } } }))).toContain(
+      '[data-login-cap]{display:none}',
+    );
   });
 });
 

@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { ADMIN_PASSWORD_MAX_LENGTH, isValidAdminPassword, sanitizeAdminPassword, sanitizeLoginPassword } from '@/lib/admin-password';
 import { isHttpsPanel, ssoProviderLogo, ssoStartUrl, takeSsoResult, type SsoLoginProvider } from '@/lib/sso';
 import { PANEL_LOGGED_OUT } from '@/lib/panel-session';
+import { LoginButton, LoginCard } from '@/components/skin/login-card';
 import { SkinBackdrop } from '@/components/skin/skin-backdrop';
+import { SkinLoader } from '@/components/skin/skin-loader';
 import { useMotionToggle } from '@/skin/motion';
 
 function MotionButton() {
@@ -164,29 +166,22 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
       {!isHttpsPanel() && <p className="text-xs text-muted-foreground">{t('sso.https_required')}</p>}
     </div>
   );
-  if (state === 'loading') return <div role="status" aria-label={t('common.loading')} className="flex min-h-screen items-center justify-center"><span data-skin="loading" className="contents"><div className="h-10 w-10 animate-spin rounded-full border-4 border-muted border-t-primary" /></span></div>;
+  if (state === 'loading') return <div role="status" aria-label={t('common.loading')} className="flex min-h-screen items-center justify-center"><span data-skin="loading" className="contents"><SkinLoader /><div className="h-10 w-10 animate-spin rounded-full border-4 border-muted border-t-primary" /></span></div>;
   if (state === 'ok') return <>{children}</>;
 
   if (state === 'wait_device') {
     return (
       <AuthFrame>
-        <div data-testid="auth-setup-on-device" data-skin="login.card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
-          <div className="mb-7 text-center">
-            <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
-            <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
-            <p className="mt-0.5 text-sm font-medium text-muted-foreground">{t('auth.setup_on_device_title')}</p>
-          </div>
+        <LoginCard testId="auth-setup-on-device" subtitle={t('auth.setup_on_device_title')}>
           <p className="mb-3 text-sm text-muted-foreground">{t('auth.setup_on_device_desc')}</p>
           <p className="mb-6 text-sm text-muted-foreground">{t('auth.setup_on_device_hint')}</p>
-          <button
+          <LoginButton
             type="button"
             onClick={() => { void check(); }}
-            data-skin="button.primary"
-            className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             {t('auth.setup_on_device_retry')}
-          </button>
-        </div>
+          </LoginButton>
+        </LoginCard>
       </AuthFrame>
     );
   }
@@ -194,12 +189,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   if (state === 'setup') {
     return (
       <AuthFrame>
-        <form onSubmit={setup} data-skin="login.card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
-          <div className="mb-7 text-center">
-            <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
-            <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
-            <p className="mt-0.5 text-sm font-medium text-muted-foreground">{t('auth.setup_title')}</p>
-          </div>
+        <LoginCard onSubmit={setup} subtitle={t('auth.setup_title')}>
           <p className="mb-4 text-xs text-muted-foreground">{t('auth.setup_desc')}</p>
           <label className="mb-1.5 block text-sm font-medium" htmlFor="setup-pw">{t('auth.setup_password')}</label>
           <input
@@ -237,15 +227,13 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {t('auth.trust_device')}
           </label>
           {err && <p className="mb-3 text-sm text-destructive">{err}</p>}
-          <button
+          <LoginButton
             type="submit"
             disabled={busy || !pw || !pw2}
-            data-skin="button.primary"
-            className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
             {busy ? t('auth.logging_in') : t('auth.setup_submit')}
-          </button>
-        </form>
+          </LoginButton>
+        </LoginCard>
       </AuthFrame>
     );
   }
@@ -253,12 +241,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
   if (state === 'change' || nonstandard === 'yes') {
     return (
       <AuthFrame>
-        <form onSubmit={changePassword} data-skin="login.card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
-          <div className="mb-7 text-center">
-            <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
-            <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
-            <p className="mt-0.5 text-sm font-medium text-muted-foreground">{t('auth.change_title')}</p>
-          </div>
+        <LoginCard onSubmit={changePassword} subtitle={t('auth.change_title')}>
           <p className="mb-4 text-xs text-muted-foreground">{t('auth.change_desc')}</p>
           <label className="mb-1.5 block text-sm font-medium" htmlFor="change-old">{t('auth.change_old')}</label>
           <input
@@ -309,14 +292,12 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             {t('auth.trust_device')}
           </label>
           {err && <p className="mb-3 text-sm text-destructive">{err}</p>}
-          <button
+          <LoginButton
             type="submit"
             disabled={busy || !pw || !newPw || !newPw2}
-            data-skin="button.primary"
-            className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
           >
             {busy ? t('auth.logging_in') : t('auth.change_submit')}
-          </button>
+          </LoginButton>
           {nonstandard !== 'yes' && (
             <button
               type="button"
@@ -328,18 +309,13 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </button>
           )}
           {ssoLogin}
-        </form>
+        </LoginCard>
       </AuthFrame>
     );
   }
   return (
     <AuthFrame>
-      <form onSubmit={login} data-skin="login.card" className="relative w-full max-w-sm rounded-xl border bg-card/95 p-8 shadow-lg backdrop-blur-sm">
-        <div className="mb-7 text-center">
-          <img src="./favicon.svg" alt="Dice!Next" className="mx-auto mb-4 h-16 w-16" />
-          <h1 className="text-2xl font-bold tracking-tight">Dice!Next</h1>
-          <p className="mt-0.5 text-sm font-medium text-muted-foreground">{t('header.panel_title')}</p>
-        </div>
+      <LoginCard onSubmit={login} heading={t('auth.login_dn')} subtitle={t('header.panel_title')}>
         <label className="mb-1.5 block text-sm font-medium" htmlFor="login-pw">{t('auth.password')}</label>
         <input
           id="login-pw"
@@ -361,14 +337,12 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           {t('auth.trust_device')}
         </label>
         {err && <p className="mb-3 text-sm text-destructive">{err}</p>}
-        <button
+        <LoginButton
           type="submit"
           disabled={busy || !pw}
-          data-skin="button.primary"
-          className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
         >
           {busy ? t('auth.logging_in') : t('auth.login')}
-        </button>
+        </LoginButton>
         {nonstandard === 'unknown' && (
           <button
             type="button"
@@ -380,7 +354,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </button>
         )}
         {ssoLogin}
-      </form>
+      </LoginCard>
     </AuthFrame>
   );
 };

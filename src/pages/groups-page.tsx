@@ -1138,7 +1138,7 @@ const MembersTab: React.FC<any> = ({ base, adapterId, endpointId, t, toast, dlg 
       </div>
       <Input className="max-w-xs" placeholder={t('groups.member_search')} value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }} />
       {loading ? (
-        <div className="flex items-center justify-center py-12"><Loader2 className="h-7 w-7 animate-spin text-muted-foreground" /></div>
+        <LoadingState className="py-12" />
       ) : (
         <>
           <div className="space-y-1">
@@ -1288,7 +1288,7 @@ const QQOfficialAdminTab: React.FC<any> = ({ base, adapterId, endpointId, toast,
         ))}
       </TabsList>
       <TabsContent value={section} className="mt-0">
-      {loading ? <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div> : section === 'requests' ? (
+      {loading ? <LoadingState className="py-12" /> : section === 'requests' ? (
         <div className="space-y-2">
           {requests.length === 0 ? <div className="rounded-lg border py-12 text-center text-sm text-muted-foreground">{t('qq_manage.no_requests')}</div> : requests.map((r) => (
             <div key={r.join_request_id} className="rounded-lg border p-3 space-y-2">
@@ -1402,7 +1402,7 @@ const LogsTab: React.FC<any> = ({ group, t, toast, dlg }) => {
 
   const coreTime = useCoreTime();
 
-  if (loading) return <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
+  if (loading) return <LoadingState className="py-12" />;
   if (rows.length === 0) return <div className="rounded-lg border py-12 text-center text-sm text-muted-foreground">{t('groups.log_empty')}</div>;
 
   return (
@@ -1630,7 +1630,7 @@ const FilesTab: React.FC<any> = ({ base, t, toast }) => {
         </Button>
       </div>
       {loading ? (
-        <div className="flex items-center justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+        <LoadingState className="py-12" />
       ) : error ? (
         <div className="rounded-lg border py-10 text-center text-sm text-muted-foreground">{t('groups.files_unavailable')}<div className="mt-1 text-xs opacity-70">{error}</div></div>
       ) : folders.length === 0 && files.length === 0 ? (

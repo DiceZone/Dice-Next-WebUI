@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { PageNameMark, SkinEffects } from './compile';
-import type { SkinMode } from './spec';
+import type { SkinLabel, SkinMode } from './spec';
 
 /**
  * 当前启用的皮肤。保存的是编译好的样式：index.html 在首次绘制前直接写入页面，
@@ -16,6 +16,22 @@ export interface ActiveSkin {
   /** 动态背景；motion 表示皮肤含有可以停止的特效。 */
   effects?: SkinEffects;
   motion?: boolean;
+  /** 切换页面的过场，全长的秒数。 */
+  sweep?: number;
+  /** 过场里页面名称的颜色，没有时为白色。 */
+  sweepInk?: string;
+  /** 皮肤提供的标记。 */
+  signs?: ('new' | 'alert')[];
+  /** “有新版本”标记的文字，没有时为 NEW!。 */
+  signLabel?: SkinLabel;
+  /** 登录卡片有外框，text 为压印的文字。 */
+  frame?: { text: string };
+  /** 主按钮带有流动的英文。 */
+  words?: boolean;
+  /** 对话框内容区有自己的底。 */
+  dialogBody?: boolean;
+  /** 逐个字母升起的载入文字。 */
+  loader?: SkinLabel;
   /** 自制皮肤的图片，与样式分开存放。 */
   images?: string;
 }

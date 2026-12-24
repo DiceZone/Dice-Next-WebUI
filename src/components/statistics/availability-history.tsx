@@ -82,13 +82,13 @@ export function AvailabilityHistory({ rows, dates, granularity, timezoneMinutes 
         <div className="flex items-center gap-2 text-sm font-medium"><CalendarDays className="h-4 w-4 text-primary" />{t('availability.day_detail')}</div>
         <div className="flex items-center gap-1.5">
           <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={index === 0}
-            aria-label={t('availability.previous_day')} onClick={() => choose(days[index - 1].date)}><ChevronLeft className="h-4 w-4" /></Button>
+            step aria-label={t('availability.previous_day')} onClick={() => choose(days[index - 1].date)}><ChevronLeft className="h-4 w-4" /></Button>
           <Select value={day.date} onValueChange={choose}>
             <SelectTrigger className="h-8 w-36 text-xs" aria-label={t('availability.day_picker')}><SelectValue /></SelectTrigger>
             <SelectContent>{days.map(item => <SelectItem key={item.date} value={item.date}>{item.date}</SelectItem>)}</SelectContent>
           </Select>
           <Button type="button" variant="outline" size="icon" className="h-8 w-8" disabled={index === days.length - 1}
-            aria-label={t('availability.next_day')} onClick={() => choose(days[index + 1].date)}><ChevronRight className="h-4 w-4" /></Button>
+            step aria-label={t('availability.next_day')} onClick={() => choose(days[index + 1].date)}><ChevronRight className="h-4 w-4" /></Button>
         </div>
       </div>
       <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground">

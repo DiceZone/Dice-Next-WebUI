@@ -99,7 +99,7 @@ export function checkSource(source: SkinSource): { skin: Skin | null; issues: Sk
 
 export function usedImages(skin: Skin): string[] {
   const boxes = Object.values(skin.parts).flatMap((modes) => Object.values(modes)).flatMap(({ normal, states }) => [normal, ...Object.values(states)]);
-  return [...new Set(boxes.flatMap(({ image, texture }) => [image?.src, texture?.kind === 'image' ? texture.src : undefined]).filter((src): src is string => !!src))];
+  return [...new Set(boxes.flatMap(({ image, texture, frame }) => [image?.src, texture?.kind === 'image' ? texture.src : undefined, frame?.src]).filter((src): src is string => !!src))];
 }
 
 export function buildPack({ manifest, images, css }: SkinSource): Blob {

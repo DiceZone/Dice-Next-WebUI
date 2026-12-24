@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { type Field, isJson, type Json, readColor, writeColor } from '@/skin/edit';
 import { SKIN_COLOR_KEYS, type SkinMode, type SkinPalette } from '@/skin/spec';
 
@@ -91,9 +92,22 @@ export function ColorInput({ label, value, context, onChange }: { label: string;
   </div>;
 }
 
-export function ImageChoice({ label, value, images, onChange }: { label: string; value: unknown; images: Record<string, string>; onChange: (value: string) => void }) {
-  return <Choice label={label} value={typeof value === 'string' && images[value] ? value : ''} onChange={(next) => { if (next) onChange(next); }}
-    options={Object.keys(images).map((path) => ({ value: path, label: path.slice('images/'.length) }))} />;
+export function ImageChoice({ label, value, images, optional, onChange }: { label: string; value: unknown; images: Record<string, string>; optional?: boolean; onChange: (value: string | undefined) => void }) {
+  const { t } = useTranslation();
+  // 空字符串在选单里代表没有选择，因此“无”使用另外的值。
+  const none = 'none', chosen = typeof value === 'string' && images[value];
+  return <Choice label={label} value={chosen ? value : optional ? none : ''} onChange={(next) => { if (next) onChange(next === none ? undefined : next); }}
+    options={[...(optional ? [{ value: none, label: t('common.none') }] : []), ...Object.keys(images).map((path) => ({ value: path, label: path.slice('images/'.length) }))]} />;
+}
+
+/** 每行一句。输入过程中保留原文，空行不会写入。 */
+function LinesInput({ label, value, onChange }: { label: string; value: unknown; onChange: (value: string[] | undefined) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  return <Textarea aria-label={label} rows={3} spellCheck={false} className="font-mono text-sm" value={text ?? (Array.isArray(value) ? value.join('\n') : '')} onChange={(event) => {
+    setText(event.target.value);
+    const next = event.target.value.split('\n').map((line) => line.trim()).filter(Boolean).slice(0, 8);
+    onChange(next.length ? next : undefined);
+  }} onBlur={() => setText(null)} />;
 }
 
 /** 依照栏位说明逐项显示输入框。 */
@@ -103,16 +117,17 @@ export function Fields({ fields, value, context, onChange }: {
   const { t } = useTranslation();
   return <div className="grid min-w-0 gap-3 sm:grid-cols-2">
     {fields.map((field) => {
-      const { key } = field, label = t(`skin_editor.field_${(field.kind === 'number' && field.label) || key}`), current = value[key];
+      const { key } = field, label = t(`skin_editor.field_${('label' in field && field.label) || key}`), current = value[key] ?? ('fallback' in field ? field.fallback : undefined);
       if (field.kind === 'color') return <div key={key} className="min-w-0 sm:col-span-2"><ColorInput label={label} value={current} context={context} onChange={(next) => onChange(key, next)} /></div>;
       if (field.kind === 'flag') return <div key={key} className="flex h-9 items-center justify-between gap-2 self-end"><Label>{label}</Label>
-        <Switch aria-label={label} checked={current === true} onCheckedChange={(next) => onChange(key, next || undefined)} /></div>;
-      return <div key={key} className={`min-w-0 space-y-1.5 ${field.kind === 'text' || field.kind === 'image' ? 'sm:col-span-2' : ''}`}>
-        {field.kind === 'text' && key === 'text' ? <HelpLabel title={label} description={t('skin_editor.field_text_help')} /> : <Label>{label}</Label>}
+        <Switch aria-label={label} checked={current === true} onCheckedChange={(next) => onChange(key, next === (field.fallback ?? false) ? undefined : next)} /></div>;
+      return <div key={key} className={`min-w-0 space-y-1.5 ${field.kind === 'text' || field.kind === 'lines' || field.kind === 'image' ? 'sm:col-span-2' : ''}`}>
+        {field.kind === 'text' && key === 'text' ? <HelpLabel title={label} description={t('skin_editor.field_text_help')} /> : field.kind === 'lines' ? <HelpLabel title={label} description={t('skin_editor.field_lines_help')} /> : <Label>{label}</Label>}
         {field.kind === 'number' && <NumberInput label={label} value={current} min={field.min} max={field.max} step={field.step} fallback={field.fallback} onChange={(next) => onChange(key, next)} />}
         {field.kind === 'choice' && <Choice label={label} value={String(current ?? field.fallback)} onChange={(next) => onChange(key, key === 'rotate' ? Number(next) : next)}
           options={field.options.map((option) => ({ value: option, label: key === 'rotate' ? `${option}°` : t(`skin_editor.opt_${option}`) }))} />}
-        {field.kind === 'image' && <ImageChoice label={label} value={current} images={context.images} onChange={(next) => onChange(key, next)} />}
+        {field.kind === 'image' && <ImageChoice label={label} value={current} images={context.images} optional={field.optional} onChange={(next) => onChange(key, next)} />}
+        {field.kind === 'lines' && <LinesInput label={label} value={current} onChange={(next) => onChange(key, next)} />}
         {field.kind === 'text' && <Input aria-label={label} className="h-9 font-mono text-sm" maxLength={48} value={typeof current === 'string' ? current : ''} onChange={(event) => onChange(key, event.target.value)} />}
       </div>;
     })}

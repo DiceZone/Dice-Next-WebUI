@@ -61,5 +61,30 @@
       "progress": { "thickness": 6, "shape": { "style": "pill" } }, "progress.bar": { "shape": { "style": "pill" }, "motion": { "kind": "tip", "color": "#FFFFFF" } }, "button.primary": { "motion": { "kind": "tip" } },
       "loading": { "spinner": "pill", "label": { "text": " now 載入 loading ", "face": "line", "size": 99, "outline": 9, "stretch": 0.1, "spacing": 2, "italic": true, "color": "#000000" } },
       "page": { "marks": [{ "kind": "text", "text": "ab", "at": "tl", "face": "line" }, { "kind": "text", "text": "ab", "at": "tr", "face": "digits" }] } } } },
-  { "name": "载入动画的默认文字", "input": { "format": 1, "id": "label", "name": "x", "colors": { "light": {} }, "parts": { "loading": { "spinner": "bracket", "label": { "text": "go", "face": "serif" } } } } }
+  { "name": "过场、标记、遮罩与内容区", "input": { "format": 1, "id": "sweep", "name": "x", "colors": { "light": {} }, "parts": {
+      "page": { "effects": [{ "kind": "bands", "text": "go", "size": 9999 }, { "kind": "sweep", "seconds": 9 }, { "kind": "sweep", "color": "#112233", "next": "$nope", "seconds": 0.1 }] },
+      "login": { "effects": [{ "kind": "sweep" }] }, "dialog": { "effects": [{ "kind": "sweep" }, { "kind": "bands", "text": "go", "size": 420 }] },
+      "dialog.body": { "fill": "#000000A8", "shape": { "style": "round", "size": 16 }, "states": { "hover": {} } },
+      "overlay": { "fill": "#000000A6", "texture": { "kind": "hatch" }, "blur": 5, "border": { "width": 1 }, "shape": { "style": "round" } },
+      "button.outline": { "fill": "#223344", "motion": { "kind": "pop" } }, "button.step": { "text": "#FFFFFF", "motion": { "kind": "halo", "color": "#9BCD00" } }, "button.primary": { "motion": { "kind": "hop" } },
+      "progress.bar": { "motion": { "kind": "march" } }, "tabs.item": { "motion": { "kind": "halo" } },
+      "sign.new": { "fill": "#F6FF00", "border": { "color": "#000000", "width": 2 }, "motion": { "kind": "hop" }, "text": "#FFFFFF" }, "sign.alert": { "fill": { "from": "#FF0000", "to": "#000000" }, "motion": { "kind": "pop" } } } } },
+  { "name": "逐字升起的载入文字", "input": { "format": 1, "id": "rise", "name": "x", "colors": { "light": {} }, "parts": { "loading": { "text": "#9BCD00", "spinner": "rise", "label": { "text": "now loading", "face": "bold", "size": 24, "italic": true } } } } },
+  { "name": "载入动画的默认文字", "input": { "format": 1, "id": "label", "name": "x", "colors": { "light": {} }, "parts": { "loading": { "spinner": "bracket", "label": { "text": "go", "face": "serif" } } } } },
+  { "name": "过场、字带与动效的细节", "input": { "format": 1, "id": "options", "name": "x", "colors": { "light": {} }, "parts": {
+      "page": { "effects": [{ "kind": "bands", "text": "go", "angle": -90, "to": "right", "figures": false, "lines": [" one | two 骰 | three | four ", "", 5, "骰子", "a", "b", "c", "d", "e", "f"] },
+        { "kind": "sweep", "color": "#56D50D", "next": "#2A6600", "last": "#163200", "to": "right", "edge": "slant", "stripes": 99, "angle": 200, "name": false, "band": "#112233", "ink": "$primary" }] },
+      "login": { "effects": [{ "kind": "bands", "text": "go", "lines": "one", "to": "up", "angle": "x" }] },
+      "tabs.item": { "motion": { "kind": "pop", "plate": false, "caps": 0, "seconds": 0, "grow": 99, "words": true } }, "nav.item": { "motion": { "kind": "pop", "grow": 3, "plate": false } },
+      "button.primary": { "motion": { "kind": "drive", "words": false, "speed": 1, "grow": 0, "seconds": 9 } }, "button.outline": { "motion": { "kind": "drive", "color": "$ring", "speed": 30.5 } },
+      "progress.bar": { "motion": { "kind": "march", "seconds": 1.2 } }, "sign.alert": { "motion": { "kind": "hop", "next": "#112233" } },
+      "sign.new": { "label": { "text": "new version", "face": "line", "outline": 2, "italic": true }, "motion": { "kind": "hop", "color": "#112233", "next": "$nope" } } } } },
+  { "name": "过场的错误颜色", "input": { "format": 1, "id": "options-bad", "name": "x", "colors": { "light": {} }, "parts": {
+      "page": { "effects": [{ "kind": "sweep", "last": "red" }] }, "dialog": { "effects": [{ "kind": "bands", "lines": [] }] }, "sign.new": { "label": "beta" }, "sign.alert": { "label": "x" } } } },
+  { "name": "登录卡片的外框", "input": { "format": 1, "id": "frame", "name": "x", "colors": { "light": {}, "dark": {} }, "parts": {
+      "login.card": { "frame": { "kind": "reel", "text": "login 登入", "color": { "light": "#DDDDDD", "dark": "#222222" }, "src": "images/a.webp", "size": 9999, "x": -999, "y": 12.5, "rotate": 90, "width": 1, "vents": false } } } } },
+  { "name": "登录卡片外框的错误写法", "input": { "format": 1, "id": "frame-bad", "name": "x", "colors": { "light": {} }, "parts": {
+      "login.card": { "frame": { "kind": "wide", "src": "../a.png", "arrow": false } }, "card": { "frame": { "kind": "reel" } } } } },
+  { "name": "没有外框的登录卡片", "input": { "format": 1, "id": "frame-none", "name": "x", "colors": { "light": {}, "dark": {} }, "parts": { "login.card": { "frame": null } } } },
+  { "name": "登录卡片的未知外框", "input": { "format": 1, "id": "frame-unknown", "name": "x", "colors": { "light": {} }, "parts": { "login.card": { "frame": { "kind": "scroll" } } } } }
 ]

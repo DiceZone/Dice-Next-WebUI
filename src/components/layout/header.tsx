@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { GlobalSettingsSearch } from '@/components/layout/global-settings-search';
 import { zustandAppStore } from '@/store/app-store';
+import { SkinSign } from '@/components/skin/skin-sign';
 import { useSystemUpdateStore } from '@/store/system-update-store';
 import { formatVersion, isUpdateBusy } from '@/lib/system-update';
 import { CircleHelp, ChevronRight, MoreHorizontal, MonitorDown, LogOut, Loader2 } from 'lucide-react';
@@ -79,12 +80,12 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
   );
 
   const versionButton = <button type="button" data-testid="header-version"
-    className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
+    className="relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
     onClick={() => onNavigate('/about?focus=about-update')}
     title={t(updateStatus?.updateAvailable ? 'about.version_new_available' : 'about.version_open')}
     aria-label={`${formatVersion(version)} · ${t(updateStatus?.updateAvailable ? 'about.version_new_available' : 'about.version_open')}`}>
     <span className="whitespace-nowrap font-mono">{formatVersion(version)}</span>
-    {updateStatus?.updateAvailable && <><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500 sm:hidden" /><img src="./new.svg" alt="" className="hidden h-3 w-7 shrink-0 sm:block" /></>}
+    {updateStatus?.updateAvailable && <SkinSign kind="new"><span className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500 sm:hidden" /><img src="./new.svg" alt="" className="hidden h-3 w-7 shrink-0 sm:block" /></SkinSign>}
   </button>;
 
   return (

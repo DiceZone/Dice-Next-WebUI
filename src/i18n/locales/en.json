@@ -1502,6 +1502,7 @@
     "prompt": "Enter the admin panel password",
     "password": "Password",
     "login": "Log in",
+    "login_dn": "Log in to D.N",
     "logging_in": "Logging in…",
     "trust_device": "Keep me signed in on this device for 30 days",
     "wrong": "Wrong password",

@@ -20,7 +20,7 @@ my-skin/
 - 上限：zip 文件 8 MB，`skin.json` 256 KB，`web.css` 64 KB，图片单张 1 MB、合计 3 MB、最多 64 张、边长不超过 4096 像素。
   图片放在 `images/` 下，文件名只能使用英文字母、数字、点、下划线与连字符。
 
-内置皮肤放在本目录下，每套一个文件夹：`industrial`（工业）、`outland`（旷野）、`street`（街头，只有深色）、`tactical`（战术）、`terminal`（终端），都可以作为示例。
+内置皮肤放在本目录下，每套一个文件夹：`industrial`（工业）、`outland`（旷野）、`street`（潮酷，只有深色）、`tactical`（战术）、`terminal`（终端），都可以作为示例。
 
 ## 基本信息
 
@@ -76,14 +76,18 @@ my-skin/
 | `page.header` | 页首：页面标题与说明所在的区域，不含右侧按钮 | – |
 | `page.title`、`section.title` | 页面标题、卡片标题 | – |
 | `card` | 卡片 | – |
-| `row` | App 的设置行与列表行 | hover pressed |
+| `row` | App 的设置行与列表行。行在卡片里铺满整行，填写 `fill` 会盖住卡片的底色与底纹，通常只设置各状态 | hover pressed |
 | `button.primary` `.secondary` `.outline` `.ghost` `.destructive` | 五种按钮 | hover pressed focus disabled |
+| `button.step` | 上一页、下一页这类只有左右箭头的按钮 | hover pressed focus disabled |
 | `input` | 输入框、多行输入框、下拉框 | hover focus disabled |
 | `switch`、`switch.thumb` | 开关的轨道与滑块 | selected focus disabled |
 | `checkbox` | 复选框 | hover selected focus disabled |
 | `tabs`、`tabs.item` | 选项卡的底与各项 | hover selected focus disabled |
 | `badge.neutral` `.primary` `.success` `.warning` `.danger` `.info` | 标签 | – |
 | `dialog`、`menu`、`menu.item`、`tooltip`、`toast` | 弹窗、菜单、菜单项、提示、通知 | `menu.item`：hover selected disabled |
+| `dialog.body` | 弹窗标题以下、按钮以上的内容区 | – |
+| `overlay` | 弹窗打开时盖住其余内容的遮罩 | – |
+| `sign.new`、`sign.alert` | “有新版本”与感叹号标记，见“标记图形” | – |
 | `progress`、`progress.bar` | 进度条的底与进度 | – |
 | `scrollbar` | 滚动条的滑块 | hover |
 | `loading` | 载入动画 | – |
@@ -91,7 +95,8 @@ my-skin/
 | `table.header`、`table.row` | 表头与表格行（仅 WebUI） | `table.row`：hover selected |
 
 `button` 与 `badge` 可以单独填写，作为同组零件的共用内容；`button.primary` 里写了的内容优先。
-`login.card` 没有填写的内容取自 `card`。没有填写 `login` 时，登录页使用面板默认的底，只套用配色与卡片外观。
+`button.step` 没有填写的内容取自 `button.outline`，`login.card` 没有填写的内容取自 `card`。
+没有填写 `dialog.body` 时，弹窗内容区没有自己的底；没有填写 `overlay` 时，使用面板默认的遮罩。没有填写 `login` 时，登录页使用面板默认的底，只套用配色与卡片外观。
 
 状态写在 `states` 里，只需填写与平时不同的部分：
 
@@ -128,19 +133,21 @@ my-skin/
 | `shadow` | `{ "color", "x", "y", "blur" }` | 阴影。`null` 为无阴影。切角零件不绘制阴影 |
 | `font` | `{ "weight", "spacing", "upper", "italic" }` | 字重 400–800、字间距 0–0.2（相对字号）、是否转为大写、是否倾斜 |
 | `pad` | 数值或上、右、下、左四个值 | 标题的内边距 0–24，给色条留出位置 |
-| `effects` | 最多三种，每种一个 | 动态背景，见“动效”。`null` 为没有 |
-| `motion` | `{ "kind", "color" }` | 元件的动效，见“动效”。`null` 为没有 |
+| `effects` | 每种一个 | 动态背景，见“动效”。`null` 为没有 |
+| `motion` | `{ "kind", "color", "seconds", … }` | 元件的动效，见“动效”。`null` 为没有 |
+| `frame` | `{ "kind", "src", … }` | 登录卡片的外框与图案，见“登录卡片的外框”。`null` 为没有 |
 | `place` | `left`、`center` 或 `right` | 登录卡片的位置，默认居中。窗口宽度不足 960 时一律居中 |
 | `blur` | 数值 | 顶栏下方内容的模糊程度 0–32，单位为像素。底色半透明时可见 |
 | `thickness` | 数值 | 进度条的粗细 1–16，单位为像素 |
 | `spinner` | 见“载入动画” | 载入动画的样式 |
-| `label` | 文字，或 `{ "text", "face", "size", … }` | 整页载入时显示在动画旁的文字，见“载入动画” |
+| `label` | 文字，或 `{ "text", "face", "size", … }` | 整页载入时显示在动画旁的文字，见“载入动画”；`sign.new` 的文字见“标记图形” |
 
 ### 底纹
 
 | `kind` | 样子 | `size` |
 | --- | --- | --- |
 | `dots`、`stripes`、`checker` | 圆点、斜线、棋盘格 | 间距 3–64，默认 12 |
+| `hatch` | 密斜纹：方向与 `stripes` 相反，线与间隔各占一半 | 间距 3–64，默认 5 |
 | `grid` | 方格线 | 间距 3–240，默认 12 |
 | `lattice` | 方格线加上两条对角线 | 间距 40–320，默认 160 |
 | `cross` | 十字 | 间距 8–240，默认 32 |
@@ -174,6 +181,38 @@ my-skin/
   它最多占所在零件宽度的 40%；放在右侧时，页面标题与说明会让出相应的宽度，窄屏上说明从编号下方开始。登录页的编号固定为 00，窗口宽度不足 960
   且高度不足 760 时不显示。
 
+### 标记图形
+
+填写 `sign.new` 后，“有新版本”显示为文字，叠在文字或按钮的左上方，不占位置；填写 `sign.alert` 后，提示框的警告图标显示为倒三角感叹号。没有填写时使用面板默认的图标。
+`fill` 为颜色（渐变取起始颜色），`border` 为描边的颜色与粗细，感叹号本身使用描边的颜色。`motion` 只能使用 `hop`。
+
+`sign.new` 的 `label` 为显示的文字，最多 8 个字符，没有填写时为略微倾斜的“NEW!”。可以指定 `face`（`bold` 或 `mono`，默认 `bold`）、`stretch`、`spacing`（默认 0）与 `italic`；
+大小由所在位置决定，不使用 `size` 与 `outline`。
+
+### 登录卡片的外框
+
+`login.card` 的 `frame` 把登录卡片加宽，并在左上角显示图案，标题与表单排在图案的右侧；设置密码等页面使用相同的卡片。
+
+```json
+"login.card": {
+  "fill": "#0A0A0A",
+  "frame": { "kind": "reel", "text": "LOGIN", "color": "#262626", "src": "images/logo-spray.webp", "size": 420, "x": -96, "y": -104, "width": 704 }
+}
+```
+
+| 名称 | 说明 |
+| --- | --- |
+| `kind` | `reel`：上下各有一个带开口的机壳，卡片从两端的开口之间展开；`wide`：只有加宽的卡片 |
+| `width` | 卡片在宽屏上的宽度 480–960，默认 704。窗口较窄时占满宽度 |
+| `src` | 皮肤包里的图片，适合使用背景透明的图案。超出卡片的部分不显示。没有填写时标题与表单占满卡片 |
+| `size`、`x`、`y` | 图案的大小 120–800（默认 420），以及左上角到卡片左上角的距离 −400–400（默认 −96、−104） |
+| `rotate` | 图案旋转的角度 −45–45，默认 0 |
+| `text` | 压印在上方机壳上的文字，最多 24 个可用字符。只用于 `reel` |
+| `color` | 机壳的颜色，明暗与描边由它计算，默认 `#262626`。只用于 `reel` |
+| `vents`、`arrow` | 是否显示机壳两侧的网孔、卡片下端的箭头，默认都显示。只用于 `reel` |
+
+卡片宽度不足 560 像素时，图案缩小为 55%，只有标题排在图案右侧，表单占满卡片。
+
 并非每个零件都能更改全部内容：
 
 - `page`、`sidebar`、`topbar`、`row`、`table.header`、`table.row` 占满整行或整边，只能更改 `fill`、`text`、
@@ -182,46 +221,68 @@ my-skin/
 - `page.title`、`section.title` 可以更改 `fill`、`text`、`shape`、`texture`、`marks`、`font`、`pad`。
 - 其余零件可以更改除 `pad` 以外的全部内容。
 
-- `page` 与 `login` 另外可以更改 `effects`；`login` 只能更改 `fill`、`texture`、`marks`、`place`、`effects`。
-- 五种按钮、`nav.item`、`tabs.item` 与 `progress.bar` 另外可以更改 `motion`，不能写在 `states` 里。
-- `topbar` 另外可以更改 `blur`。
+- `page`、`login` 和 `dialog` 可以添加 `effects`，其中 `sweep` 只能用在 `page`。`login` 只能更改 `fill`、`texture`、`marks`、`place`、`effects`。
+- 五种按钮、`nav.item`、`tabs.item`、`input`、`menu.item` 与 `progress.bar` 可以设置 `motion`，不能写在 `states` 里。
+- `topbar` 另外可以更改 `blur`。`overlay` 只能更改 `fill`、`texture`、`blur`；`sign.new` 与 `sign.alert` 只能更改 `fill`、`border`、`motion`，`sign.new` 另外可以更改 `label`。
+- `login.card` 另外可以更改 `frame`。
 - `scrollbar` 只能更改 `fill`、`shape`、`thickness`，套用到所有滚动条：`fill` 只使用单色，渐变取起始颜色；圆角只使用左上角的数值，
   切角按直角显示。
 - `progress` 另外可以更改 `thickness`。`loading` 只能更改 `text`（动画与文字的颜色）、`spinner`、`label`。
 
 ## 动效
 
-`effects` 是页面与登录页的动态背景，画在 `texture` 之上、`marks` 之下，不影响点按：
+`effects` 是页面、登录页与弹窗的动态背景，画在 `texture` 之上、`marks` 之下，不影响点按。
 
 ```json
 "effects": [
   { "kind": "drift", "to": "left", "speed": 8 },
   { "kind": "particles", "style": "rise", "shape": "square", "color": "$primary/60", "size": 1.5, "count": 34, "speed": 18 },
   { "kind": "marquee", "text": "DICE!NEXT", "size": 230, "y": 100, "speed": 20, "color": "$foreground/5" },
-  { "kind": "figure", "shape": "all", "size": 520, "x": 32, "y": 42, "seconds": 26, "color": "$foreground/85" }
+  { "kind": "figure", "shape": "all", "size": 520, "x": 32, "y": 42, "seconds": 26, "color": "$foreground/85" },
+  { "kind": "sweep", "color": "#56D50D", "next": "#2A6600", "last": "#163200", "stripes": 8, "seconds": 0.8 }
 ]
 ```
 
 | `kind` | 效果 | 内容 |
 | --- | --- | --- |
 | `drift` | 底纹匀速移动。渐变网点与图片不会移动 | `to` 为方向：`left`、`right`、`up`、`down`、`tl`、`tr`、`bl`、`br`；`speed` 为每秒 2–60 像素 |
+| `bands` | 倾斜的特大文字、短句与骰子、圆环、标签等图形，分成两组缓慢移动，两组之间留有空白 | `text` 最多 24 个可用字符，`size` 为最大一行的字高 48–640，`speed` 为每秒 2–60 像素；`angle` 为倾斜的角度 −45–45（默认 14，向右上升高），`to` 为 `left` 或 `right`；`figures` 为 `false` 时不穿插图形；`lines` 为最多 8 句短句，依次替换默认的短句，每句最多 80 个字符一行，用 `\|` 分成最多三行。通过 `color` 的透明度控制底图对比度 |
 | `particles` | 粒子 | `style`：`rise` 上升、`fall` 落下、`float` 漂浮、`link` 漂浮并以细线相连；`shape`：`dot` 或 `square`；其余见下 |
 | `marquee` | 一行大字横向缓慢移动，首尾相接 | `text` 最多 24 个可用字符；`size` 为字高 60–640；`stretch` 为字宽 0.5–1.6；`y` 为垂直位置的百分比 −50–150，超出 0–100 时会裁掉一部分；`to` 为 `left` 或 `right`；`speed` 为每秒 2–60 像素 |
+| `sweep` | 切换页面的过场，见下 | 见下 |
 | `figure` | 由粒子聚成的骰子，缓慢旋转 | `shape` 可用 `d20`、`d12`、`d10`、`d8`、`d6`、`d4`，或 `all` 依次变换；`size` 为直径 120–900；`x`、`y` 为中心位置的百分比 0–100；`seconds` 为旋转一圈所需的时间 8–90。区域窄于 960 像素时缩小并移到上方中央 |
 
 粒子的 `size` 为 1–8；`count` 为每百万平方像素的数量，5–150；`speed` 为每秒 2–120 像素。省略 `color` 时使用 `$primary/40`。
 
-`motion` 是元件的动效：
+`motion` 是元件的动效，`seconds` 为一轮的时间 0.2–6 秒，可以省略；来回变化的动效以单程计算：
 
 | `kind` | 效果 |
 | --- | --- |
 | `wipe` | 悬停时，`states.hover` 的 `fill` 从左侧展开；不使用 `color` |
 | `glow` | 悬停时发光 |
 | `pulse` | 持续的呼吸光 |
-| `tip` | 只用于 `progress.bar`，且进度条只能使用这一种：末端留出一道空隙，最前面的一小段缓慢变暗再亮起；胶囊形的进度条末端是圆点。不使用 `color` |
+| `pop` | 悬停弹起，选中项的单色底与按钮的悬停底色同步过渡到 `color`。横排选项卡的选中项画成斜边底板，随颜色同步缩放，盖住整条轨道，最小时也不小于轨道外框，首尾靠边的一侧为圆角；悬停的单色底使用相同的形状。`plate` 为 `false` 时横排也是圆角矩形。竖排选项卡与导航项是圆角矩形，只变色，不倾斜也不缩放；竖排选项卡的上下两端各有一个带三角形的圆头（`caps` 为 `false` 时没有），各项之间有细线。按钮与横排选项卡的 `grow` 为放大的百分比 0–15，按钮默认 6.5，选项卡默认 10。文字与点击区域保持原位。`menu.item` 和 `input` 仅支持这种动效，输入框聚焦时只改变外圈颜色 |
+| `drive` | 适用于按钮。文字下方有按钮文字对应的英文向右流动；“保存”“取消”等通用文字，以及没有对应英文的按钮，显示箭头。`words` 为 `false` 时一律显示箭头；`speed` 为每秒 4–120 像素。悬停时切换为 `pop`，同样可以设置 `grow`。图标按钮与禁用按钮不显示 |
+| `halo` | 适用于按钮。按住时外圈亮起，颜色在 `$ring` 与 `color` 之间同步过渡 |
+| `march` | 只用于 `progress.bar`：箭头条纹叠在进度条上向右移动，一段的长度为粗细的 1.5 倍。`color` 为条纹的颜色，默认 `#0000003D` |
+| `hop` | 只用于 `sign.new` 与 `sign.alert`：默认每 1.5 秒跳动一次，“有新版本”的字母依次跳起，并闪过 `color`、白色与 `next`（默认 `#FFBE5C`、`#F7C6F2`）。`sign.alert` 不使用颜色 |
+| `tip` | 只用于 `progress.bar`：末端留出一道空隙，最前面的一小段缓慢变暗再亮起；胶囊形的进度条末端是圆点。不使用 `color` |
+
+`sweep` 是切换页面的过场：横带在中间展开并显示页面的英文名称，三层色块依次扫过，随后露出新页面。侧边栏不被盖住。
+
+| 名称 | 说明 |
+| --- | --- |
+| `color`、`next`、`last` | 三层色块的颜色，默认依次为 `$primary/40`、`$primary`、`$background` |
+| `seconds` | 全长 0.4–2 秒，默认 0.8 |
+| `to` | 移动的方向：`left`（默认）或 `right` |
+| `edge` | 色块两侧的形状：`arrow` 箭头形（默认）、`slant` 斜边、`straight` 直边 |
+| `stripes`、`angle` | 色块上斜线的间隔 0–40 像素，默认 0 为没有斜线；斜线的角度 0–180，默认 40。斜线与底色同宽，颜色取自较深的底色 |
+| `name`、`band`、`ink` | 是否显示横带与页面名称（默认显示），横带的颜色（默认 `#000000`），名称的颜色（默认 `#FFFFFF`） |
+
+弹窗打开且填写了 `overlay` 时，后方页面的动态背景停在原处。
 
 皮肤含有动效时，面板会提供“停止特效”按钮，位置在顶栏、登录页与界面皮肤设置；选择会保存。停止后画面静止：底纹、大字与骰子停在原处，漂浮的粒子不显示；
-悬停与选中仍会变色。系统或浏览器设置了“减少动态效果”时，一律不播放。切角的元件没有外侧发光。
+悬停与选中仍会变色，`pop`、`drive` 与 `halo` 停在 `color` 的颜色。系统或浏览器设置了“减少动态效果”时，一律不播放。切角的元件没有外侧发光。
 
 ## 载入动画
 
@@ -236,6 +297,7 @@ my-skin/
 | `bracket` | 左上与右下的角括号围住文字，缓慢地张开与收拢 |
 | `diamond` | 旋转的菱形，文字在下方 |
 | `blocks` | 依次亮起的方块，文字在下方 |
+| `rise` | 只有文字：字母逐个从下方升起，全部显示后仍未载入完成，就从第一个字母起逐个向上退场，再重新开始。范围以外的部分不显示。颜色在 `$primary` 与 `text` 之间同步过渡。没有填写 `label` 时显示圆环 |
 
 `label` 最多 24 个字符，可用字符与装饰文字相同。写成对象时可以指定字形：`face`（默认 `line`）、`size`（6–32，默认 9）、
 `outline`（0–2）、`stretch`（0.5–1.6）、`spacing`（0–1，默认 0.32）、`italic`，含义与装饰文字相同。只写文字时全部使用默认值。
@@ -273,6 +335,7 @@ my-skin/
 | `toast` | 全部支持 | 底色只使用单色，渐变取起始颜色；不绘制底纹 |
 | `page` | 全部支持 | 用户设置了背景图片时，不绘制底色、底纹与动态背景 |
 | `loading` 的 `label` | 整页载入时显示 | 整页载入时显示；启动画面已有说明文字，不显示 |
+| `tabs.item` 的 `caps` | 竖排选项卡 | 没有竖排选项卡，不使用 |
 | `scrollbar` | Firefox 只支持颜色 | 全部支持 |
 | 动态背景 | 随屏幕刷新率 | 每秒约 30 次 |
 | `sidebar`、`topbar` 的 `border` | 更改分隔线颜色 | 分隔线使用配色里的 `border` |

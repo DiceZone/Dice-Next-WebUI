@@ -1469,6 +1469,7 @@
     "prompt": "请输入管理面板密码",
     "password": "密码",
     "login": "登录",
+    "login_dn": "登录 D.N",
     "logging_in": "登录中…",
     "trust_device": "在此设备上保持登录 30 天",
     "wrong": "密码错误",

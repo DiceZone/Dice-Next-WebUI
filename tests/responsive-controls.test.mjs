@@ -23,6 +23,8 @@ function controlsHarness(file) {
   const jsx = (type, props, key) => React.createElement(type, { ...props, key });
   const mockReact = { ...React, forwardRef: (render) => render,
     useContext: () => selection,
+    // Measuring the row needs a browser; see tests/browser.
+    useRef: (current) => ({ current }), useLayoutEffect: () => {}, useImperativeHandle: () => {},
     useState: (initial) => {
       const key = slot + hookIndex++;
       if (!state.has(key)) state.set(key, initial);

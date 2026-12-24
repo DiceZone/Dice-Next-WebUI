@@ -1502,6 +1502,7 @@
     "prompt": "請輸入管理面板密碼",
     "password": "密碼",
     "login": "登入",
+    "login_dn": "登入 D.N",
     "logging_in": "登入中…",
     "trust_device": "在此裝置上保持登入 30 天",
     "wrong": "密碼錯誤",

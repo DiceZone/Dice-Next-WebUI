@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { LoadingState } from '@/components/ui/state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FeatureHelp } from '@/components/ui/feature-help';
@@ -16,7 +17,7 @@ import { DatePicker, TimePicker } from '@/components/ui/date-time-picker';
 import { useToast } from '@/hooks/use-toast';
 import { useDialogs } from '@/hooks/use-dialogs';
 import { PlatformIcon, platformLabel } from '@/components/platform-icon';
-import { Clock, Plus, Trash2, RefreshCw, Loader2, Pencil, Save, X, Play } from 'lucide-react';
+import { Clock, Plus, Trash2, RefreshCw, Pencil, Save, X, Play } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { nextScheduleRun, scheduleToday, timezoneLabel } from '@/lib/schedule-time';
 
@@ -335,7 +336,7 @@ export const SchedulesPage: React.FC = () => {
                   onValueChange={content => setForm({ ...form, content })} placeholder={t('schedules.content_placeholder')} />}
             {form.action === 'command' && <p className="text-xs text-muted-foreground">{t('schedules.plugin_command_hint')}</p>}
           </div>
-          <div className="flex justify-end gap-2">
+          <div data-dialog-footer className="flex justify-end gap-2">
             <Button onClick={save}>{editingId == null ? <><Plus className="mr-2 h-4 w-4" />{t('schedules.add')}</> : <><Save className="mr-2 h-4 w-4" />{t('common.save')}</>}</Button>
             <Button variant="outline" onClick={() => void closeEditor()}><X className="mr-2 h-4 w-4" />{t('common.cancel')}</Button>
           </div>
@@ -364,7 +365,7 @@ export const SchedulesPage: React.FC = () => {
               <Button variant="outline" size="sm" className="text-destructive" disabled={busy} onClick={() => void batch('delete')}>{t('workspace.delete')}</Button>
             </>}
           </div>
-          {loading ? <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+          {loading ? <LoadingState className="py-10" />
             : filtered.length === 0 ? <p className="text-sm text-muted-foreground py-6 text-center">{t('schedules.empty')}</p>
             : (
             <div className="rt-frame rounded-lg border overflow-x-auto">

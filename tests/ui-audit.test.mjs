@@ -988,7 +988,7 @@ test('pagination jump clamps boundaries, clears drafts and refuses changes durin
 test('split-pane pagers use the shared fixed two-row layout', () => {
   const pager = fs.readFileSync(new URL('../src/components/ui/pagination-bar.tsx', import.meta.url), 'utf8');
   assert.ok(pager.includes('data-pagination-layout="compact" className="grid min-w-0 gap-2 pt-2"'));
-  assert.ok(pager.includes('items-center gap-1 overflow-x-auto" data-pagination-pages'));
+  assert.ok(pager.includes('items-center gap-1 overflow-x-auto p-1.5" data-pagination-pages'));
   for (const file of ['help-docs', 'groups', 'players', 'decks']) {
     const page = fs.readFileSync(new URL(`../src/pages/${file}-page.tsx`, import.meta.url), 'utf8');
     assert.match(page, /<PaginationBar[^\n]+fixedSize compact/);

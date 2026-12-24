@@ -7,6 +7,8 @@ import { OnboardingGate } from '@/components/onboarding/onboarding-gate';
 import { readTourMode, setTourMode, type TourMode } from '@/lib/onboarding';
 import { getPageTourProfile } from '@/lib/page-tours';
 import { SkinBackdrop } from '@/components/skin/skin-backdrop';
+import { SkinSweep } from '@/components/skin/skin-sweep';
+import { revealPage } from '@/skin/sweep';
 import { markScrolled } from '@/skin/scrolled';
 import { useActiveSkin } from '@/skin/active';
 import { zustandAppStore } from '@/store/app-store';
@@ -56,6 +58,9 @@ export const Layout: React.FC<LayoutProps> = ({
       if (main) main.scrollTop = previousScrollRef.current;
     };
   }, [showingSamples]);
+
+  // 新页面已经就位，过场可以扫出。
+  React.useEffect(revealPage, [currentPath]);
 
   const chooseTourMode = React.useCallback((mode: TourMode) => {
     setTourMode(mode);
@@ -127,6 +132,7 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
         </main>
         </div>
+        <SkinSweep />
       </div>
       <OnboardingGate mode={tourMode} onChoose={chooseTourMode} />
       <PageTour

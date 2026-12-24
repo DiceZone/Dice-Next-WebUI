@@ -1,7 +1,7 @@
 import { contrast, flatten, isHex, parseHex, toHex } from './color';
 import {
-  COLOR_FALLBACKS, type Corner, DEFAULT_COLORS, DICE, MAX_MARKS, DRIFTS, EFFECT_KINDS, FACES, motionsOf, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
-  SPINNERS, TEXT_CHARS, TEXTURE_SIZES, type Side, type Skin, type SkinBox, type SkinColorKey, type SkinEffect, type SkinIssue, type SkinMark, type SkinMode, type SkinMotion, type SkinPalette, type SkinPart,
+  COLOR_FALLBACKS, type Corner, DEFAULT_COLORS, DICE, DRIVE_SPEED, MAX_MARKS, MOTION_SECONDS, DRIFTS, effectsOf, FACES, FRAMES, grows, HOP_NEXT, motionColor, motionGrow, motionsOf, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
+  SPINNERS, SWEEP_EDGES, TEXT_CHARS, TEXTURE_SIZES, type Side, type Skin, type SkinBox, type SkinColorKey, type SkinEffect, type SkinFrame, type SkinIssue, type SkinMark, type SkinMode, type SkinMotion, type SkinPalette, type SkinPart,
   type SkinPattern, type SkinProperty, type SkinState, type SkinTexture,
 } from './spec';
 
@@ -222,16 +222,37 @@ function box(source: Raw, path: string, context: Context): SkinBox {
   if (raw.thickness !== undefined) result.thickness = number(raw.thickness, 1, 16, 4);
   if (raw.blur !== undefined) result.blur = number(raw.blur, 0, 32, 12);
   if (raw.label !== undefined) {
-    const from = isObject(raw.label) ? raw.label : { text: raw.label };
-    result.label = { text: label(from.text), face: pick(from.face, FACES, 'line'), size: number(from.size, 6, 32, 9), outline: number(from.outline, 0, 2, 0),
-      stretch: number(from.stretch, 0.5, 1.6, 1), spacing: number(from.spacing, 0, 1, 0.32), italic: from.italic === true };
+    // “有新版本”的标记很小，字数较少，默认为粗体、不加字间距。
+    const sign = context.part === 'sign.new', from = isObject(raw.label) ? raw.label : { text: raw.label };
+    result.label = { text: sign ? label(from.text).slice(0, 8).trim() : label(from.text), face: sign ? (from.face === 'mono' ? 'mono' : 'bold') : pick(from.face, FACES, 'line'), size: number(from.size, 6, 32, 9),
+      outline: sign ? 0 : number(from.outline, 0, 2, 0), stretch: number(from.stretch, 0.5, 1.6, 1), spacing: number(from.spacing, 0, 1, sign ? 0 : 0.32), italic: from.italic === true };
+  }
+
+  if (raw.frame === null) result.frame = null;
+  else if (raw.frame !== undefined) {
+    const from = isObject(raw.frame) && (FRAMES as readonly unknown[]).includes(raw.frame.kind) ? raw.frame : null, value = from && color(from.color ?? '#262626', `${path}.frame.color`, context);
+    if (from && value) {
+      result.frame = { kind: from.kind as SkinFrame['kind'], color: value, text: label(from.text), width: number(from.width, 480, 960, 704), vents: from.vents !== false, arrow: from.arrow !== false,
+        size: number(from.size, 120, 800, 420), x: number(from.x, -400, 400, -96), y: number(from.y, -400, 400, -104), rotate: number(from.rotate, -45, 45, 0) };
+      if (imagePath(from.src)) result.frame.src = from.src; else if (from.src !== undefined) bad('frame.src');
+    } else bad('frame');
   }
 
   if (raw.motion === null) result.motion = null;
   else if (raw.motion !== undefined) {
     const motion = isObject(raw.motion) && motionsOf(context.part).includes(raw.motion.kind as string) ? raw.motion : null;
-    const value = motion && color(motion.color ?? '$primary', `${path}.motion.color`, context);
-    if (motion && value) result.motion = { kind: motion.kind as SkinMotion['kind'], color: value }; else bad('motion');
+    const value = motion && color(motion.color ?? motionColor(motion.kind as SkinMotion['kind']), `${path}.motion.color`, context);
+    if (motion && value) {
+      result.motion = { kind: motion.kind as SkinMotion['kind'], color: value };
+      if (motion.seconds !== undefined) result.motion.seconds = number(motion.seconds, 0.2, 6, MOTION_SECONDS[result.motion.kind]);
+      if (motion.kind === 'drive') {
+        result.motion.words = motion.words !== false;
+        if (motion.speed !== undefined) result.motion.speed = number(motion.speed, 4, 120, DRIVE_SPEED.words);
+      }
+      if (motion.grow !== undefined && (motion.kind === 'pop' || motion.kind === 'drive') && grows(context.part)) result.motion.grow = number(motion.grow, 0, 15, motionGrow(context.part, result.motion));
+      if (context.part === 'sign.new') result.motion.next = color(motion.next ?? HOP_NEXT, `${path}.motion.next`, context) ?? `${HOP_NEXT}FF`;
+      if (motion.kind === 'pop' && context.part === 'tabs.item') Object.assign(result.motion, { plate: motion.plate !== false, caps: motion.caps !== false });
+    } else bad('motion');
   }
 
   if (raw.effects === null) result.effects = null;
@@ -265,12 +286,24 @@ function texture(raw: Raw, path: string, context: Context): SkinTexture | undefi
 }
 
 function effect(raw: unknown, path: string, context: Context): SkinEffect | undefined {
-  if (!isObject(raw) || !(EFFECT_KINDS as readonly unknown[]).includes(raw.kind)) return undefined;
+  if (!isObject(raw) || !effectsOf(context.part).includes(raw.kind as string)) return undefined;
   if (raw.kind === 'drift') return { kind: 'drift', to: pick(raw.to, DRIFTS, 'left'), speed: number(raw.speed, 2, 60, 8) };
   const value = color(raw.color ?? '$primary/40', `${path}.color`, context);
   if (!value) return undefined;
   if (raw.kind === 'figure') return { kind: 'figure', shape: pick(raw.shape, DICE, 'all'), color: value, size: number(raw.size, 120, 900, 480),
     x: number(raw.x, 0, 100, 50), y: number(raw.y, 0, 100, 50), seconds: number(raw.seconds, 8, 90, 24) };
+  if (raw.kind === 'sweep') {
+    const next = color(raw.next ?? '$primary', `${path}.next`, context), last = color(raw.last ?? '$background', `${path}.last`, context);
+    const band = color(raw.band ?? '#000000', `${path}.band`, context), ink = color(raw.ink ?? '#FFFFFF', `${path}.ink`, context);
+    return next && last && band && ink ? { kind: 'sweep', color: value, next, last, seconds: number(raw.seconds, 0.4, 2, 0.8), to: raw.to === 'right' ? 'right' : 'left',
+      edge: pick(raw.edge, SWEEP_EDGES, 'arrow'), stripes: number(raw.stripes, 0, 40, 0), angle: number(raw.angle, 0, 180, 40), name: raw.name !== false, band, ink } : undefined;
+  }
+  if (raw.kind === 'bands') {
+    const text = label(raw.text ?? 'DICE!NEXT');
+    const lines = (Array.isArray(raw.lines) ? raw.lines : []).slice(0, 8).map((line) => (typeof line === 'string' ? bandLine(line) : '')).filter(Boolean);
+    return text ? { kind: 'bands', text, color: value, size: number(raw.size, 48, 640, 120), speed: number(raw.speed, 2, 60, 14), angle: number(raw.angle, -45, 45, 14),
+      to: raw.to === 'right' ? 'right' : 'left', figures: raw.figures !== false, ...(lines.length ? { lines } : {}) } : undefined;
+  }
   if (raw.kind === 'marquee') {
     const text = label(raw.text ?? 'DICE!NEXT');
     return text ? { kind: 'marquee', text, color: value, size: number(raw.size, 60, 640, 220), stretch: number(raw.stretch, 0.5, 1.6, 1),
@@ -311,6 +344,9 @@ function mark(raw: unknown, path: string, context: Context): SkinMark | undefine
 export const drawableText = (value: string): string => [...value.toUpperCase()].filter((char) => TEXT_CHARS.includes(char)).join('').replace(/ +/g, ' ').trim();
 
 const label = (value: unknown): string => (typeof value === 'string' ? drawableText(value).slice(0, 24).trim() : '');
+
+/** 字带里的短句；用 | 分成最多三行。 */
+const bandLine = (value: string): string => value.split('|').slice(0, 3).map((line) => drawableText(line).slice(0, 80).trim()).filter(Boolean).join('|');
 
 function markText(value: unknown, part: string): string {
   if (value === PAGE_NAME) return NAMED_PARTS.includes(part) ? PAGE_NAME : '';

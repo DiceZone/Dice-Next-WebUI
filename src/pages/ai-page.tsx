@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { WarningIcon } from '@/components/ui/warning-icon';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FeatureHelp } from '@/components/ui/feature-help';
@@ -27,7 +28,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogBody, DialogFoo
 import { providerPresets, modelPresets, providerPresetId, primaryAiUsages } from '@/lib/ai-presets';
 import { useToast } from '@/hooks/use-toast';
 import { PlatformIcon } from '@/components/platform-icon';
-import { Sparkles, Plus, Trash2, Loader2, AlertTriangle, Wand2, Languages, MessageCircle, Drama, ArrowUp, ArrowDown, Route, Pencil } from 'lucide-react';
+import { Sparkles, Plus, Trash2, Loader2, Wand2, Languages, MessageCircle, Drama, ArrowUp, ArrowDown, Route, Pencil } from 'lucide-react';
 
 interface AiProvider { id: string; name: string; base_url: string; api_key: string; enabled: boolean; }
 type ModelKind = 'chat' | 'embedding';
@@ -444,7 +445,7 @@ export const AiPage: React.FC = () => {
             </div>
             {enabled && (
               <div className="flex items-start gap-2 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-2.5">
-                <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                <WarningIcon className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
                 <p className="text-xs text-amber-700 dark:text-amber-300">{t('ai.warn')}</p>
               </div>
             )}
@@ -593,7 +594,7 @@ export const AiPage: React.FC = () => {
           <CardContent className="py-4 space-y-3">
             {!enabled && (
               <div className="flex items-center gap-2 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-700 dark:text-amber-300">
-                <AlertTriangle className="h-4 w-4 shrink-0" />{t('ai.master_off_hint')}
+                <WarningIcon className="h-4 w-4 shrink-0" />{t('ai.master_off_hint')}
               </div>
             )}
             <div className={enabled ? '' : 'opacity-50 pointer-events-none select-none'}>
@@ -652,7 +653,7 @@ export const AiPage: React.FC = () => {
           <CardContent className="py-4 space-y-3">
             {!enabled && (
               <div className="flex items-center gap-2 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-700 dark:text-amber-300">
-                <AlertTriangle className="h-4 w-4 shrink-0" />{t('ai.master_off_hint')}
+                <WarningIcon className="h-4 w-4 shrink-0" />{t('ai.master_off_hint')}
               </div>
             )}
             <div className={enabled ? '' : 'opacity-50 pointer-events-none select-none'}>
@@ -715,7 +716,7 @@ export const AiPage: React.FC = () => {
           <CardContent className="py-4 space-y-3">
             {!enabled && (
               <div className="flex items-center gap-2 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-700 dark:text-amber-300">
-                <AlertTriangle className="h-4 w-4 shrink-0" />{t('ai.master_off_hint')}
+                <WarningIcon className="h-4 w-4 shrink-0" />{t('ai.master_off_hint')}
               </div>
             )}
             <div className={enabled ? '' : 'opacity-50 pointer-events-none select-none'}>
@@ -1101,7 +1102,7 @@ export const AiPage: React.FC = () => {
           <CardContent className="py-4 space-y-3">
             {!enabled && (
               <div className="flex items-center gap-2 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-700 dark:text-amber-300">
-                <AlertTriangle className="h-4 w-4 shrink-0" />{t('ai.master_off_hint')}
+                <WarningIcon className="h-4 w-4 shrink-0" />{t('ai.master_off_hint')}
               </div>
             )}
             <div className={enabled ? '' : 'opacity-50 pointer-events-none select-none'}>

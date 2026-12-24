@@ -65,6 +65,8 @@ function harness() {
     if (path === '@radix-ui/react-dialog') return Object.fromEntries(['Root', 'Trigger', 'Portal', 'Close', 'Overlay', 'Content', 'Title', 'Description'].map((name) => [name, name]));
     if (path === 'lucide-react') return { X: 'X' };
     if (path === '@/skin/part') return { skinPart: () => ({}) };
+    if (path === '@/components/skin/skin-backdrop') return { SkinBackdrop: 'SkinBackdrop' };
+    if (path === '@/components/skin/dialog-panel') return { DialogPanel: 'DialogPanel' };
     if (path === '@/lib/utils') return { cn: (...values) => values.filter(Boolean).join(' ') };
     throw new Error('Unexpected dependency: ' + path);
   } });

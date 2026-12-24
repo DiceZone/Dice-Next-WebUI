@@ -1311,7 +1311,7 @@ test('a dark-only skin keeps the dark mode and explains why it cannot be switche
   const note = '当前皮肤只提供深色模式，不能切换为浅色。更换皮肤后可以切换。';
   await theme.getByRole('button', { name: '浅色' }).click();
   await expect(page.locator('html')).not.toHaveClass(/dark/);
-  await card.getByRole('radio', { name: /^街头/ }).click();
+  await card.getByRole('radio', { name: /^潮酷/ }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await expect(theme.getByText(note)).toBeVisible();
   await expect(theme.getByRole('button', { name: '浅色' })).toBeDisabled();
@@ -1366,6 +1366,240 @@ test('skin effects can be stopped at once and stay stopped', async ({ page }, te
   await expect(card.getByRole('button', { name: /特效/ })).toHaveCount(0);
   await expect.poll(drawn).toBe(true);
   expect(await running()).toBe(false);
+});
+
+test('selected sidebar items and vertical tabs change color together without moving', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile', 'the sidebar and vertical tabs need a wide screen');
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^潮酷/ }).click();
+  await page.goto('/#/commands');
+  const list = page.locator('[role="tablist"][aria-orientation="vertical"]');
+  await expect(list.locator('[data-state="active"]')).toBeVisible();
+  const items = () => page.evaluate(() => ['aside [aria-current="page"]', '[role="tablist"][aria-orientation="vertical"] [data-state="active"]'].map((selector) => {
+    const { backgroundColor, scale, transform } = getComputedStyle(document.querySelector(selector));
+    return { color: backgroundColor, still: scale === 'none' && transform === 'none' };
+  }));
+  // 动画开始后的下一帧才校正到同一时钟。
+  await expect.poll(async () => { const [a, b] = await items(); return a.color === b.color; }).toBe(true);
+  const seen = new Set();
+  await expect.poll(async () => {
+    const [a, b] = await items();
+    expect(a).toEqual(b);
+    expect(a.still).toBe(true);
+    seen.add(a.color);
+    return seen.size;
+  }, { intervals: [90] }).toBeGreaterThan(3);
+  // 上下两端各有一个圆头，选项之间不重叠。
+  const caps = await list.evaluate((node) => ['::before', '::after'].map((edge) => { const style = getComputedStyle(node, edge); return [style.height, style.backgroundImage.startsWith('url(')]; }));
+  expect(caps).toEqual([['20px', true], ['20px', true]]);
+
+  await page.locator('header').getByRole('button', { name: '停止特效' }).click();
+  // 停在 color 的颜色，而不是平时的底色。
+  await expect.poll(async () => (await items()).map(({ color }) => color)).toEqual(['rgb(155, 205, 0)', 'rgb(155, 205, 0)']);
+});
+
+test('page changes are covered by color blocks that never stay on screen', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran');
+    // 记录过场出现过的阶段，以及当时显示的页面。
+    window.__stages = [];
+    new MutationObserver(() => {
+      const stage = document.querySelector('[data-skin-sweep]')?.getAttribute('data-skin-sweep'), last = window.__stages.at(-1);
+      if (stage && last?.stage !== stage) window.__stages.push({ stage, hash: location.hash });
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-skin-sweep'] });
+  });
+  await page.goto('/#/webui-settings');
+  const card = page.locator('[data-setting-anchor="webui-skin"]'), sweep = page.locator('[data-skin-sweep]');
+  const visit = (path) => page.evaluate((next) => { window.__stages = []; window.dispatchEvent(new CustomEvent('panel:navigate', { detail: next })); }, path);
+  const stages = () => page.evaluate(() => window.__stages);
+  await expect(card).toBeVisible();
+  await visit('/statistics');
+  await expect(page).toHaveURL(/#\/statistics$/);
+  expect(await stages()).toEqual([]);
+
+  await visit('/webui-settings');
+  await card.getByRole('radio', { name: /^潮酷/ }).click();
+  await visit('/statistics');
+  await expect(page).toHaveURL(/#\/statistics$/);
+  await expect.poll(stages).toEqual([{ stage: 'in', hash: '#/webui-settings' }, { stage: 'out', hash: '#/statistics' }]);
+  await expect(sweep).toHaveCount(0);
+
+  // 停止特效后直接切换。
+  if (testInfo.project.name === 'mobile') {
+    await page.getByTestId('header-more').click();
+    await page.getByRole('menuitem', { name: '停止特效' }).click();
+  } else await page.locator('header').getByRole('button', { name: '停止特效' }).click();
+  await visit('/commands');
+  await expect(page).toHaveURL(/#\/commands$/);
+  expect(await stages()).toEqual([]);
+});
+
+test('skinned dialogs blur the page and keep their content on a dark panel', async ({ page }, testInfo) => {
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^潮酷/ }).click();
+  await page.goto('/#/adapters');
+  const add = page.locator('main').getByRole('button', { name: '添加连接' }).first();
+  // 主按钮流动的是对应的英文，通用按钮沿用箭头。
+  await expect.poll(() => add.evaluate((node) => node.style.getPropertyValue('--dn-words').startsWith('url('))).toBe(true);
+  await add.click();
+  const dialog = page.getByRole('dialog'), panel = dialog.locator('[data-skin="dialog.body"]');
+  await expect(panel).toBeVisible();
+  await expect(page.locator('[data-skin="overlay"]')).toHaveCSS('backdrop-filter', 'blur(5px)');
+  await expect.poll(() => dialog.evaluate((node) => {
+    const box = (selector) => node.querySelector(selector).getBoundingClientRect(), panel = box('[data-skin="dialog.body"]');
+    return panel.top > box('[data-dialog-title]').bottom && panel.bottom < box('[data-dialog-footer]').top && panel.height > 100;
+  })).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+
+  // 编辑器的预览使用编辑中的皮肤，示例对话框的内容区也从标题下方开始。
+  await page.goto('/#/skin-editor?base=street');
+  if (testInfo.project.name === 'mobile') await page.getByRole('tab', { name: '预览' }).click();
+  const sample = page.frameLocator('[data-testid="skin-preview"] iframe').locator('[data-dialog-sample]');
+  await expect(sample.locator('[data-skin="dialog.body"]')).toBeAttached();
+  await expect.poll(() => sample.evaluate((node) => {
+    const box = (selector) => node.querySelector(selector).getBoundingClientRect(), panel = box('[data-skin="dialog.body"]');
+    return panel.top > box('[data-dialog-title]').bottom && panel.bottom < box('[data-dialog-footer]').top;
+  })).toBe(true);
+});
+
+test('the loading letters rise and leave one by one inside their own box', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^潮酷/ }).click();
+  // 玩家列表不返回时，页面停在载入中。
+  await page.route((url) => url.pathname.startsWith('/api/') && url.pathname.includes('players'), () => {});
+  await page.goto('/#/players');
+  const loader = page.locator('main [data-loader]').first();
+  await expect(loader).toBeVisible();
+  await expect(loader).toHaveCSS('overflow', 'hidden');
+  // 停在指定的时间，读取每个字母露出的比例。
+  const shown = (seconds) => loader.evaluate((svg, at) => {
+    for (const animation of svg.getAnimations({ subtree: true })) { animation.pause(); animation.currentTime = at * 1000; }
+    const box = svg.getBoundingClientRect();
+    return [...svg.querySelectorAll('path')].map((path) => {
+      const letter = path.getBoundingClientRect();
+      return Math.max(0, Math.min(letter.bottom, box.bottom) - Math.max(letter.top, box.top)) / letter.height > 0.95;
+    });
+  }, seconds);
+  expect(await shown(0)).toEqual(Array(10).fill(false));
+  const rising = await shown(0.6), full = await shown(1.1), leaving = await shown(1.8);
+  expect([rising[0], rising[9]]).toEqual([true, false]);
+  expect(full).toEqual(Array(10).fill(true));
+  expect([leaving[0], leaving[9]]).toEqual([false, true]);
+});
+
+test('the NEW mark lies on the version text and the switch thumb looks the same on and off', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^潮酷/ }).click();
+  const button = page.locator('[data-testid="header-version"]:visible').first(), sign = button.locator('[data-skin="sign.new"]');
+  await expect(sign).toBeVisible();
+  // 不占宽度：按钮只比文字宽出左右各 4 像素的留白；底边水平，没有旋转。
+  const [box, text, mark] = await Promise.all([button, button.locator('span').first(), sign].map((item) => item.boundingBox()));
+  expect(box.width - text.width).toBeLessThanOrEqual(8.5);
+  expect(mark.y + mark.height).toBeLessThan(text.y + text.height / 2 + 2);
+  expect(mark.x).toBeGreaterThanOrEqual(0);
+  await expect(sign).toHaveCSS('position', 'absolute');
+  expect(await sign.evaluate((node) => [getComputedStyle(node).rotate, getComputedStyle(node).transform])).toEqual(['none', 'none']);
+
+  // 预览里并排放着开启与关闭的开关。
+  await page.goto('/#/skin-editor?base=street');
+  const shown = page.getByRole('tab', { name: '预览', exact: true });
+  if (await shown.isVisible()) await shown.click();
+  const switches = page.frameLocator('[data-testid="skin-preview"] iframe').locator('[data-skin="switch"]');
+  await expect(switches.first()).toHaveCSS('background-color', 'rgb(85, 173, 0)');
+  const looks = await switches.evaluateAll((nodes) => nodes.slice(0, 2).map((node) => {
+    const view = node.ownerDocument.defaultView, thumb = view.getComputedStyle(node.querySelector('[data-skin="switch.thumb"]'));
+    return { track: view.getComputedStyle(node).backgroundColor, thumb: [thumb.backgroundImage, thumb.backgroundColor, thumb.boxShadow, thumb.width] };
+  }));
+  expect(looks.map(({ track }) => track)).toEqual(['rgb(85, 173, 0)', 'rgb(56, 56, 56)']);
+  expect(looks[1].thumb).toEqual(looks[0].thumb);
+  expect(looks[0].thumb[0]).toContain('gradient');
+});
+
+test('a clicked tab shows no focus ring until the keyboard moves it', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^潮酷/ }).click();
+  await page.goto('/#/modules');
+  const tab = page.locator('main [role="tab"]').nth(1);
+  await tab.click();
+  // 点按之后按任意键，浏览器会显示焦点框。
+  await page.keyboard.press('Shift');
+  const ring = (item) => item.evaluate((node) => { const { outlineStyle, outlineColor, boxShadow } = getComputedStyle(node); return { visible: outlineStyle !== 'none' && outlineColor !== 'rgba(0, 0, 0, 0)', boxShadow }; });
+  expect((await ring(tab)).visible).toBe(false);
+  expect((await ring(tab)).boxShadow).not.toMatch(/ [24]px(?:,|$)/);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(async () => (await ring(page.locator('main [role="tab"]').first())).visible).toBe(true);
+});
+
+test('the login card opens between two housings and the artwork stays inside it', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^潮酷/ }).click();
+  await page.route('**/api/auth/status', (route) => route.fulfill({ json: { code: 0, data: { required: true, authed: false } } }));
+  await page.reload();
+  const card = page.locator('[data-skin="login.card"]'), title = card.getByRole('heading', { name: '登录 D.N', exact: true });
+  await expect(title).toBeVisible();
+  await expect(card).toHaveCSS('overflow', 'hidden');
+  await expect(card.locator('[data-login-art]')).toHaveCSS('background-image', /logo-spray|^url\("data:image\/webp/);
+  const [top, bottom, body, heading, password] = await Promise.all([page.locator('[data-login-cap="top"]'), page.locator('[data-login-cap="bottom"]'), card, title, page.getByLabel('密码', { exact: true })].map((item) => item.boundingBox()));
+  expect(top.x).toBeLessThan(body.x);
+  expect(top.y).toBeLessThan(body.y);
+  expect(top.y + top.height).toBeGreaterThan(body.y);
+  expect(bottom.y).toBeLessThan(body.y + body.height);
+  expect(bottom.y + bottom.height).toBeGreaterThan(body.y + body.height);
+  // 标题在图案右侧；宽屏上表单也在右侧，窄屏上占满卡片。
+  expect(heading.x).toBeGreaterThan(body.x + body.width * 0.3);
+  const wide = page.viewportSize().width >= 700;
+  expect(password.x > body.x + body.width * 0.3).toBe(wide);
+  expect(body.width > 600).toBe(wide);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('horizontal tabs cover the track at every size and keep its rounded ends', async ({ page }) => {
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/webui-settings');
+  await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^潮酷/ }).click();
+  await page.goto('/#/modules');
+  const list = page.locator('main [role="tablist"]').first();
+  await expect(list).toHaveAttribute('data-tabs-fit', '');
+  // 底板相对轨道外框的位置，不含缩放；负数表示伸到外面。
+  const plate = (index) => list.evaluate((node, i) => {
+    const item = node.children[i], style = getComputedStyle(item, '::before'), track = node.getBoundingClientRect(), box = item.getBoundingClientRect();
+    return {
+      top: box.top + parseFloat(style.top) - track.top, bottom: track.bottom - box.bottom + parseFloat(style.bottom),
+      left: box.left + parseFloat(style.left) - track.left, right: track.right - box.right + parseFloat(style.right),
+      scale: style.scale === 'none' ? [1] : style.scale.split(' ').map(Number), clip: style.clipPath,
+    };
+  }, index);
+  const clips = [];
+  for (const [index, side] of ['left', 'right'].entries()) {
+    await list.getByRole('tab').nth(index).click();
+    await expect.poll(async () => (await plate(index)).scale[0]).toBeGreaterThan(1);
+    const seen = [];
+    await expect.poll(async () => {
+      const now = await plate(index);
+      expect(Math.max(now.top, now.bottom, now[side])).toBeLessThanOrEqual(0);
+      seen.push(...now.scale);
+      return Math.max(...seen) - Math.min(...seen);
+    }, { intervals: [90] }).toBeGreaterThan(0.07);
+    expect(Math.min(...seen)).toBeGreaterThanOrEqual(1);
+    const { clip } = await plate(index);
+    expect(clip).toContain('polygon(');
+    clips.push(clip);
+  }
+  expect(clips[0]).not.toBe(clips[1]);
+  await expect(list).toHaveCSS('overflow', 'visible');
+
+  // 放不下时可以左右滚动，底板不超出轨道。
+  await list.evaluate((node) => { node.style.width = '180px'; });
+  await expect(list).not.toHaveAttribute('data-tabs-fit', '');
+  await expect(list).toHaveCSS('overflow-x', 'auto');
+  await expect(list).toHaveCSS('border-top-left-radius', '7px');
 });
 
 test('the top bar turns translucent once the page is scrolled', async ({ page }) => {

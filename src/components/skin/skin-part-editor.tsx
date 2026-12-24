@@ -5,11 +5,15 @@ import { CollapsibleEditorItem, ItemActions } from '@/components/adapter/qq-edit
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
-import { BORDER_FIELDS, type EditablePart, EFFECT_FIELDS, GRADIENT_FIELDS, isJson, type Json, LABEL_FIELDS, MARK_FIELDS, markKinds, partSpec, SHADOW_FIELDS, textureFields } from '@/skin/edit';
-import { MAX_MARKS, motionsOf, PLACES, type SkinProperty, type SkinState, SPINNERS, TEXTURE_SIZES } from '@/skin/spec';
+import { BORDER_FIELDS, type EditablePart, EFFECT_FIELDS, frameFields, GRADIENT_FIELDS, isJson, type Json, LABEL_FIELDS, MARK_FIELDS, markKinds, motionFields, partSpec, SHADOW_FIELDS, SIGN_FIELDS, textureFields } from '@/skin/edit';
+import { effectsOf, FRAMES, MAX_MARKS, motionsOf, PLACES, SIGN_LABEL, type SkinMotion, type SkinProperty, type SkinState, SPINNERS, TEXTURE_SIZES } from '@/skin/spec';
 import { Choice, ColorInput, type FieldContext, Fields, ImageChoice, NumberInput } from './skin-fields';
 
 const KEEP = 'keep', NONE = 'none';
+/** 改用自订文字时，从默认的“NEW!”开始。 */
+const SIGN_LABEL_INITIAL = { text: SIGN_LABEL.text, italic: SIGN_LABEL.italic };
+/** 有补充说明的动效。 */
+const NOTED_MOTIONS = ['wipe', 'tip', 'march', 'hop', 'pop', 'drive', 'halo'];
 
 interface PropertyProps { part: EditablePart; property: SkinProperty; value: unknown; state: SkinState | null; context: FieldContext; onChange: (value: unknown) => void }
 
@@ -59,18 +63,23 @@ function Property({ part, property, value, state, context, onChange }: PropertyP
       status !== KEEP && <NumberInput label={label} value={value} min={1} max={16} fallback={4} onChange={onChange} />);
     case 'blur': return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => 12,
       status !== KEEP && <NumberInput label={label} value={value} min={0} max={32} fallback={12} onChange={onChange} />);
-    case 'label': return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => ({ text: 'LOADING' }),
-      status !== KEEP && <Fields fields={LABEL_FIELDS} value={typeof value === 'string' ? { text: value } : body} context={context} onChange={(key, next) => {
+    case 'label': return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => (part === 'sign.new' ? SIGN_LABEL_INITIAL : { text: 'LOADING' }),
+      status !== KEEP && <Fields fields={part === 'sign.new' ? SIGN_FIELDS : LABEL_FIELDS} value={typeof value === 'string' ? { text: value } : body} context={context} onChange={(key, next) => {
         const copy: Json = { ...(typeof value === 'string' ? { text: value } : body), [key]: next }; if (next === undefined) delete copy[key]; onChange(copy); }} />);
     case 'motion': return layout([keep, ...motionsOf(part).map(option)], status === 'custom' ? String(body.kind) : KEEP,
-      (next) => (next === 'wipe' || next === 'tip' ? { kind: next } : { kind: next, color: body.color ?? '$primary' }),
-      status === 'custom' && (body.kind === 'wipe' || body.kind === 'tip' ? <p className="text-xs text-muted-foreground">{t(`skin_editor.${body.kind}_note`)}</p>
-        : <ColorInput label={t('skin_editor.field_color')} value={body.color} context={context} onChange={(next) => patch('color', next)} />));
+      (next) => ({ kind: next }),
+      status === 'custom' && <>
+        <Fields fields={motionFields(part, body.kind as SkinMotion['kind'])} value={body} context={context} onChange={patch} />
+        {NOTED_MOTIONS.includes(String(body.kind)) && <p className="text-xs text-muted-foreground">{t(`skin_editor.${body.kind}_note`)}</p>}</>);
+    case 'frame': return layout([keep, ...FRAMES.map(option)], status === 'custom' ? String(body.kind) : KEEP,
+      (next) => ({ ...body, kind: next, ...(body.src === undefined && firstImage ? { src: firstImage } : {}) }),
+      status === 'custom' && <><Fields fields={frameFields(String(body.kind))} value={body} context={context} onChange={patch} />
+        <p className="text-xs text-muted-foreground">{t('skin_editor.frame_note')}</p></>);
     case 'effects': {
       const used = new Set(list.map((item) => isJson(item) && item.kind));
       return layout([keep, custom], status === 'custom' ? 'custom' : KEEP, () => [EFFECT_FIELDS.particles.initial],
-        status === 'custom' && items(EFFECT_FIELDS, Object.keys(EFFECT_FIELDS).filter((kind) => !used.has(kind)), 'add_effect',
-          (kind) => kind === 'drift' && <p className="mb-3 text-xs text-muted-foreground">{t('skin_editor.drift_note')}</p>));
+        status === 'custom' && items(EFFECT_FIELDS, effectsOf(part).filter((kind) => !used.has(kind)), 'add_effect',
+          (kind) => (kind === 'drift' || kind === 'sweep') && <p className="mb-3 text-xs text-muted-foreground">{t(`skin_editor.${kind}_note`)}</p>));
     }
     case 'fill': {
       const gradient = isJson(value) && 'from' in value;

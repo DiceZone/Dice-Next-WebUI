@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { syncNativeTheme } from '@/lib/app-bridge';
 import { applyDocumentTheme, prefersDarkScheme, subscribePreferredColorScheme, themeIsDark } from '@/lib/document-theme';
 import { refreshActiveSkin, useLockedMode } from '@/skin/active';
+import { syncSkinPulses } from '@/skin/motion';
+import { trackPointer } from '@/skin/pointer';
 import { zustandAppStore } from '@/store/app-store';
 
 const NATIVE_UIMODE = 'dicenext-uimode';
@@ -20,6 +22,8 @@ export function useDocumentTheme(): void {
   }, []);
 
   useEffect(() => { void refreshActiveSkin(); }, []);
+  useEffect(() => syncSkinPulses(document), []);
+  useEffect(() => trackPointer(document), []);
 
   useEffect(() => {
     if (!hydrated) return;

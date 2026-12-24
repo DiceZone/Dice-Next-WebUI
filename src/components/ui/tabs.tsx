@@ -48,8 +48,28 @@ const TabsList = React.forwardRef<
   const selection = React.useContext(TabsSelection);
   const options = tabOptions(children);
   const collapse = !!selection && (responsive ?? options.length >= 3) && options.length > 0;
+  const listRef = React.useRef<React.ElementRef<typeof TabsPrimitive.List>>(null);
+  React.useImperativeHandle(ref, () => listRef.current!, [collapse]);
+  React.useLayoutEffect(() => {
+    const node = listRef.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    // Measure the actual row, not scrollWidth, which includes animated overhang.
+    const tabs = Array.from(node.children).filter((item): item is HTMLElement => item instanceof HTMLElement);
+    const observer = new ResizeObserver(() => {
+      const left = Math.min(...tabs.map((item) => item.offsetLeft));
+      const right = Math.max(...tabs.map((item) => item.offsetLeft + item.offsetWidth));
+      const style = getComputedStyle(node);
+      const available = node.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      // Compact lists wrap instead of scrolling; a wrapped list is not one row.
+      const wrapped = variant === 'compact' && tabs.some((item) => item.offsetTop >= tabs[0].offsetTop + tabs[0].offsetHeight);
+      node.toggleAttribute('data-tabs-fit', tabs.length > 0 && !wrapped && right - left <= available + 1);
+    });
+    observer.observe(node);
+    tabs.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, [variant, children, collapse]);
   const list = <TabsPrimitive.List
-    ref={ref}
+    ref={listRef}
     data-variant={variant}
     className={cn(
       'group/tabs inline-flex h-auto max-w-full flex-wrap items-center gap-1 rounded-lg p-1 text-muted-foreground',

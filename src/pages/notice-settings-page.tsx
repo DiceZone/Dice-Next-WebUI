@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bell, Plus, Trash2, RefreshCw, Mail, Webhook, Send, Loader2, Pencil, LayoutGrid, List, Search } from 'lucide-react';
+import { Bell, Plus, Trash2, RefreshCw, Mail, Webhook, Send, Pencil, LayoutGrid, List, Search } from 'lucide-react';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { LoadingState } from '@/components/ui/state';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { FeatureHelp } from '@/components/ui/feature-help';
@@ -106,7 +107,7 @@ export function NoticeSettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3"><div className="relative min-w-0 flex-1 sm:max-w-md"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label={nm('search')} className="pl-9" placeholder={nm('search')} value={search} onChange={e => setSearch(e.target.value)} /></div>
           <div className="flex gap-1"><FeatureHelp title={nm('rules')} description={nm('legacy_help')} />{(['card', 'list'] as const).map(v => <Button key={v} aria-label={nm(v === 'card' ? 'cards' : 'list')} aria-pressed={view === v} variant={view === v ? 'secondary' : 'ghost'} size="icon" onClick={() => { setView(v); try { localStorage.setItem('dice-notice-view', v); } catch { /* optional preference */ } }}>{v === 'card' ? <LayoutGrid className="h-4 w-4" /> : <List className="h-4 w-4" />}</Button>)}</div></div>
         {result.error && <p role="alert" className="text-sm text-destructive">{t('common.load_fail')}</p>}
-        {result.loading && !tourActive ? <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin" /></div> : <div className={view === 'card' ? 'grid gap-4 md:grid-cols-2 xl:grid-cols-3' : 'space-y-3'}>
+        {result.loading && !tourActive ? <LoadingState className="py-12" /> : <div className={view === 'card' ? 'grid gap-4 md:grid-cols-2 xl:grid-cols-3' : 'space-y-3'}>
           {shown.map(w => <Card key={w.id} className="min-w-0 shadow-none" data-testid="notice-window"><CardContent className={view === 'card' ? 'space-y-4 p-4' : 'grid items-center gap-4 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]'}>
             <div className="flex min-w-0 items-start gap-3">{w.channel.kind === 'chat' ? <EntityAvatar kind={w.channel.is_group ? 'group' : 'user'} id={w.channel.chat_id || ''} platform={w.channel.platform || ''} /> : <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">{w.channel.kind === 'smtp' ? <Mail className="h-5 w-5" /> : <Webhook className="h-5 w-5" />}</span>}
               <div className="min-w-0 flex-1"><p className="truncate font-medium">{title(w)}</p><p className="mt-1 truncate text-xs text-muted-foreground">{w.channel.kind === 'chat' ? `${w.name && w.name !== recipient(w) && w.name !== w.channel.chat_id ? recipient(w) + ' · ' : ''}${platformLabel(w.channel.platform || '')} · ${w.channel.chat_id}` : nm(w.channel.kind === 'smtp' ? 'email' : w.channel.profile || 'generic') + (w.name ? ' · ' + recipient(w) : '')}</p></div><Badge variant={w.enabled ? 'secondary' : 'outline'} className="shrink-0">{nm(w.enabled ? 'active' : 'paused')}</Badge></div>

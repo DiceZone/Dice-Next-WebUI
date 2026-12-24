@@ -381,7 +381,7 @@ test('version entry replaces connection badge and sidebar placeholder, and uses 
   assert.ok(!header.includes('apiOnline'));
   assert.ok(header.includes("onNavigate('/about?focus=about-update')"));
   assert.ok(header.includes('formatVersion(version)'));
-  assert.match(header, /updateStatus\?\.updateAvailable && <>.*<img src="\.\/new\.svg"/);
+  assert.match(header, /updateStatus\?\.updateAvailable && <SkinSign kind="new".*<img src="\.\/new\.svg"/);
   assert.ok(header.includes('bg-orange-500 sm:hidden'), 'compact screens keep an update indicator beside the full version');
   assert.ok(!header.includes('truncate'), 'the version must never be ellipsized');
   const versionEntry = header.match(/<button\b[\s\S]*?<\/button>/)?.[0];

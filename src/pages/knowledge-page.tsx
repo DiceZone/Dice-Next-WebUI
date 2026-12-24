@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { PageHeader } from '@/components/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { WarningIcon } from '@/components/ui/warning-icon';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { HelpLabel } from '@/components/ui/help-label';
@@ -20,7 +21,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useToast } from '@/hooks/use-toast';
 import { useDialogs } from '@/hooks/use-dialogs';
 import { useFormLeaveGuard } from '@/hooks/use-form-leave-guard';
-import { AlertTriangle, BookOpen, Loader2, Pencil, Plus, Save, Search, Trash2, Upload, X } from 'lucide-react';
+import { BookOpen, Loader2, Pencil, Plus, Save, Search, Trash2, Upload, X } from 'lucide-react';
 
 interface KbSettings {
   enabled: boolean; sources: { help: boolean; docs: boolean; custom: boolean };
@@ -179,7 +180,7 @@ export const KnowledgePage: React.FC = () => {
 
       {status && !status.aiEnabled && (
         <div className="flex items-center gap-2 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-2.5 text-xs text-amber-700 dark:text-amber-300">
-          <AlertTriangle className="h-4 w-4 shrink-0" />{t('ai.master_off_hint')}
+          <WarningIcon className="h-4 w-4 shrink-0" />{t('ai.master_off_hint')}
         </div>
       )}
 
@@ -334,7 +335,7 @@ export const KnowledgePage: React.FC = () => {
                 <HelpLabel title={t('knowledge.direct')} description={<p>{t('knowledge.direct_desc')}</p>} labelClassName="text-sm font-medium" />
                 <Switch checked={editing.direct} onCheckedChange={(v) => setEditing({ ...editing, direct: v })} />
               </div>
-              <div className="flex justify-end gap-2">
+              <div data-dialog-footer className="flex justify-end gap-2">
                 <Button onClick={() => void saveEntry()}>{entryBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}{t('common.save')}</Button>
                 <Button variant="outline" onClick={() => void closeEntry()}><X className="mr-2 h-4 w-4" />{t('common.cancel')}</Button>
               </div>

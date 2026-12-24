@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowLeft, Download, ImagePlus, Moon, Redo2, RotateCcw, Save, Sun, SwatchBook, Trash2, Undo2 } from 'lucide-react';
+import { ArrowLeft, Download, ImagePlus, Moon, Play, Redo2, RotateCcw, Save, Sun, SwatchBook, Trash2, Undo2 } from 'lucide-react';
 import { HexInput, type FieldContext } from '@/components/skin/skin-fields';
 import { SkinPartEditor } from '@/components/skin/skin-part-editor';
 import { PREVIEW_WIDTHS, SkinPreview } from '@/components/skin/skin-preview';
 import { EditorSelect } from '@/components/adapter/qq-editor-shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { WarningIcon } from '@/components/ui/warning-icon';
 import { Card, CardContent } from '@/components/ui/card';
 import { HelpLabel } from '@/components/ui/help-label';
 import { Input } from '@/components/ui/input';
@@ -51,6 +52,8 @@ function useDraft() {
     redo: history.at < history.list.length - 1 ? () => move(1) : undefined };
 }
 
+const NO_EXTRAS = {};
+
 export function SkinEditorPage() {
   const { t, i18n } = useTranslation();
   const toast = useToast();
@@ -62,7 +65,7 @@ export function SkinEditorPage() {
   const [original, setOriginal] = useState<string | null>(null);
   const [missing, setMissing] = useState(false), [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<EditorTab>('colors'), [pane, setPane] = useState<'edit' | 'preview'>('edit');
-  const [part, showPart] = useState<EditablePart>('button.primary'), [scene, setScene] = useState<'panel' | 'login'>('panel'), [state, setState] = useState<SkinState | null>(null);
+  const [part, showPart] = useState<EditablePart>('button.primary'), [scene, setScene] = useState<'panel' | 'login'>('panel'), [play, setPlay] = useState(0), [state, setState] = useState<SkinState | null>(null);
   const [wantedMode, setMode] = useState<SkinMode>(() => (typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light'));
   const [device, setDevice] = useState<keyof typeof PREVIEW_WIDTHS>(() => (window.innerWidth < 640 ? 'phone' : 'desktop'));
   const imageInput = useRef<HTMLInputElement>(null);
@@ -267,7 +270,7 @@ export function SkinEditorPage() {
           </CardContent></Card>
         </Tabs>
         {checked.issues.length > 0 && <details className="rounded-lg border bg-card p-3" data-testid="skin-issues">
-          <summary className="cursor-pointer text-sm"><AlertTriangle className="mr-1.5 inline h-4 w-4 text-warning" />{t('skin_editor.issues', { count: checked.issues.length })}</summary>
+          <summary className="cursor-pointer text-sm"><WarningIcon className="mr-1.5 inline h-4 w-4 text-warning" />{t('skin_editor.issues', { count: checked.issues.length })}</summary>
           <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">{checked.issues.map((issue, i) => <li key={i} className="flex items-start justify-between gap-2 text-xs"><span className="min-w-0"><span className="block break-all font-mono text-muted-foreground">{issue.path}</span>{t(`skin_editor.${issueKey(issue.code)}`, { detail: issue.detail })}</span>
             <Button type="button" variant="ghost" size="sm" className="h-7 shrink-0 px-2 text-xs" onClick={() => goTo(issue)}>{t('skin_editor.show_issue')}</Button></li>)}</ul>
         </details>}
@@ -278,9 +281,10 @@ export function SkinEditorPage() {
           <Tabs value={device} onValueChange={(value) => setDevice(value as typeof device)}><TabsList><TabsTrigger value="desktop">{t('skin_editor.desktop')}</TabsTrigger><TabsTrigger value="phone">{t('skin_editor.phone')}</TabsTrigger></TabsList></Tabs>
           <Tabs value={scene} onValueChange={(value) => setScene(value as typeof scene)}><TabsList><TabsTrigger value="panel">{t('skin_editor.scene_panel')}</TabsTrigger><TabsTrigger value="login">{t('skin_editor.scene_login')}</TabsTrigger></TabsList></Tabs>
           {motion && <Button type="button" variant="outline" size="sm" onClick={motion.toggle}><motion.icon className="mr-1.5 h-4 w-4" />{motion.label}</Button>}
+          {!!compiled?.sweep && scene === 'panel' && !(motion?.still ?? true) && <Button type="button" variant="outline" size="sm" onClick={() => setPlay((count) => count + 1)}><Play className="mr-1.5 h-4 w-4" />{t('skin_editor.play_sweep')}</Button>}
           {modeSwitch}
         </div>
-        <SkinPreview css={compiled?.css ?? ''} names={compiled?.names ?? []} effects={compiled?.effects ?? {}} scene={scene} mode={mode} device={device} onPick={(next) => { setTab('parts'); if (next !== part) { setPart(next); setState(null); } }} />
+        <SkinPreview css={compiled?.css ?? ''} names={compiled?.names ?? []} effects={compiled?.effects ?? {}} extras={compiled ?? NO_EXTRAS} scene={scene} mode={mode} device={device} play={play} onPick={(next) => { setTab('parts'); if (next !== part) { setPart(next); setState(null); } }} />
         <p className="text-xs text-muted-foreground">{shownState && ['hover', 'pressed', 'focus', 'scrolled'].includes(shownState) ? t('skin_editor.preview_state', { state: t(`skin_editor.state_${shownState}`) }) : t('skin_editor.preview_hint')}</p>
       </div>
     </div>

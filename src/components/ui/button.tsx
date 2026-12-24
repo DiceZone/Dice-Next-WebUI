@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
+import { useButtonWords } from '@/skin/button-words';
 import { skinPart } from '@/skin/part';
 
 const buttonVariants = cva(
@@ -37,16 +38,21 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
+  /** 上一页、下一页这类只有左右箭头的按钮。 */
+  step?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, step = false, asChild = false, style, ...props }, ref) => {
     const Comp = asChild ? Slot : 'button';
+    const words = useButtonWords((variant ?? 'default') === 'default' && size !== 'icon', props.children);
     return (
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
-        {...skinPart(BUTTON_PARTS[variant ?? 'default'], className)}
+        data-skin-icon-only={size === 'icon' ? '' : undefined}
+        style={words ? { ...words, ...style } : style}
+        {...skinPart(step ? 'button.step' : BUTTON_PARTS[variant ?? 'default'], className)}
         {...props}
       />
     );

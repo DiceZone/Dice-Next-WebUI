@@ -339,7 +339,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   e('webui-server', '/webui-settings', 'nav.webui', 'settings.server_title', 'ip host port 端口 端口号 監聽 listen address 18088 server', 'settings.server_desc'),
   e('webui-install', '/webui-settings', 'nav.webui', 'pwa.title', '安装为应用 安裝為應用 安装 安裝 应用 應用 桌面 主屏幕 主畫面 PWA install app desktop home screen standalone', 'pwa.desc'),
   e('webui-theme', '/webui-settings', 'nav.webui', 'settings.theme_title', '主题 主題 theme dark light system auto 深色 浅色 淺色 暗黑 明亮 自动明暗 自動明暗', 'settings.theme_desc'),
-  e('webui-skin', '/webui-settings', 'nav.webui', 'skin.title', '皮肤 皮膚 外观 外觀 美化 界面风格 介面風格 导入 匯入 导出 匯出 特效 动效 動效 动画 動畫 停止特效 skin appearance style import export effects animation motion スキン 見た目 エフェクト アニメーション', 'skin.desc'),
+  e('webui-skin', '/webui-settings', 'nav.webui', 'skin.title', '皮肤 皮膚 潮酷 街头 街頭 D20 字带 字帶 选项卡缩放 分頁標籤縮放 pulsating tabs タブ 伸縮 同步变色 同步變色 箭头 箭頭 edgy street bands chevrons スタイリッシュ ストリート 文字帯 矢印 外观 外觀 美化 界面风格 介面風格 导入 匯入 导出 匯出 特效 动效 動效 动画 動畫 停止特效 skin appearance style import export effects animation motion スキン 見た目 エフェクト アニメーション', 'skin.desc'),
   e('page-skin-editor', '/skin-editor', 'nav.webui', 'skin_editor.title', '皮肤编辑器 皮膚編輯器 自制皮肤 自製皮膚 skin editor design スキン 編集', 'skin_editor.desc'),
   e('webui-log', '/webui-settings', 'nav.webui', 'settings.log_title', '控制台日志 控制台日誌 运行日志 程序日志 记录级别 展示级别 调试 TRACE DEBUG INFO SUCCESS WARN ERROR msgID 插件日志 raw log 日志来源', 'runtime_logs.help'),
 

@@ -6,6 +6,7 @@ import { PageSkeleton } from '@/components/layout/page-skeleton';
 import { PageError } from '@/components/layout/page-error';
 import { confirmPageLeave } from '@/lib/navigation-guard';
 import { createNavigationBlocker } from '@/lib/safe-navigation';
+import { coverPage } from '@/skin/sweep';
 import { resolveSettingsRoute } from '@/lib/cloud-settings';
 import manifest from './route-manifest.json';
 
@@ -28,7 +29,13 @@ function stringifySearch(search: Record<string, unknown>) {
   for (const [key, value] of Object.entries(search)) if (value !== undefined) params.set(key, String(value));
   return params.size ? '?' + params.toString() : '';
 }
-const navigationBlocker = createNavigationBlocker(confirmPageLeave);
+const confirmLeave = createNavigationBlocker(confirmPageLeave);
+/** 确认可以离开后，皮肤的过场盖住旧页面才切换。 */
+async function navigationBlocker({ current, next }: { current: { pathname: string }; next: { pathname: string } }) {
+  if (await confirmLeave()) return true;
+  if (next.pathname !== current.pathname) await coverPage(next.pathname);
+  return false;
+}
 function RootLayout() {
   const location = useLocation();
   const navigate = useNavigate();

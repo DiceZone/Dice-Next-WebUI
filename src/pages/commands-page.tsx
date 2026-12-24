@@ -381,7 +381,7 @@ export const CommandsPage: React.FC = () => {
       {/* category + special tabs */}
       <div className="relative w-full max-w-xl" data-testid="commands-global-search" data-setting-anchor="commands-global-search">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <input value={allQ} onChange={(e) => setAllQ(e.target.value)} placeholder={t('commands.global_search')}
+        <input data-skin="input" value={allQ} onChange={(e) => setAllQ(e.target.value)} placeholder={t('commands.global_search')}
           aria-label={t('commands.global_search')} type="search"
           className="h-10 w-full rounded-md border border-input bg-background pl-9 pr-3 text-sm" />
       </div>

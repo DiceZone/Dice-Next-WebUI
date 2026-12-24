@@ -5,7 +5,9 @@
 粗体字母取自 @fontsource/inter，等宽字母取自 @fontsource/jetbrains-mono（均为 SIL Open Font License 1.1）。
 """
 import json
+import re
 from pathlib import Path
+from xml.etree import ElementTree
 
 import matplotlib
 import numpy as np
@@ -141,7 +143,74 @@ def glyphs(file: str) -> dict:
     return result
 
 
-shapes = {'contour': contour(), 'glyphs': glyphs('inter/files/inter-latin-800-normal.woff'),
-          'mono': glyphs('jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff'), 'line': LINE}
+def d20() -> list:
+    """把项目图标的三角面合成单色路径，与字母使用同一个等比坐标系。"""
+    icon = ElementTree.parse(ROOT / 'public/favicon.svg').getroot()
+    _, _, width, height = map(float, icon.attrib['viewBox'].split())
+    scale = TILE / height
+    paths = []
+    for polygon in icon.iter('{http://www.w3.org/2000/svg}polygon'):
+        coords = [round(float(v) * scale) for v in polygon.attrib['points'].split()]
+        paths.append('M' + 'L'.join(f'{x} {y}' for x, y in zip(coords[::2], coords[1::2])) + 'Z')
+    return [round(width * scale), ''.join(paths)]
+
+
+def circle(x: float, y: float, r: float) -> str:
+    """八段二次曲线，与真圆相差不到半径的千分之一。"""
+    at = lambda angle, reach: f'{round(x + reach * np.cos(angle))} {round(y + reach * np.sin(angle))}'  # noqa: E731
+    step = np.pi / 4
+    return f'M{at(0, r)}' + ''.join(f'Q{at((i + .5) * step, r / np.cos(step / 2))} {at((i + 1) * step, r)}' for i in range(8)) + 'Z'
+
+
+def block(x: float, y: float, w: float, h: float, corners) -> str:
+    """圆角方块，圆角依次为左上、右上、右下、左下。"""
+    tl, tr, br, bl = corners if isinstance(corners, (list, tuple)) else [corners] * 4
+    return (f'M{x + tl} {y}L{x + w - tr} {y}Q{x + w} {y} {x + w} {y + tr}L{x + w} {y + h - br}Q{x + w} {y + h} {x + w - br} {y + h}'
+            f'L{x + bl} {y + h}Q{x} {y + h} {x} {y + h - bl}L{x} {y + tl}Q{x} {y} {x + tl} {y}Z')
+
+
+def words(text: str, x: float, y: float, cap: float, face: dict) -> str:
+    """一行文字的轮廓。"""
+    out, scale = '', cap / TILE
+    for char in text:
+        advance, path = face[char]
+        numbers = iter([round(x + float(v) * scale) if i % 2 == 0 else round(y + float(v) * scale) for i, v in enumerate(re.findall(r'-?\d+', path))])
+        out += re.sub(r'-?\d+', lambda _: str(next(numbers)), path)
+        x += advance * scale
+    return out
+
+
+def bands(face: dict) -> dict:
+    """斜排字带里的图形与各行的内容。图形高度均为 1000，重叠处镂空。
+
+    每组是一行特大字、紧接着的中字与两行小字，下方留空；两组轮流排列，向同一方向移动。
+    size 为相对特大字高度的倍数，gap 为相对本行高度的最小间隔，after 为与下一行的距离。
+    内容里 $text 是皮肤指定的文字，以 = 开头的是文字，| 分隔两行，其余是图形的名称。
+    """
+    ring = circle(500, 500, 500) + circle(500, 500, 225) + circle(500, 500, 150)
+    leaves = block(0, 0, 860, 1000, [40, 40, 40, 700]) + block(950, 0, 860, 1000, [40, 40, 700, 40])
+    bars = ''.join(block(0, y, w, 270, 50) for y, w in ((0, 1500), (365, 1500), (730, 1050)))
+    slashes = ''.join(f'M{x + 260} 0L{x + 560} 0L{x + 300} 1000L{x} 1000Z' for x in (0, 420, 840))
+    dice = block(0, 0, 1000, 1000, 190) + ''.join(circle(x, y, 95) for x, y in ((270, 270), (730, 270), (500, 500), (270, 730), (730, 730)))
+    tag = block(0, 0, 1330, 1000, 110) + ''.join(words(text, 130, 120 + row * 270, 220, face) for row, text in enumerate(('DICE!', 'NEXT', 'D100')))
+    return {'shapes': {'ring': [1000, ring], 'leaves': [1810, leaves], 'bars': [1500, bars], 'slashes': [1400, slashes], 'dice': [1000, dice],
+                       'tag': [1330, tag], 'd20': d20()},
+            'groups': [
+                [{'size': 1, 'gap': .16, 'after': .11, 'items': ['$text', 'ring', 'leaves']},
+                 {'size': .3, 'gap': .3, 'after': .1, 'items': ['=ROLL:D100', 'slashes', '=[20]', 'dice', '=TRPG', 'tag', 'bars']},
+                 {'size': .2, 'gap': 2, 'after': .5, 'items': ['=EVERY STORY STARTS WITH A SINGLE ROLL.|NOBODY AT THE TABLE KNOWS HOW IT ENDS.',
+                                                             '=THE KEEPER ASKS. THE DICE ANSWER.|CRITICAL OR FUMBLE: THE TALE GOES ON.']}],
+                [{'size': .62, 'gap': .3, 'after': .1, 'items': ['d20', '=LET IT ROLL', 'dice', 'tag', 'ring']},
+                 {'size': .24, 'gap': .4, 'after': .55, 'items': ['bars', '=DICE:NEXT', 'slashes', '=D4 D6 D8 D10 D12', 'ring', 'tag']}]]}
+
+
+def signs() -> dict:
+    """“需要留意”标记的外形、感叹号的一竖与一点，画在 1000×900 的范围里。"""
+    return {'body': 'M150 0L850 0Q1000 0 930 130L580 830Q500 960 420 830L70 130Q0 0 150 0Z', 'bar': block(405, 100, 190, 410, 90), 'dot': circle(500, 680, 95)}
+
+
+bold = glyphs('inter/files/inter-latin-800-normal.woff')
+shapes = {'contour': contour(), 'glyphs': bold,
+          'mono': glyphs('jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff'), 'line': LINE, 'bands': bands(bold), 'signs': signs()}
 (ROOT / 'skins/shapes.json').write_text(json.dumps(shapes, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
 print({key: len(json.dumps(value)) for key, value in shapes.items()})
