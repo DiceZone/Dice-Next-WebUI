@@ -1421,6 +1421,8 @@ test('page changes are covered by color blocks that never stay on screen', async
 
   await visit('/webui-settings');
   await card.getByRole('radio', { name: /^潮酷/ }).click();
+  // 皮肤载入需要时间，套用后才有过场。
+  await expect(page.locator('#dn-skin')).toHaveCount(1);
   await visit('/statistics');
   await expect(page).toHaveURL(/#\/statistics$/);
   await expect.poll(stages).toEqual([{ stage: 'in', hash: '#/webui-settings' }, { stage: 'out', hash: '#/statistics' }]);
