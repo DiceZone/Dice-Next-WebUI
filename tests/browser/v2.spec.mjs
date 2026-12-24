@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 const manifest = JSON.parse(readFileSync(new URL('../../src/routes/route-manifest.json', import.meta.url)));
+const fonts = JSON.parse(readFileSync(new URL('../fixtures/skin-fonts.json', import.meta.url)));
 
 test('performance charts support range changes and incremental updates', async ({ page }) => {
   const cursors = [];
@@ -1717,6 +1718,50 @@ test('a skin can be made, exported, deleted and imported again', async ({ page }
   await expect(mine).toHaveAttribute('aria-checked', 'true');
   await page.reload();
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary'))).toBe('rgb(0, 200, 83)');
+  expect(errors).toEqual([]);
+});
+
+test('shapes and fonts can be added in the skin editor and used by components', async ({ page }, testInfo) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/skin-editor');
+  await page.getByRole('tab', { name: '素材' }).click();
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 40"><path d="M8 0H72L80 20L72 40H8L0 20Z"/></svg>';
+  await page.locator('input[type="file"][accept*="svg"]').setInputFiles({ name: '六角 底板.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) });
+  await expect(page.getByText('六角-底板', { exact: true })).toBeVisible();
+  await page.getByRole('textbox', { name: '另外收录的文字' }).fill('骰夜');
+  await page.locator('input[type="file"][accept*="ttf"]').setInputFiles({ name: 'Mine.ttf', mimeType: 'font/ttf', buffer: Buffer.from(fonts.ttf, 'base64') });
+  await expect(page.getByText('Mine', { exact: true })).toBeVisible();
+  await expect(page.getByText('字体里没有这些字：夜', { exact: true })).toBeVisible();
+  await page.locator('input[type="file"][accept*="svg"]').setInputFiles({ name: '说明.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('text') });
+  await expect(page.getByText('说明.svg 不是可以读取的 SVG 文件。', { exact: true })).toBeVisible();
+
+  // 点选预览里的主要按钮，外形改用添加的图形。
+  const mobile = testInfo.project.name === 'mobile';
+  const preview = page.frameLocator('[data-testid="skin-preview"] iframe'), button = preview.locator('[data-skin="button.primary"]').first();
+  if (mobile) await page.getByRole('tab', { name: '预览' }).click();
+  await button.click();
+  if (mobile) await page.getByRole('tab', { name: '编辑' }).click();
+  await page.getByRole('combobox', { name: '外形', exact: true }).click();
+  await page.getByRole('option', { name: '自定义图形' }).click();
+  await expect.poll(() => button.evaluate((node) => getComputedStyle(node).clipPath)).toMatch(/^polygon\(/);
+
+  // 代码里不显示轮廓，改动代码后图形仍在。
+  await page.getByRole('tab', { name: '代码' }).click();
+  const code = page.locator('#skin-json'), text = await code.inputValue();
+  expect(text).toContain('"@六角-底板"');
+  expect(text).not.toContain('"shapes"');
+  await code.fill(JSON.stringify({ ...JSON.parse(text), author: '希亚' }));
+  await page.getByRole('tab', { name: '素材' }).click();
+  await expect(page.getByText('使用中', { exact: true })).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  // 删除使用中的图形前会询问，删除后恢复默认外形。
+  await page.getByRole('button', { name: '删除 六角-底板' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '删除' }).click();
+  await expect(page.getByText('六角-底板', { exact: true })).toHaveCount(0);
+  await expect.poll(() => button.evaluate((node) => getComputedStyle(node).clipPath)).toBe('none');
   expect(errors).toEqual([]);
 });
 

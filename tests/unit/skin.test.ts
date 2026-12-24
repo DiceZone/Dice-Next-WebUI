@@ -31,7 +31,8 @@ import {
 } from '../../src/skin/edit';
 import { skinEditorCopy } from '../../src/i18n/skin-editor';
 import { PAGE_NAMES, pageName, pageNameStyle } from '../../src/skin/page-name';
-import { drawableText, parseSkin } from '../../src/skin/parse';
+import { drawableText } from '../../src/skin/assets';
+import { parseSkin } from '../../src/skin/parse';
 import { skinPart } from '../../src/skin/part';
 import {
   DEFAULT_COLORS,
@@ -47,8 +48,16 @@ import {
   type SkinMotion,
 } from '../../src/skin/spec';
 
+/** 测试用的自带图形与字体。 */
+const assets = {
+  shapes: {
+    plate: { width: 4000, path: 'M200 0L3800 0Q4000 0 4000 500L3800 1000L200 1000L0 500Z' },
+    ring: { width: 1000, path: 'M50 500C50 0 950 0 950 500', line: 100 },
+  },
+  fonts: { mine: { A: '700 M0 1000L350 0L700 1000Z', 骰: '1000 M0 0L1000 0L1000 1000Z', ' ': '300' } },
+};
 const skinOf = (parts: unknown, colors: unknown = { light: {}, dark: {} }): Skin => {
-  const { skin } = parseSkin({ format: 1, id: 'test', name: 'test', colors, parts });
+  const { skin } = parseSkin({ format: 1, id: 'test', name: 'test', colors, parts, ...assets });
   if (!skin) throw new Error('skin rejected');
   return skin;
 };
@@ -498,12 +507,14 @@ describe('skin options', () => {
 
   it('offers a field for every option of the effects, motions and frames', () => {
     for (const [kind, { fields, initial }] of Object.entries(EFFECT_FIELDS)) {
-      const { page } = skinOf({ page: { effects: [{ ...initial, lines: ['A'] }] } }).parts;
+      const { page } = skinOf({
+        page: { effects: [{ ...initial, lines: ['A'], face: '@mine', shapes: ['@ring'] }] },
+      }).parts;
       expect(keysOf(fields).sort(), kind).toEqual(Object.keys(page!.light.normal.effects![0]).sort());
     }
     for (const part of parts)
       for (const kind of SKIN_PARTS[part].allows.includes('motion') ? motionsOf(part) : []) {
-        const options = { kind, seconds: 1, speed: 20, grow: 5 },
+        const options = { kind, seconds: 1, speed: 20, grow: 5, face: '@mine' },
           motion = skinOf({ [part]: { motion: options } }).parts[part]!.light.normal.motion!;
         const fields = keysOf(motionFields(part, kind as SkinMotion['kind']));
         for (const key of Object.keys(motion).filter((name) => name !== 'color'))
@@ -511,8 +522,9 @@ describe('skin options', () => {
         for (const key of fields) expect(Object.keys(motion), `${part} ${kind}`).toContain(key);
       }
     for (const kind of FRAMES) {
-      const frame = skinOf({ 'login.card': { frame: { kind, src: 'images/a.png' } } }).parts['login.card']!
-        .light.normal.frame!;
+      const frame = skinOf({ 'login.card': { frame: { kind, src: 'images/a.png', face: '@mine' } } }).parts[
+        'login.card'
+      ]!.light.normal.frame!;
       for (const key of keysOf(frameFields(kind))) expect(Object.keys(frame), kind).toContain(key);
     }
   });

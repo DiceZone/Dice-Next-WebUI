@@ -19,7 +19,7 @@ export function LoginCard({ heading, subtitle, onSubmit, testId, children }: {
   heading?: string; subtitle: string; onSubmit?: (event: FormEvent) => void; testId?: string; children: ReactNode;
 }) {
   const frame = useSkinExtra((extras) => extras.frame), draw = useDraw(!!frame?.text);
-  const Card = onSubmit ? 'form' : 'div', stamp = frame?.text && draw ? draw.stamp(frame.text) : null;
+  const Card = onSubmit ? 'form' : 'div', stamp = frame?.text && draw ? draw.stamp(frame.text, frame.face) : null;
   const card = <Card onSubmit={onSubmit} data-testid={testId} data-skin="login.card" className={CARD}>
     {frame ? <>
       <span data-login-art aria-hidden="true" />
@@ -36,7 +36,7 @@ export function LoginCard({ heading, subtitle, onSubmit, testId, children }: {
   </Card>;
   if (!frame) return card;
   return <div data-login-frame>
-    <div data-login-cap="top" aria-hidden="true"><i /><i />{stamp && <svg viewBox={`0 0 ${stamp.width} 100`}><path d={stamp.path} /></svg>}</div>
+    <div data-login-cap="top" aria-hidden="true"><i /><i />{stamp && <svg className="overflow-visible" viewBox={`0 0 ${stamp.width} 100`}><path d={stamp.path} /></svg>}</div>
     {card}
     <div data-login-cap="bottom" aria-hidden="true" />
   </div>;

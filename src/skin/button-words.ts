@@ -9,7 +9,7 @@ const textOf = (node: ReactNode): string => Children.toArray(node).map((child) =
 
 /** 皮肤的主按钮带有流动的英文时，返回写在按钮上的变量；通用文字与没有对应英文的按钮不返回任何内容。 */
 export function useButtonWords(primary: boolean, children: ReactNode): CSSProperties | undefined {
-  const wanted = !!useSkinExtra((extras) => extras.words) && primary;
+  const own = useSkinExtra((extras) => extras.words), wanted = !!own && primary;
   const [words, setWords] = useState(() => loaded);
   useEffect(() => {
     if (!wanted || words) return;
@@ -17,5 +17,5 @@ export function useButtonWords(primary: boolean, children: ReactNode): CSSProper
     void import('./words').then((module) => { loaded = module; if (current) setWords(module); });
     return () => { current = false; };
   }, [wanted, words]);
-  return wanted && words ? words.wordsStyle(textOf(children).trim()) : undefined;
+  return wanted && words ? words.wordsStyle(textOf(children).trim(), own === true ? undefined : own) : undefined;
 }

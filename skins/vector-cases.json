@@ -86,5 +86,107 @@
   { "name": "登录卡片外框的错误写法", "input": { "format": 1, "id": "frame-bad", "name": "x", "colors": { "light": {} }, "parts": {
       "login.card": { "frame": { "kind": "wide", "src": "../a.png", "arrow": false } }, "card": { "frame": { "kind": "reel" } } } } },
   { "name": "没有外框的登录卡片", "input": { "format": 1, "id": "frame-none", "name": "x", "colors": { "light": {}, "dark": {} }, "parts": { "login.card": { "frame": null } } } },
-  { "name": "登录卡片的未知外框", "input": { "format": 1, "id": "frame-unknown", "name": "x", "colors": { "light": {} }, "parts": { "login.card": { "frame": { "kind": "scroll" } } } } }
+  { "name": "登录卡片的未知外框", "input": { "format": 1, "id": "frame-unknown", "name": "x", "colors": { "light": {} }, "parts": { "login.card": { "frame": { "kind": "scroll" } } } } },
+  { "name": "自带的图形与字体", "input": {
+    "format": 1,
+    "id": "assets",
+    "name": "assets",
+    "colors": { "dark": {} },
+    "shapes": {
+      "plate": { "width": 4000, "path": "M200 0L3800 0Q4000 0 4000 500L3800 1000L200 1000L0 500Z" },
+      "环-1": { "width": 1000.4, "path": "M50 500C50 0 950 0 950 500M-10 -20L5 5", "line": 80.6 }
+    },
+    "fonts": {
+      "mine": {
+        "A": "700 M0 1000L350 0L700 1000Z",
+        "a": "600 M0 1000L300 300L600 1000Z",
+        "骰": "1000 M0 0L1000 0L1000 1000Z",
+        " ": "300",
+        "0": "650 M0 0L650 0L0 1000Z"
+      }
+    },
+    "parts": {
+      "page": {
+        "texture": { "kind": "shape", "shape": "@plate", "size": 20, "gap": 500, "rotate": -200, "stagger": false, "color": "$primary/20" },
+        "effects": [
+          { "kind": "bands", "text": "Aa骰b", "lines": ["a a|骰子", "0A"], "shapes": ["@plate", "@环-1"], "face": "@mine" },
+          { "kind": "particles", "shape": "@环-1", "size": 60 },
+          { "kind": "marquee", "text": "骰娘 a", "face": "@mine" },
+          { "kind": "sweep", "face": "@mine" }
+        ]
+      },
+      "page.header": { "marks": [{"kind": "text", "text": "{page}", "at": "tr", "face": "@mine"}, {"kind": "index", "at": "tr", "label": "aA骰x", "face": "@mine"}] },
+      "card": {
+        "texture": { "kind": "shape", "shape": "@环-1" },
+        "shape": { "style": "custom", "shape": "@plate", "height": 44, "slice": [10, 300, 10, -4] },
+        "marks": [
+          { "kind": "shape", "shape": "@环-1", "at": "center", "size": 900, "rotate": 45, "x": 12, "y": -500, "outline": 20 },
+          { "kind": "shape", "shape": "@plate", "at": "tl" },
+          { "kind": "text", "text": "a 骰骰 b", "at": "bl", "face": "@mine" }
+        ]
+      },
+      "button.primary": {
+        "shape": { "style": "custom", "shape": "@plate" },
+        "motion": { "kind": "drive", "face": "@mine" },
+        "states": { "hover": {"shape": {"style": "round", "size": 4}} }
+      },
+      "loading": { "spinner": {"kind": "shape", "shape": "@环-1", "move": "beat", "size": 60}, "label": {"text": "a骰 Loading", "face": "@mine"} },
+      "sign.new": { "symbol": "@plate", "label": {"text": "骰骰骰骰骰骰骰骰骰", "face": "@mine"} },
+      "sign.alert": { "symbol": "@环-1" },
+      "login.card": { "frame": {"kind": "reel", "text": "Aa", "face": "@mine"} }
+    }
+  } },
+  { "name": "自带图形与字体的错误写法", "input": {
+    "format": 1,
+    "id": "assets",
+    "name": "assets",
+    "colors": { "dark": {} },
+    "shapes": {
+      "plate": { "width": 4000, "path": "M200 0L3800 0Q4000 0 4000 500L3800 1000L200 1000L0 500Z" },
+      "-bad": { "width": 4000, "path": "M200 0L3800 0Q4000 0 4000 500L3800 1000L200 1000L0 500Z" },
+      "no path": { "width": 4000, "path": "M200 0L3800 0Q4000 0 4000 500L3800 1000L200 1000L0 500Z" },
+      "relative": { "width": 100, "path": "m0 0l1 1" },
+      "decimal": { "width": 100, "path": "M0.5 0L1 1" },
+      "narrow": { "width": 2, "path": "M0 0L1 1" },
+      "open": { "width": 100, "path": "L1 1" },
+      "html": { "width": 100, "path": "M0 0L1 1<script>" },
+      "line": { "width": 100, "path": "M0 0L1 1", "line": 0 },
+      "text": "M0 0"
+    },
+    "fonts": {
+      "good": { "A": "700 M0 0L1 1" },
+      "empty": {},
+      "wide": { "A": "99999 M0 0L1 1" },
+      "two": { "AB": "700 M0 0L1 1" },
+      "broken": { "A": "M0 0L1 1" },
+      "list": []
+    },
+    "parts": {
+      "page": {
+        "texture": { "kind": "shape", "shape": "@missing" },
+        "effects": [{"kind": "particles", "shape": "@missing"}, {"kind": "bands", "shapes": ["@missing", "plate"], "face": "@missing"}]
+      },
+      "card": {
+        "shape": { "style": "custom", "shape": "@missing" },
+        "marks": [
+          { "kind": "shape", "at": "tl" },
+          { "kind": "shape", "shape": "@plate", "at": "middle" },
+          { "kind": "shape", "shape": "plate", "at": "tl" },
+          { "kind": "text", "text": "b", "at": "tl", "face": "@missing" }
+        ]
+      },
+      "loading": { "spinner": {"kind": "shape", "shape": "@missing"} },
+      "sign.new": { "symbol": "plate", "label": {"text": "骰a", "face": "@good"} },
+      "button.primary": { "shape": {"style": "custom"} }
+    }
+  } },
+  { "name": "自带图形的列表不是对象", "input": {
+    "format": 1,
+    "id": "assets",
+    "name": "assets",
+    "colors": { "dark": {} },
+    "shapes": [],
+    "fonts": "x",
+    "parts": { "loading": {"spinner": {"kind": "other"}} }
+  } }
 ]

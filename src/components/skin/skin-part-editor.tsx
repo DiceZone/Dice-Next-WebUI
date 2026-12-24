@@ -5,7 +5,7 @@ import { CollapsibleEditorItem, ItemActions } from '@/components/adapter/qq-edit
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
-import { BORDER_FIELDS, type EditablePart, EFFECT_FIELDS, frameFields, GRADIENT_FIELDS, isJson, type Json, LABEL_FIELDS, MARK_FIELDS, markKinds, motionFields, partSpec, SHADOW_FIELDS, SIGN_FIELDS, textureFields } from '@/skin/edit';
+import { BORDER_FIELDS, type EditablePart, EFFECT_FIELDS, frameFields, GRADIENT_FIELDS, isJson, type Json, LABEL_FIELDS, MARK_FIELDS, markKinds, motionFields, partSpec, PLATE_FIELDS, SHADOW_FIELDS, SHAPE, SIGN_FIELDS, spinnerFields, textureFields } from '@/skin/edit';
 import { effectsOf, FRAMES, MAX_MARKS, motionsOf, PLACES, SIGN_LABEL, type SkinMotion, type SkinProperty, type SkinState, SPINNERS, TEXTURE_SIZES } from '@/skin/spec';
 import { Choice, ColorInput, type FieldContext, Fields, ImageChoice, NumberInput } from './skin-fields';
 
@@ -25,6 +25,7 @@ function Property({ part, property, value, state, context, onChange }: PropertyP
   const keep = { value: KEEP, label: t(`skin_editor.${state ? 'keep_normal' : 'keep'}`) }, none = { value: NONE, label: t('common.none') };
   const option = (name: string) => ({ value: name, label: t(`skin_editor.opt_${name}`) }), custom = { value: 'custom', label: t('common.custom') };
   const hasImages = Object.keys(context.images).length > 0, firstImage = Object.keys(context.images)[0];
+  const hasShapes = context.shapes.length > 0, firstShape = `@${context.shapes[0]}`, noShapes = !hasShapes && <p className="text-xs text-muted-foreground">{t('skin_editor.no_shapes')}</p>;
   const status = value === undefined ? KEEP : value === null ? NONE : 'custom';
 
   const layout = (choices: { value: string; label: ReactNode; disabled?: boolean }[], current: string, start: (next: string) => unknown, detail?: ReactNode) =>
@@ -50,7 +51,7 @@ function Property({ part, property, value, state, context, onChange }: PropertyP
       </CollapsibleEditorItem>)}
       {kinds.length > 0 && <DropdownMenu>
         <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm"><Plus className="mr-1.5 h-4 w-4" />{t(`skin_editor.${add}`)}</Button></DropdownMenuTrigger>
-        <DropdownMenuContent align="start">{kinds.map((kind) => <DropdownMenuItem key={kind} onSelect={() => onChange([...list, types[kind].initial])}>{t(`skin_editor.opt_${kind}`)}</DropdownMenuItem>)}</DropdownMenuContent>
+        <DropdownMenuContent align="start">{kinds.map((kind) => <DropdownMenuItem key={kind} onSelect={() => onChange([...list, { ...types[kind].initial, ...(kind === 'shape' ? { shape: firstShape } : {}) }])}>{t(`skin_editor.opt_${kind}`)}</DropdownMenuItem>)}</DropdownMenuContent>
       </DropdownMenu>}
     </div>;
   };
@@ -58,7 +59,10 @@ function Property({ part, property, value, state, context, onChange }: PropertyP
 
   switch (property) {
     case 'place': return choice(PLACES);
-    case 'spinner': return choice(SPINNERS);
+    case 'spinner': return layout([keep, ...SPINNERS.map((name) => (name === 'rise' ? { ...option('letters'), value: name } : option(name))), { ...option('shape'), disabled: !hasShapes }], status === KEEP ? KEEP : isJson(value) ? 'shape' : String(value), (next) => (next === 'shape' ? { kind: next, shape: firstShape } : next),
+      isJson(value) ? <Fields fields={spinnerFields(String(body.move))} value={body} context={context} onChange={patch} /> : noShapes);
+    case 'symbol': return layout([keep, { ...custom, disabled: !hasShapes }], status === KEEP ? KEEP : 'custom', () => firstShape,
+      status === KEEP ? noShapes : <Fields fields={[SHAPE]} value={{ shape: value }} context={context} onChange={(_, next) => onChange(next)} />);
     case 'thickness': return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => 4,
       status !== KEEP && <NumberInput label={label} value={value} min={1} max={16} fallback={4} onChange={onChange} />);
     case 'blur': return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => 12,
@@ -97,7 +101,14 @@ function Property({ part, property, value, state, context, onChange }: PropertyP
     case 'shape': {
       const style = status === KEEP ? KEEP : String(body.style ?? 'round');
       const sizes = Array.isArray(body.size) && body.size.length === 4 ? (body.size as unknown[]) : [0, 1, 2, 3].map(() => body.size ?? 0);
-      return layout([keep, option('round'), option('cut'), option('pill')], style, (next) => (next === 'pill' ? { style: next } : { style: next, size: body.size ?? 8 }),
+      const edges = Array.isArray(body.slice) && body.slice.length === 4 ? (body.slice as unknown[]) : [12, 12, 12, 12];
+      if (style === 'custom') return layout([keep, option('round'), option('cut'), option('pill'), { value: style, label: t('skin_editor.opt_shape') }], style, (next) => (next === 'pill' ? { style: next } : { style: next, size: 8 }), <>
+        <Fields fields={PLATE_FIELDS} value={body} context={context} onChange={patch} />
+        <div className="grid grid-cols-4 gap-2">{edges.map((edge, i) => <div key={i} className="space-y-1.5"><Label className="text-xs">{t(`skin_editor.opt_${['top', 'right', 'bottom', 'left'][i]}`)}</Label>
+          <NumberInput label={`${label} · ${t(`skin_editor.field_slice_${i}`)}`} value={edge} min={0} max={200} fallback={12} onChange={(next) => patch('slice', edges.map((item, at) => (at === i ? next : item)))} /></div>)}</div>
+        <p className="text-xs text-muted-foreground">{t('skin_editor.plate_note')}</p></>);
+      return layout([keep, option('round'), option('cut'), option('pill'), { value: 'custom', label: t('skin_editor.opt_shape'), disabled: !hasShapes }], style,
+        (next) => (next === 'custom' ? { style: next, shape: firstShape } : next === 'pill' ? { style: next } : { style: next, size: body.size ?? 8 }),
         (style === 'round' || style === 'cut') && <div className="grid grid-cols-4 gap-2">{(['tl', 'tr', 'br', 'bl'] as const).map((corner, i) => <div key={corner} className="space-y-1.5">
           <Label className="text-xs">{t(`skin_editor.opt_${corner}`)}</Label>
           <NumberInput label={`${label} · ${t(`skin_editor.opt_${corner}`)}`} value={sizes[i]} min={0} max={32} fallback={0} onChange={(next) => {
@@ -107,8 +118,8 @@ function Property({ part, property, value, state, context, onChange }: PropertyP
     }
     case 'texture': {
       const kind = String(body.kind ?? '');
-      return layout([keep, none, ...Object.keys(TEXTURE_SIZES).map(option), { ...option('image'), disabled: !hasImages }], status === 'custom' ? kind : status,
-        (next) => (next === 'image' ? { kind: next, src: firstImage, scale: 1 } : { kind: next, color: body.color ?? '$foreground/10' }),
+      return layout([keep, none, ...Object.keys(TEXTURE_SIZES).map(option), { ...option('image'), disabled: !hasImages }, { ...option('shape'), disabled: !hasShapes }], status === 'custom' ? kind : status,
+        (next) => (next === 'image' ? { kind: next, src: firstImage, scale: 1 } : next === 'shape' ? { kind: next, shape: firstShape, color: body.color ?? '$foreground/10' } : { kind: next, color: body.color ?? '$foreground/10' }),
         status === 'custom' && <Fields fields={textureFields(kind)} value={body} context={context} onChange={patch} />);
     }
     case 'image': {
@@ -125,7 +136,7 @@ function Property({ part, property, value, state, context, onChange }: PropertyP
       </>);
     }
     case 'marks': return layout([keep, none, custom], status, () => [MARK_FIELDS.bar.initial],
-      status === 'custom' && items(MARK_FIELDS, list.length < MAX_MARKS ? markKinds(part) : [], 'add_mark'));
+      status === 'custom' && items(MARK_FIELDS, list.length < MAX_MARKS ? markKinds(part, hasShapes) : [], 'add_mark'));
     case 'pad': {
       const sides = Array.isArray(value) && value.length === 4 ? (value as unknown[]) : [0, 1, 2, 3].map(() => (typeof value === 'number' ? value : 0));
       return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => [0, 0, 0, 12],

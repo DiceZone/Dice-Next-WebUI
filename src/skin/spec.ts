@@ -6,6 +6,8 @@
  * skins/vectors.json 会在两边的测试中核对解析结果是否一致。
  */
 
+import type { SkinFigure, SkinGlyphs } from './assets';
+
 export const SKIN_FORMAT = 1;
 
 export type SkinMode = 'light' | 'dark';
@@ -49,7 +51,7 @@ export const SKIN_STATES: readonly SkinState[] = ['hover', 'selected', 'pressed'
 
 /** 零件可以更改的内容。 */
 export type SkinProperty = 'fill' | 'text' | 'border' | 'shape' | 'image' | 'texture' | 'marks' | 'shadow' | 'font' | 'pad'
-  | 'place' | 'thickness' | 'spinner' | 'label' | 'effects' | 'motion' | 'blur' | 'frame';
+  | 'place' | 'thickness' | 'spinner' | 'label' | 'effects' | 'motion' | 'blur' | 'frame' | 'symbol';
 /** 有独立外框的元件。 */
 const BOX = ['fill', 'text', 'border', 'shape', 'image', 'texture', 'marks', 'shadow', 'font'] as const;
 /** 占满一条边或一整行的区域，外形由布局决定；border 只改分隔线颜色。 */
@@ -64,8 +66,8 @@ const ACTIVE = [...BOX, 'motion'] as const;
 /** 登录页的背景。启用后不再显示面板默认的光晕。 */
 const LOGIN = ['fill', 'texture', 'marks', 'place', 'effects'] as const;
 
-/** 标记：fill 为字母或三角的颜色，border 为描边，label 为“有新版本”显示的文字。 */
-const SIGN = ['fill', 'border', 'motion'] as const;
+/** 标记：fill 为字母或三角的颜色，border 为描边，label 为“有新版本”显示的文字，symbol 为代替文字或三角的自带图形。 */
+const SIGN = ['fill', 'border', 'motion', 'symbol'] as const;
 
 interface PartSpec { allows: readonly SkinProperty[]; states: readonly SkinState[] }
 
@@ -136,7 +138,14 @@ export type Corner = 'tl' | 'tr' | 'br' | 'bl';
 
 export interface SkinGradient { from: string; to: string; angle: number }
 export interface SkinBorder { color: string; width: number }
-export interface SkinShape { style: 'round' | 'cut' | 'pill'; corners: [number, number, number, number] }
+export interface SkinShape {
+  /** custom 使用自带图形的轮廓，见 plate。 */
+  style: 'round' | 'cut' | 'pill' | 'custom'; corners: [number, number, number, number]; plate?: SkinPlate;
+}
+/** 自带图形作为元件外形：height 为图形原本的高度，slice 依次为上、右、下、左不拉伸的部分，单位都是像素。 */
+export interface SkinPlate { figure: SkinFigure; height: number; slice: [number, number, number, number] }
+/** 外形由裁切形成：阴影、外圈的焦点框与发光会一起被裁掉。 */
+export const clipped = (shape: SkinShape | undefined): boolean => shape?.style === 'cut' || shape?.style === 'custom';
 export interface SkinImage { src: string; slice: [number, number, number, number]; scale: number }
 export type SkinPattern = 'dots' | 'grid' | 'lattice' | 'stripes' | 'hatch' | 'cross' | 'checker' | 'contour' | 'halftone';
 /** 各种底纹的 [最小, 最大, 默认] 大小。 */
@@ -149,13 +158,17 @@ export const HALFTONE_ROWS = 14;
 export type SkinTexture =
   | { kind: Exclude<SkinPattern, 'halftone'>; color: string; size: number }
   | { kind: 'halftone'; color: string; size: number; side: 'top' | 'bottom' }
+  /** 重复排列的自带图形：size 为高度，gap 为间隔，stagger 时单双行错开半格。 */
+  | { kind: 'shape'; figure: SkinFigure; color: string; size: number; gap: number; rotate: number; stagger: boolean }
   /** cover 铺满整个零件，只显示一张；tile 平铺。 */
   | { kind: 'image'; src: string; scale: number; fit: 'tile' | 'cover' };
 export const FACES = ['bold', 'mono', 'line'] as const;
+/** 随面板附带的字形，或皮肤自带的字体。 */
+export type SkinFace = (typeof FACES)[number] | SkinGlyphs;
 export interface SkinTextMark {
   kind: 'text'; text: string; at: Corner; size: number; color: string;
   /** bold 为粗体，mono 为等宽字体，line 为细线字母。 */
-  face: (typeof FACES)[number];
+  face: SkinFace;
   /** 描边粗细；0 为实心，细线字母则使用默认粗细。 */
   outline: number;
   /** 字母宽度的倍率。 */
@@ -170,6 +183,20 @@ export interface SkinIndexMark {
   /** 页码的颜色；其余文字使用 ink。 */
   color: string; ink: string;
   label: string; x: number; y: number;
+  /** 自带的字体，没有时为粗体；“// 01 / 38”一直是细线字母。 */
+  face?: SkinGlyphs;
+}
+/** 自带图形可以放的位置：四角、四边的中间与正中。 */
+export const SPOTS = ['tl', 'top', 'tr', 'left', 'center', 'right', 'bl', 'bottom', 'br'] as const;
+export type Spot = (typeof SPOTS)[number];
+export interface SkinShapeMark {
+  kind: 'shape'; figure: SkinFigure; at: Spot;
+  /** 图形的高度，宽度按比例。 */
+  size: number; color: string;
+  /** 描边粗细；0 为填满，线条图形则使用原本的粗细。 */
+  outline: number; rotate: number;
+  /** 与所在边的距离；居中时为偏移。 */
+  x: number; y: number;
 }
 export type SkinMark =
   | { kind: 'bar'; side: Side; align: 'start' | 'center' | 'end'; size: number; length: number; pattern: 'solid' | 'stripes' | 'checker'; color: string }
@@ -177,7 +204,7 @@ export type SkinMark =
   | { kind: 'bracket'; at: Corner; size: number; width: number; inset: number; color: string }
   /** 从所在角向内逐渐变淡的点阵，rows 为排数。 */
   | { kind: 'dots'; at: Corner; size: number; rows: number; color: string }
-  | SkinTextMark | SkinIndexMark;
+  | SkinTextMark | SkinIndexMark | SkinShapeMark;
 export const MAX_MARKS = 8;
 /** 装饰文字里代表当前页面英文名称的写法。 */
 export const PAGE_NAME = '{page}';
@@ -220,6 +247,8 @@ export interface SkinMotion {
   grow?: number;
   /** “有新版本”的标记依次闪过的第二种颜色，color 为第一种。 */
   next?: string;
+  /** drive：英文使用的自带字体。 */
+  face?: SkinGlyphs;
 }
 /** 各种动效一轮的秒数。来回变化的动效以单程计算。 */
 export const MOTION_SECONDS: Record<SkinMotion['kind'], number> = { wipe: 0.28, glow: 0.25, pulse: 1.8, pop: 0.85, drive: 0.85, halo: 0.85, tip: 1.6, march: 0.83, hop: 1.5 };
@@ -243,22 +272,23 @@ export const DICE = ['all', 'd20', 'd12', 'd10', 'd8', 'd6', 'd4'] as const;
 export type SkinEffect =
   /** 底纹向一个方向匀速移动，speed 为每秒像素数。图片与渐变网点不移动。 */
   | { kind: 'drift'; to: (typeof DRIFTS)[number]; speed: number }
-  /** count 为每百万平方像素的粒子数。 */
-  | { kind: 'particles'; style: (typeof PARTICLES)[number]; shape: 'dot' | 'square'; color: string; size: number; count: number; speed: number }
+  /** count 为每百万平方像素的粒子数。shape 为自带图形时，图形的高度是 size 的两倍。 */
+  | { kind: 'particles'; style: (typeof PARTICLES)[number]; shape: 'dot' | 'square' | SkinFigure; color: string; size: number; count: number; speed: number }
   /** 横向缓慢移动的一行大字；size 为字高，y 为垂直位置的百分比，超出 0–100 时会被裁掉一部分。停止特效后保持不动。 */
-  | { kind: 'marquee'; text: string; color: string; size: number; stretch: number; y: number; to: 'left' | 'right'; speed: number }
+  | { kind: 'marquee'; text: string; color: string; size: number; stretch: number; y: number; to: 'left' | 'right'; speed: number; face?: SkinGlyphs }
   /**
    * 斜排的大字、短句与图形，成组移动；size 为最大一行的字高，angle 为倾斜的度数，lines 依次替换默认的短句，
-   * figures 为 false 时不穿插图形。
+   * figures 为 false 时不穿插图形，shapes 为代替默认图形的自带图形。
    */
-  | { kind: 'bands'; text: string; color: string; size: number; speed: number; angle: number; to: 'left' | 'right'; figures: boolean; lines?: string[] }
+  | { kind: 'bands'; text: string; color: string; size: number; speed: number; angle: number; to: 'left' | 'right'; figures: boolean; lines?: string[];
+    shapes?: SkinFigure[]; face?: SkinGlyphs }
   /**
    * 切换页面时的过场，只用于页面：三层色块依次扫过，横带显示新页面的英文名称。
    * color、next、last 依次为三层的颜色；stripes 为斜线的间隔，0 为没有斜线，angle 为斜线的角度；
    * band 与 ink 为横带与文字的颜色；seconds 为全长。
    */
   | { kind: 'sweep'; color: string; next: string; last: string; seconds: number; to: 'left' | 'right'; edge: (typeof SWEEP_EDGES)[number]; stripes: number; angle: number;
-    name: boolean; band: string; ink: string }
+    name: boolean; band: string; ink: string; face?: SkinGlyphs }
   /** 由粒子聚成、缓慢旋转的骰子；size 为直径，x 与 y 为中心位置的百分比，seconds 为旋转一圈所需的时间。停止特效后保持不动。 */
   | { kind: 'figure'; shape: (typeof DICE)[number]; color: string; size: number; x: number; y: number; seconds: number };
 /** 过场色块两侧的形状：箭头形、斜边、直边。 */
@@ -270,7 +300,12 @@ export const EFFECT_KINDS = ['drift', 'particles', 'marquee', 'bands', 'figure',
 export const effectsOf = (part: string): readonly string[] => EFFECT_KINDS.filter((kind) => kind !== 'sweep' || part === 'page');
 /** 载入动画：圆环、方块、旋转的方框、细线上移动的标记；rise 只有文字，逐个字母升起再退场。 */
 export const SPINNERS = ['ring', 'blocks', 'diamond', 'line', 'bar', 'pill', 'bracket', 'rise'] as const;
-export type Spinner = (typeof SPINNERS)[number];
+/** 自带图形作为载入动画：spin 旋转，swing 左右摆动，beat 放大缩小，bounce 上下跳动，flip 左右翻转。 */
+export const SPIN_MOVES = ['spin', 'swing', 'beat', 'bounce', 'flip'] as const;
+/** 各种动作一轮的秒数；来回变化的以单程计算。 */
+export const SPIN_SECONDS: Record<(typeof SPIN_MOVES)[number], number> = { spin: 1.6, swing: 0.7, beat: 0.7, bounce: 0.45, flip: 1.6 };
+export interface SkinSpinner { kind: 'shape'; figure: SkinFigure; size: number; move: (typeof SPIN_MOVES)[number]; seconds: number }
+export type Spinner = (typeof SPINNERS)[number] | SkinSpinner;
 /** 载入动画下方的文字，用字母轮廓绘制。 */
 export type SkinLabel = Pick<SkinTextMark, 'text' | 'face' | 'size' | 'outline' | 'stretch' | 'spacing' | 'italic'>;
 /** “有新版本”没有另外指定文字时的样子；大小由所在位置决定，不使用 size。 */
@@ -283,6 +318,8 @@ export const FRAMES = ['reel', 'wide'] as const;
 export interface SkinFrame {
   kind: (typeof FRAMES)[number]; color: string; text: string; width: number; vents: boolean; arrow: boolean;
   src?: string; size: number; x: number; y: number; rotate: number;
+  /** text 使用的自带字体。 */
+  face?: SkinGlyphs;
 }
 export const PLACES = ['left', 'center', 'right'] as const;
 /** 装饰文字可以使用的字符；其余字符会被去掉。 */
@@ -316,6 +353,8 @@ export interface SkinBox {
   blur?: number;
   /** 登录卡片的外框。 */
   frame?: SkinFrame | null;
+  /** 代替标记默认样子的自带图形。 */
+  symbol?: SkinFigure;
 }
 
 export interface Skin {

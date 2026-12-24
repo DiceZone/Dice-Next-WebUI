@@ -1,6 +1,6 @@
 import type { SkinSource } from './pack';
 import {
-  DICE, DRIFTS, DRIVE_SPEED, FACES, grows, HOP_NEXT, MOTION_GROW, MOTION_SECONDS, motionColor, NAMED_PARTS, PARTICLES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_PART_NAMES, SKIN_PARTS, SWEEP_EDGES, TEXTURE_SIZES, type Skin, type SkinIssue, type SkinMode, type SkinMotion, type SkinPart, type SkinProperty, type SkinState,
+  DICE, DRIFTS, DRIVE_SPEED, FACES, grows, HOP_NEXT, MOTION_GROW, MOTION_SECONDS, motionColor, NAMED_PARTS, PARTICLES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_PART_NAMES, SKIN_PARTS, SPIN_MOVES, SPIN_SECONDS, SPOTS, SWEEP_EDGES, TEXTURE_SIZES, type Skin, type SkinIssue, type SkinMode, type SkinMotion, type SkinPart, type SkinProperty, type SkinState,
 } from './spec';
 
 /** 皮肤编辑器读写 skin.json 原文的方法。原文里不认识的内容一律保留。 */
@@ -41,12 +41,19 @@ export type Field =
   /** 每行一句。 */
   | { key: string; kind: 'lines' }
   | { key: string; kind: 'number'; min: number; max: number; step?: number; fallback: number; label?: string }
-  | { key: string; kind: 'choice'; options: readonly string[]; fallback: string; label?: string }
+  /** custom 时另外列出皮肤自带的图形或字体，值写成“@名称”。 */
+  | { key: string; kind: 'choice'; options: readonly string[]; fallback: string; label?: string; custom?: 'shapes' | 'fonts' }
+  /** 自带图形的多选。 */
+  | { key: string; kind: 'shapes' }
   | { key: string; kind: 'image'; optional?: boolean };
 const number = (key: string, min: number, max: number, fallback: number, step = 1): Field => ({ key, kind: 'number', min, max, fallback, step });
 /** 以百分比表示的位置。 */
 const percent = (key: 'x' | 'y', min: number, max: number, fallback: number): Field => ({ key, kind: 'number', min, max, fallback, label: `${key}_percent` });
 const choice = (key: string, options: readonly string[], fallback: string): Field => ({ key, kind: 'choice', options, fallback });
+/** 字形：附带的几种，或皮肤自带的字体。 */
+const face = (options: readonly string[], fallback: string): Field => ({ key: 'face', kind: 'choice', options, fallback, custom: 'fonts' });
+/** 皮肤自带的图形。 */
+export const SHAPE: Field = { key: 'shape', kind: 'choice', options: [], fallback: '', label: 'figure', custom: 'shapes' };
 const color = (key = 'color', fallback?: string): Field => ({ key, kind: 'color', fallback });
 const flag = (key: string, fallback = false): Field => ({ key, kind: 'flag', fallback });
 /** 移动的方向。 */
@@ -62,24 +69,26 @@ export const MARK_FIELDS: Record<string, { fields: Field[]; initial: Json }> = {
   bracket: { fields: [choice('at', CORNERS, 'tl'), number('size', 4, 48, 12), number('width', 1, 6, 2), number('inset', 0, 24, 0), color()],
     initial: { kind: 'bracket', at: 'tl', size: 12, width: 2, color: '$primary' } },
   dots: { fields: [choice('at', CORNERS, 'tr'), number('size', 4, 24, 8), number('rows', 6, 60, 28), color()], initial: { kind: 'dots', at: 'tr', color: '$foreground/25' } },
-  text: { fields: [{ key: 'text', kind: 'text' }, choice('face', FACES, 'bold'), choice('at', CORNERS, 'br'), number('size', 6, 160, 24), number('outline', 0, 4, 0, 0.5), number('stretch', 0.5, 1.6, 1, 0.05),
+  shape: { fields: [SHAPE, { key: 'at', kind: 'choice', options: SPOTS, fallback: 'br', label: 'spot' }, number('size', 4, 800, 32), number('rotate', -180, 180, 0), number('x', -400, 400, 0), number('y', -400, 400, 0), number('outline', 0, 12, 0, 0.5), color()],
+    initial: { kind: 'shape', at: 'br', size: 32, color: '$primary' } },
+  text: { fields: [{ key: 'text', kind: 'text' }, face(FACES, 'bold'), choice('at', CORNERS, 'br'), number('size', 6, 160, 24), number('outline', 0, 4, 0, 0.5), number('stretch', 0.5, 1.6, 1, 0.05),
     number('spacing', 0, 1, 0, 0.01), choice('rotate', ['0', '90', '-90'], '0'), number('x', -64, 64, 0), number('y', -64, 64, 0), flag('italic'), color()],
   initial: { kind: 'text', text: 'DICE!NEXT', at: 'br', size: 24, color: '$foreground/12' } },
-  index: { fields: [choice('at', CORNERS, 'tr'), number('size', 24, 200, 72), number('x', -64, 64, 0), number('y', -64, 64, 0), { key: 'label', kind: 'text' }, color(), color('ink')],
+  index: { fields: [choice('at', CORNERS, 'tr'), number('size', 24, 200, 72), number('x', -64, 64, 0), number('y', -64, 64, 0), { key: 'label', kind: 'text' }, face(['bold'], 'bold'), color(), color('ink')],
     initial: { kind: 'index', at: 'tr', size: 72, color: '$primary', ink: '$foreground', label: 'DICE!NEXT' } },
 };
-/** 只有页首与登录页有页面名称与页码。 */
-export const markKinds = (part: EditablePart): string[] => Object.keys(MARK_FIELDS).filter((kind) => kind !== 'index' || NAMED_PARTS.includes(part));
+/** 只有页首与登录页有页面名称与页码；没有自带图形时不能添加图形。 */
+export const markKinds = (part: EditablePart, shapes: boolean): string[] => Object.keys(MARK_FIELDS).filter((kind) => (kind === 'index' ? NAMED_PARTS.includes(part) : kind !== 'shape' || shapes));
 export const EFFECT_FIELDS: Record<string, { fields: Field[]; initial: Json }> = {
-  bands: { fields: [{ key: 'text', kind: 'text' }, { key: 'lines', kind: 'lines' }, number('size', 48, 640, 120), number('speed', 2, 60, 14), number('angle', -45, 45, 14), toward(SIDES), flag('figures', true), color()],
+  bands: { fields: [{ key: 'text', kind: 'text' }, { key: 'lines', kind: 'lines' }, face(['bold'], 'bold'), number('size', 48, 640, 120), number('speed', 2, 60, 14), number('angle', -45, 45, 14), toward(SIDES), flag('figures', true), { key: 'shapes', kind: 'shapes' }, color()],
     initial: { kind: 'bands', text: 'DICE!NEXT', color: '$foreground/8' } },
   sweep: { fields: [number('seconds', 0.4, 2, 0.8, 0.1), toward(SIDES), choice('edge', SWEEP_EDGES, 'arrow'), number('stripes', 0, 40, 0), number('angle', 0, 180, 40),
-    color(), color('next', '$primary'), color('last', '$background'), flag('name', true), color('band', '#000000'), { key: 'ink', kind: 'color', fallback: '#FFFFFF', label: 'name_ink' }],
+    color(), color('next', '$primary'), color('last', '$background'), flag('name', true), face(['bold'], 'bold'), color('band', '#000000'), { key: 'ink', kind: 'color', fallback: '#FFFFFF', label: 'name_ink' }],
   initial: { kind: 'sweep', color: '$primary', next: '$secondary', last: '$background', stripes: 8 } },
   drift: { fields: [toward(DRIFTS), number('speed', 2, 60, 8)], initial: { kind: 'drift', to: 'left', speed: 8 } },
-  particles: { fields: [choice('style', PARTICLES, 'float'), choice('shape', ['dot', 'square'], 'dot'), number('size', 1, 8, 2, 0.5), number('count', 5, 150, 40), number('speed', 2, 120, 16), color()],
+  particles: { fields: [choice('style', PARTICLES, 'float'), { key: 'shape', kind: 'choice', options: ['dot', 'square'], fallback: 'dot', custom: 'shapes' }, number('size', 1, 40, 2, 0.5), number('count', 5, 150, 40), number('speed', 2, 120, 16), color()],
     initial: { kind: 'particles', style: 'float', color: '$primary/40' } },
-  marquee: { fields: [{ key: 'text', kind: 'text' }, number('size', 60, 640, 220), number('stretch', 0.5, 1.6, 1, 0.05), percent('y', -50, 150, 100), toward(SIDES), number('speed', 2, 60, 14), color()],
+  marquee: { fields: [{ key: 'text', kind: 'text' }, face(['bold'], 'bold'), number('size', 60, 640, 220), number('stretch', 0.5, 1.6, 1, 0.05), percent('y', -50, 150, 100), toward(SIDES), number('speed', 2, 60, 14), color()],
     initial: { kind: 'marquee', text: 'DICE!NEXT', color: '$foreground/5' } },
   figure: { fields: [choice('shape', DICE, 'all'), number('size', 120, 900, 480), percent('x', 0, 100, 50), percent('y', 0, 100, 50), number('seconds', 8, 90, 24), color()],
     initial: { kind: 'figure', shape: 'all', color: '$foreground/60' } },
@@ -92,21 +101,26 @@ export function motionFields(part: EditablePart, kind: SkinMotion['kind']): Fiel
     ...(part === 'sign.new' ? [color('next', HOP_NEXT)] : []),
     number('seconds', 0.2, 6, MOTION_SECONDS[kind], 0.05),
     ...((kind === 'pop' || kind === 'drive') && grows(part) ? [number('grow', 0, 15, MOTION_GROW[tab ? 'tab' : 'button'], 0.5)] : []),
-    ...(speed ? [number('speed', 4, 120, DRIVE_SPEED.words), flag('words', true)] : []),
+    ...(speed ? [number('speed', 4, 120, DRIVE_SPEED.words), flag('words', true), face(['bold'], 'bold')] : []),
     ...(tab ? [flag('plate', true), flag('caps', true)] : []),
   ];
 }
 /** 登录卡片的外框与图案。 */
-export const frameFields = (kind: string): Field[] => [{ key: 'width', kind: 'number', min: 480, max: 960, fallback: 704, step: 8, label: 'card_width' }, ...(kind === 'reel' ? [{ key: 'text', kind: 'text' } as Field, color('color', '#262626'), flag('vents', true), flag('arrow', true)] : []),
+export const frameFields = (kind: string): Field[] => [{ key: 'width', kind: 'number', min: 480, max: 960, fallback: 704, step: 8, label: 'card_width' }, ...(kind === 'reel' ? [{ key: 'text', kind: 'text' } as Field, face(['bold'], 'bold'), color('color', '#262626'), flag('vents', true), flag('arrow', true)] : []),
   { key: 'src', kind: 'image', optional: true }, number('size', 120, 800, 420), number('x', -400, 400, -96), number('y', -400, 400, -104), number('rotate', -45, 45, 0)];
 /** “有新版本”的文字；大小由所在位置决定。 */
-export const SIGN_FIELDS: Field[] = [{ key: 'text', kind: 'text' }, choice('face', ['bold', 'mono'], 'bold'), number('stretch', 0.5, 1.6, 1, 0.05), number('spacing', 0, 1, 0, 0.01), flag('italic')];
+export const SIGN_FIELDS: Field[] = [{ key: 'text', kind: 'text' }, face(['bold', 'mono'], 'bold'), number('stretch', 0.5, 1.6, 1, 0.05), number('spacing', 0, 1, 0, 0.01), flag('italic')];
 /** 载入动画下方的文字。 */
-export const LABEL_FIELDS: Field[] = [{ key: 'text', kind: 'text' }, choice('face', FACES, 'line'), number('size', 6, 32, 9), number('stretch', 0.5, 1.6, 1, 0.05),
+export const LABEL_FIELDS: Field[] = [{ key: 'text', kind: 'text' }, face(FACES, 'line'), number('size', 6, 32, 9), number('stretch', 0.5, 1.6, 1, 0.05),
   number('spacing', 0, 1, 0.32, 0.01), number('outline', 0, 2, 0, 0.5), flag('italic')];
 export const textureFields = (kind: string): Field[] => (kind === 'image'
   ? [{ key: 'src', kind: 'image' }, choice('fit', ['tile', 'cover'], 'tile'), number('scale', 1, 4, 1, 0.5)]
+  : kind === 'shape' ? [SHAPE, number('size', 6, 400, 32), number('gap', 0, 400, 16), number('rotate', -180, 180, 0), flag('stagger', true), color()]
   : [number('size', ...(TEXTURE_SIZES[kind as keyof typeof TEXTURE_SIZES] ?? [3, 64, 12])), ...(kind === 'halftone' ? [choice('side', ['bottom', 'top'], 'bottom')] : []), color()]);
+/** 自带图形作为载入动画。 */
+export const spinnerFields = (move: string): Field[] => [SHAPE, choice('move', SPIN_MOVES, 'spin'), number('size', 12, 240, 48), number('seconds', 0.2, 6, SPIN_SECONDS[move as (typeof SPIN_MOVES)[number]] ?? SPIN_SECONDS.spin, 0.05)];
+/** 自带图形作为元件外形；四边不拉伸的部分另外填写。 */
+export const PLATE_FIELDS: Field[] = [SHAPE, { key: 'height', kind: 'number', min: 8, max: 400, fallback: 40, label: 'plate_height' }];
 export const GRADIENT_FIELDS: Field[] = [color('from'), color('to'), number('angle', 0, 360, 180)];
 export const BORDER_FIELDS: Field[] = [number('width', 0.5, 4, 1, 0.5), color()];
 export const SHADOW_FIELDS: Field[] = [number('x', -16, 16, 0), number('y', -16, 16, 0), number('blur', 0, 48, 0), color()];
@@ -156,7 +170,7 @@ export type IssueTarget = { tab: 'info' } | { tab: 'images' } | { tab: 'colors';
 /** 问题对应到编辑器里的位置；对应不到时返回 null。 */
 export function issueTarget({ path }: SkinIssue): IssueTarget | null {
   if (path === 'id' || path === 'name' || path === 'format') return { tab: 'info' };
-  if (path.startsWith('images/')) return { tab: 'images' };
+  if (path.startsWith('images/') || /^(?:shapes|fonts)(?:\.|$)/.test(path)) return { tab: 'images' };
   const colors = /^colors(?:\.(light|dark))?/.exec(path);
   if (colors) return { tab: 'colors', mode: (colors[1] as SkinMode | undefined) ?? 'light' };
   // 名称里含点号，取最长的一个。

@@ -117,7 +117,7 @@ function figure({ shape, size, x: left, y: top, seconds }: Effect<'figure'>, sti
 }
 
 function particles({ style, shape, size, count, speed }: Effect<'particles'>): Draw {
-  const items: Particle[] = [];
+  const items: Particle[] = [], figure = typeof shape === 'object' ? shape : null, outline = figure && new Path2D(figure.path);
   const wrap = (value: number, limit: number) => (value < -size ? limit + size : value > limit + size ? -size : value);
   const move = (item: Particle, width: number, height: number, seconds: number) => {
     const step = speed * item.depth * seconds;
@@ -144,12 +144,22 @@ function particles({ style, shape, size, count, speed }: Effect<'particles'>): D
         context.beginPath(); context.moveTo(items[i].x, items[i].y); context.lineTo(items[j].x, items[j].y); context.stroke();
       }
     }
-    for (const { x, y, depth } of items) {
+    for (const { x, y, angle, depth } of items) {
       const side = size * depth;
       // 上浮的粒子在接近顶部时淡出，飘落的在接近底部时淡出。
       const fade = style === 'rise' ? y / height : style === 'fall' ? 1 - y / height : 1;
       context.globalAlpha = depth * Math.min(1, Math.max(0, fade * 2));
-      if (shape === 'square') context.fillRect(x - side, y - side, side * 2, side * 2);
+      if (figure && outline) {
+        // 上升与落下时左右摇摆，漂浮时朝着移动的方向。
+        const scale = (side * 2) / 1000;
+        context.save();
+        context.translate(x, y);
+        context.rotate(style === 'rise' || style === 'fall' ? Math.sin(angle) * 0.6 : angle);
+        context.scale(scale, scale);
+        context.translate(-figure.width / 2, -500);
+        if (figure.line) { context.lineWidth = figure.line; context.lineCap = context.lineJoin = 'round'; context.stroke(outline); } else context.fill(outline);
+        context.restore();
+      } else if (shape === 'square') context.fillRect(x - side, y - side, side * 2, side * 2);
       else { context.beginPath(); context.arc(x, y, side, 0, Math.PI * 2); context.fill(); }
     }
   };

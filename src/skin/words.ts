@@ -1,7 +1,7 @@
 import i18n from 'i18next';
 import type { CSSProperties } from 'react';
 import { WORDS_HEIGHT, wordsLayer } from './draw';
-import { drawableText } from './parse';
+import { drawableText, type SkinGlyphs } from './assets';
 import { DRIVE_SPEED } from './spec';
 
 /** 主按钮底纹里的英文最多的字数。 */
@@ -32,15 +32,18 @@ export function buttonWords(label: string, language = i18n.resolvedLanguage ?? i
   return text.length <= LONGEST ? text : text.slice(0, text.lastIndexOf(' ', LONGEST)).trim();
 }
 
-const styles = new Map<string, CSSProperties>();
-export function wordsStyle(label: string): CSSProperties | undefined {
+/** 附带的粗体，与各套自带字体各自保存画好的结果。 */
+const styles = new Map<string, CSSProperties>(), own = new WeakMap<SkinGlyphs, Map<string, CSSProperties>>();
+export function wordsStyle(label: string, face?: SkinGlyphs): CSSProperties | undefined {
   const words = buttonWords(label);
   if (!words) return undefined;
-  let style = styles.get(words);
+  const drawn = face ? own.get(face) ?? new Map<string, CSSProperties>() : styles;
+  if (face) own.set(face, drawn);
+  let style = drawn.get(words);
   if (!style) {
-    const [url, period] = wordsLayer(words);
+    const [url, period] = wordsLayer(words, face);
     style = { '--dn-words': url, '--dn-words-w': `${period}px`, '--dn-words-h': `${WORDS_HEIGHT}px`, '--dn-words-t': `calc(${period}s/var(--dn-words-v,${DRIVE_SPEED.words}))`, '--dn-words-mask': 'none' } as CSSProperties;
-    styles.set(words, style);
+    drawn.set(words, style);
   }
   return style;
 }

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Download, ImagePlus, Moon, Play, Redo2, RotateCcw, Save, Sun, SwatchBook, Trash2, Undo2 } from 'lucide-react';
+import { ArrowLeft, Download, Moon, Play, Redo2, RotateCcw, Save, Sun, SwatchBook, Undo2 } from 'lucide-react';
+import { SkinAssetsEditor } from '@/components/skin/skin-assets';
 import { HexInput, type FieldContext } from '@/components/skin/skin-fields';
 import { SkinPartEditor } from '@/components/skin/skin-part-editor';
 import { PREVIEW_WIDTHS, SkinPreview } from '@/components/skin/skin-preview';
 import { EditorSelect } from '@/components/adapter/qq-editor-shared';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { WarningIcon } from '@/components/ui/warning-icon';
 import { Card, CardContent } from '@/components/ui/card';
@@ -22,13 +22,14 @@ import { useFormLeaveGuard } from '@/hooks/use-form-leave-guard';
 import { useToast } from '@/hooks/use-toast';
 import { saveDownload } from '@/lib/app-bridge';
 import { compileById, useActiveSkin } from '@/skin/active';
+import { isAssetName } from '@/skin/assets';
 import { skinExtras } from '@/skin/compile';
 import { useMotionToggle } from '@/skin/motion';
 import {
   blankSource, EDITABLE_PARTS, type EditablePart, freeId, getIn, isGroup, isJson, issueKey, issueTarget, joinSentences, type Json, partKey, partSpec, setIn, showState,
 } from '@/skin/edit';
 import { compileSource, listSkins, loadSkin, removeSkin, saveSkin, USER_PREFIX } from '@/skin/library';
-import { buildPack, checkSource, PACK_LIMITS, PackError, packName, readImage, type SkinSource, usedImages } from '@/skin/pack';
+import { buildPack, checkSource, PACK_LIMITS, packName, type SkinSource, usedImages } from '@/skin/pack';
 import { COLOR_FALLBACKS, DEFAULT_COLORS, SKIN_COLOR_KEYS, SKIN_MODES, type Skin, type SkinIssue, type SkinMode, type SkinState } from '@/skin/spec';
 
 const LANGUAGES = [['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文'], ['en', 'English'], ['ja', '日本語']] as const;
@@ -53,6 +54,7 @@ function useDraft() {
 }
 
 const NO_EXTRAS = {};
+const assetNames = (table: unknown): string[] => (isJson(table) ? Object.keys(table).filter(isAssetName) : []);
 
 export function SkinEditorPage() {
   const { t, i18n } = useTranslation();
@@ -68,7 +70,6 @@ export function SkinEditorPage() {
   const [part, showPart] = useState<EditablePart>('button.primary'), [scene, setScene] = useState<'panel' | 'login'>('panel'), [play, setPlay] = useState(0), [state, setState] = useState<SkinState | null>(null);
   const [wantedMode, setMode] = useState<SkinMode>(() => (typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light'));
   const [device, setDevice] = useState<keyof typeof PREVIEW_WIDTHS>(() => (window.innerWidth < 640 ? 'phone' : 'desktop'));
-  const imageInput = useRef<HTMLInputElement>(null);
   /** 选择登录页的元件时，预览随之切换。 */
   const setPart = (next: EditablePart) => { showPart(next); if (next !== 'loading') setScene(next.startsWith('login') ? 'login' : 'panel'); };
   const setActive = useActiveSkin((store) => store.set), activeId = useActiveSkin((store) => store.skin?.id);
@@ -139,24 +140,6 @@ export function SkinEditorPage() {
   };
   const exportPack = () => { if (source && checked.skin) void saveDownload(buildPack(source), packName(checked.skin)); };
 
-  const addImages = async (files: FileList | null) => {
-    if (!files?.length || !source) return;
-    const added: Record<string, string> = {};
-    let total = Object.values(source.images).reduce((sum, url) => sum + url.length * 0.75, 0);
-    try {
-      for (const file of Array.from(files)) {
-        const name = `images/${file.name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[^a-z0-9]+/, '').replace(/\.jpe?g$/, '.jpg').slice(-80) || 'image.png'}`;
-        if (!/\.(?:png|webp|jpg)$/.test(name) || file.size > PACK_LIMITS.image) throw new PackError('image', file.name);
-        added[name] = await readImage(new Uint8Array(await file.arrayBuffer()), file.name);
-        total += file.size;
-      }
-      if (total > PACK_LIMITS.images || Object.keys({ ...source.images, ...added }).length > PACK_LIMITS.count) { toast({ variant: 'destructive', title: t('skin_editor.image_limit') }); return; }
-      change((current) => ({ ...current, images: { ...current.images, ...added } }), `images.${Object.keys(added).join()}`);
-    } catch (error) {
-      toast({ variant: 'destructive', title: t('common.upload_fail'), description: error instanceof PackError ? t(`skin_editor.pack_${error.problem}`, { detail: error.detail }) : String(error) });
-    } finally { if (imageInput.current) imageInput.current.value = ''; }
-  };
-
   const goTo = (issue: SkinIssue) => {
     const target = issueTarget(issue);
     if (!target) { setTab('code'); return; }
@@ -175,7 +158,8 @@ export function SkinEditorPage() {
   if (missing) return <div className="space-y-6">{header}<Card><CardContent className="p-6 text-sm text-muted-foreground">{t('skin_editor.missing')}</CardContent></Card></div>;
   if (!source || !skin) return <div className="space-y-6">{header}</div>;
 
-  const context: FieldContext = { modes: skin.modes, mode, colors: skin.colors, images: source.images };
+  const context: FieldContext = { modes: skin.modes, mode, colors: skin.colors, images: source.images,
+    shapes: assetNames(manifest.shapes), fonts: assetNames(manifest.fonts) };
   const partValue = getIn(manifest, partPath());
   const colors = isJson(manifest.colors) ? manifest.colors : {};
   const spec = partSpec(part);
@@ -247,18 +231,8 @@ export function SkinEditorPage() {
               {getIn(manifest, ['parts', part]) !== undefined && <Button type="button" variant="outline" size="sm" onClick={() => { patch(['parts', part], undefined); setState(null); }}><RotateCcw className="mr-1.5 h-4 w-4" />{t('skin_editor.reset_part')}</Button>}
             </TabsContent>
 
-            <TabsContent value="images" className="mt-0 space-y-3">
-              <input ref={imageInput} type="file" multiple accept="image/png,image/webp,image/jpeg" className="hidden" onChange={(event) => void addImages(event.target.files)} />
-              <Button type="button" variant="outline" size="sm" onClick={() => imageInput.current?.click()}><ImagePlus className="mr-1.5 h-4 w-4" />{t('common.upload')}</Button>
-              <p className="text-xs text-muted-foreground">{t('skin_editor.image_note')}</p>
-              {Object.entries(source.images).map(([path, url]) => { const name = path.slice('images/'.length); return <div key={path} className="flex min-w-0 items-center gap-3 rounded-lg border p-2">
-                <img src={url} alt="" className="h-12 w-12 shrink-0 rounded border object-contain" />
-                <div className="min-w-0 flex-1"><p className="truncate font-mono text-xs">{name}</p><p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">{Math.max(1, Math.round((url.length * 0.75) / 1024))} KB
-                  <Badge variant={used.has(path) ? 'success' : 'neutral'}>{t(`skin_editor.image_${used.has(path) ? 'used' : 'unused'}`)}</Badge></p></div>
-                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive" aria-label={`${t('common.delete')} ${name}`} onClick={async () => {
-                  if (used.has(path) && !await dialogs.confirm({ title: t('skin_editor.image_delete', { name }), description: t('skin_editor.image_delete_desc'), confirmText: t('common.delete'), destructive: true })) return;
-                  change((current) => ({ ...current, images: Object.fromEntries(Object.entries(current.images).filter(([key]) => key !== path)) }), `images.${path}`);
-                }}><Trash2 className="h-4 w-4" /></Button></div>; })}
+            <TabsContent value="images" className="mt-0 space-y-4">
+              <SkinAssetsEditor source={source} used={used} change={change} dialogs={dialogs} />
             </TabsContent>
 
             <TabsContent value="code" className="mt-0 space-y-4">
@@ -291,15 +265,17 @@ export function SkinEditorPage() {
   </div>;
 }
 
-function ManifestCode({ value, onChange }: { value: Json; onChange: (value: Json) => void }) {
+/** 图形与字体的轮廓很长，不在这里显示；直接写进来的仍会使用。 */
+function ManifestCode({ value: { shapes, fonts, ...value }, onChange }: { value: Json; onChange: (value: Json) => void }) {
   const { t } = useTranslation();
   const [text, setText] = useState<string | null>(null), [wrong, setWrong] = useState(false);
   return <div className="space-y-1.5"><Label htmlFor="skin-json">skin.json</Label>
     <Textarea id="skin-json" rows={18} spellCheck={false} aria-invalid={wrong} className="font-mono text-xs" value={text ?? JSON.stringify(value, null, 2)}
       onChange={(event) => {
         setText(event.target.value);
-        try { const next: unknown = JSON.parse(event.target.value); setWrong(!isJson(next)); if (isJson(next)) onChange(next); } catch { setWrong(true); }
+        try { const next: unknown = JSON.parse(event.target.value); setWrong(!isJson(next)); if (isJson(next)) onChange({ ...next, ...(shapes && next.shapes === undefined ? { shapes } : {}), ...(fonts && next.fonts === undefined ? { fonts } : {}) }); } catch { setWrong(true); }
       }} onBlur={() => { if (!wrong) setText(null); }} />
+    {!!(shapes || fonts) && <p className="text-xs text-muted-foreground">{t('skin_editor.code_assets')}</p>}
     {wrong && <p role="alert" className="text-xs text-destructive">{t('skin_editor.json_error')}</p>}
   </div>;
 }

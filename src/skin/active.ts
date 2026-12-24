@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { SkinFigure, SkinGlyphs } from './assets';
 import type { PageNameMark, SkinEffects } from './compile';
 import type { SkinLabel, SkinMode } from './spec';
 
@@ -20,14 +21,18 @@ export interface ActiveSkin {
   sweep?: number;
   /** 过场里页面名称的颜色，没有时为白色。 */
   sweepInk?: string;
+  /** 页面名称使用的自带字体。 */
+  sweepFace?: SkinGlyphs;
   /** 皮肤提供的标记。 */
   signs?: ('new' | 'alert')[];
   /** “有新版本”标记的文字，没有时为 NEW!。 */
   signLabel?: SkinLabel;
+  /** 代替标记默认样子的自带图形。 */
+  symbols?: Partial<Record<'new' | 'alert', SkinFigure>>;
   /** 登录卡片有外框，text 为压印的文字。 */
-  frame?: { text: string };
-  /** 主按钮带有流动的英文。 */
-  words?: boolean;
+  frame?: { text: string; face?: SkinGlyphs };
+  /** 主按钮带有流动的英文；使用自带字体时为它的字形。 */
+  words?: true | SkinGlyphs;
   /** 对话框内容区有自己的底。 */
   dialogBody?: boolean;
   /** 逐个字母升起的载入文字。 */

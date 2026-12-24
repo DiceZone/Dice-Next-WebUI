@@ -113,7 +113,7 @@ function LoginSample({ effects }: { effects: NonNullable<SkinEffects['login']> }
 
 /** 依照实际的时间播放一次过场。 */
 function SampleSweep({ play }: { play: number }) {
-  const seconds = useSkinExtra((extras) => extras.sweep), ink = useSkinExtra((extras) => extras.sweepInk);
+  const seconds = useSkinExtra((extras) => extras.sweep), ink = useSkinExtra((extras) => extras.sweepInk), face = useSkinExtra((extras) => extras.sweepFace);
   const [stage, setStage] = useState<'in' | 'out' | null>(null), length = useRef(seconds);
   length.current = seconds;
   useEffect(() => {
@@ -123,7 +123,7 @@ function SampleSweep({ play }: { play: number }) {
     const timers = [window.setTimeout(() => setStage('out'), total * (COVER + HOLD) * 1000), window.setTimeout(() => setStage(null), total * (COVER + HOLD + REVEAL) * 1000)];
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, [play]);
-  return stage && <SweepLayer sweep={{ id: play, name: 'OVERVIEW', stage }} ink={ink} />;
+  return stage && <SweepLayer sweep={{ id: play, name: 'OVERVIEW', stage }} ink={ink} face={face} />;
 }
 
 function Sample({ names, effects, phone, play }: { names: readonly PageNameMark[]; effects: SkinEffects; phone: boolean; play: number }) {

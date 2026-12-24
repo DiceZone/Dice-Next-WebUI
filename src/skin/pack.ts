@@ -11,7 +11,7 @@ export interface SkinSource {
   css: string;
 }
 
-export const PACK_LIMITS = { file: 8 << 20, manifest: 256 << 10, css: 64 << 10, image: 1 << 20, images: 3 << 20, count: 64, side: 4096 };
+export const PACK_LIMITS = { file: 8 << 20, manifest: 1 << 20, css: 64 << 10, image: 1 << 20, images: 3 << 20, count: 64, side: 4096 };
 export type PackProblem = 'too_large' | 'not_pack' | 'no_manifest' | 'manifest' | 'image' | 'rejected';
 export class PackError extends Error {
   constructor(readonly problem: PackProblem, readonly detail = '', readonly issues: SkinIssue[] = []) { super(problem); }

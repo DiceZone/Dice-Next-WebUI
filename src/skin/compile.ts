@@ -1,10 +1,11 @@
 import { mix } from './color';
 import {
-  bandTiles, bracketLayer, contourLayer, crossLayer, dataUrl, dotsLayer, halftoneLayer, INDEX_SPAN, indexLayer, latticeLayer, type Layer, loaderLetters, marqueeLayer, PAGE_NAME_SPAN, pageNameHeight, paint, round, separatePageName, textLayer,
+  bandTiles, bracketLayer, contourLayer, crossLayer, dataUrl, dotsLayer, halftoneLayer, INDEX_SPAN, indexLayer, latticeLayer, type Layer, loaderLetters, marqueeLayer, PAGE_NAME_SPAN, pageNameHeight, paint, round, separatePageName, shapeLayer, shapeMask, shapeTexture, shapeTile, textLayer,
 } from './draw';
+import { plateBorder, platePolygon } from './plate';
 import {
-  type Corner, type DRIFTS, DRIVE_SPEED, LOGIN_NAME, MOTION_OFF, motionGrow, motionSeconds, PAGE_NAME, SKIN_MODES, SKIN_PART_NAMES, SKIN_STATES, type Skin, type SkinBox, type SkinColorKey, type BackdropEffect, type SkinImage, type SkinIndexMark, type SkinLabel, type SkinMark, type SkinMode, type SkinMotion,
-  type SkinPart, type SkinShape, type SkinState, type SkinTextMark,
+  clipped, type Corner, type DRIFTS, DRIVE_SPEED, LOGIN_NAME, MOTION_OFF, motionGrow, motionSeconds, PAGE_NAME, SKIN_MODES, SKIN_PART_NAMES, SKIN_STATES, type Skin, type SkinBox, type SkinColorKey, type BackdropEffect, type SkinImage, type SkinIndexMark, type SkinLabel, type SkinMark, type SkinMode, type SkinMotion,
+  type SkinPart, type SkinPlate, type SkinShape, type SkinSpinner, type SkinState, type SkinTextMark,
 } from './spec';
 
 /**
@@ -76,10 +77,11 @@ export function compileSkin(skin: Skin, assetUrl: (path: string) => string = () 
   out.push(loginRules(skin));
   perMode((mode) => frameRules(skin, mode, assetUrl));
   perMode((mode) => loadingRules(skin, mode));
-  if (skin.parts.toast?.light.normal.shape?.style === 'cut') out.push(TOAST_CLOSE);
+  if (clipped(skin.parts.toast?.light.normal.shape)) out.push(TOAST_CLOSE);
   out.push(focusRules(skin));
   if (hasMotion(skin)) out.push(`html[${MOTION_OFF}] [data-skin-backdrop]>*{animation-play-state:paused!important}html[${MOTION_OFF}] [data-effect="particles"]{display:none}`);
-  return out.filter(Boolean).join('\n');
+  const plates = plateRules(skin);
+  return [plates, ...out].filter(Boolean).join('\n');
 }
 
 /** 页首里显示页面英文名称的装饰文字。文字随页面变化，由页首元件写入对应的变量。 */
@@ -98,18 +100,25 @@ export type SkinEffects = Partial<Record<(typeof BACKDROPS)[number], BackdropEff
 /** 动态背景的种类与参数。两种明暗只有颜色不同，颜色写在样式里。 */
 export function skinEffects(skin: Skin): SkinEffects {
   return Object.fromEntries(BACKDROPS.flatMap((part) => {
-    const list = playable(skin.parts[part]?.[skin.modes[0]].normal);
+    // 文字与图形已经画在样式里，不必随种类一起保存。
+    const list = playable(skin.parts[part]?.[skin.modes[0]].normal).map(({ ...effect }) => {
+      if (effect.kind === 'marquee' || effect.kind === 'bands') delete effect.face;
+      if (effect.kind === 'bands') delete effect.shapes;
+      return effect;
+    });
     return list.length ? [[part, list]] : [];
   }));
 }
 /** 样式之外，元件需要知道的内容。 */
 export const skinExtras = (skin: Skin) => {
   const mode = skin.modes[0], transition = sweepOf(skin, mode), sweep = transition?.seconds, signs = SIGNS.filter((kind) => skin.parts[`sign.${kind}`]);
-  const words = SKIN_PART_NAMES.some((part) => skin.parts[part]?.[mode].normal.motion?.words);
+  const drives = SKIN_PART_NAMES.map((part) => skin.parts[part]?.[mode].normal.motion).filter((motion) => motion?.words);
+  const symbols = Object.fromEntries(SIGNS.flatMap((kind) => { const symbol = skin.parts[`sign.${kind}`]?.[mode].normal.symbol; return symbol ? [[kind, symbol]] : []; }));
   const signLabel = skin.parts['sign.new']?.[mode].normal.label, frame = skin.parts['login.card']?.[mode].normal.frame;
   return { names: pageNameMarks(skin), effects: skinEffects(skin), motion: hasMotion(skin),
-    ...(sweep ? { sweep } : {}), ...(transition && transition.ink !== '#FFFFFFFF' ? { sweepInk: transition.ink } : {}), ...(signs.length ? { signs } : {}),
-    ...(signLabel?.text ? { signLabel } : {}), ...(frame ? { frame: { text: frame.text } } : {}), ...(words ? { words } : {}), ...(skin.parts['dialog.body'] ? { dialogBody: true } : {}), ...(risingLabel(skin, skin.modes[0]) ? { loader: risingLabel(skin, skin.modes[0]) } : {}) };
+    ...(sweep ? { sweep } : {}), ...(transition && transition.ink !== '#FFFFFFFF' ? { sweepInk: transition.ink } : {}), ...(transition?.face ? { sweepFace: transition.face } : {}), ...(signs.length ? { signs } : {}), ...(Object.keys(symbols).length ? { symbols } : {}),
+    ...(signLabel?.text ? { signLabel } : {}), ...(frame ? { frame: { text: frame.text, ...(frame.face ? { face: frame.face } : {}) } } : {}),
+    ...(drives.length ? { words: drives.find((motion) => motion?.face)?.face ?? (true as const) } : {}), ...(skin.parts['dialog.body'] ? { dialogBody: true } : {}), ...(risingLabel(skin, skin.modes[0]) ? { loader: risingLabel(skin, skin.modes[0]) } : {}) };
 };
 const sweepOf = (skin: Skin, mode: SkinMode) => skin.parts.page?.[mode].normal.effects?.find((effect) => effect.kind === 'sweep');
 /** 顶栏会模糊下方内容，或在页面滚动后有另外的样子时，页面内容从顶栏下方经过，顶部留出同样的高度。 */
@@ -158,7 +167,7 @@ function variables(skin: Skin, mode: SkinMode): string {
   // 手写的圆角方框跟随卡片外形；切角皮肤里它们保持直角。
   const card = skin.parts.card?.[mode].normal.shape;
   if (card) {
-    const radius = card.style === 'cut' ? 0 : Math.min(16, Math.max(...card.corners));
+    const radius = clipped(card) ? 0 : Math.min(16, Math.max(...card.corners));
     // 面板以 --radius + 4px 作为卡片圆角，较小的元件再依次递减。
     list.push(`--radius:${radius - 4}px`, `--radius-2xl:${radius}px`, `--radius-3xl:${radius}px`);
   }
@@ -371,10 +380,10 @@ function signRules(part: 'sign.new' | 'sign.alert', { fill, border, motion }: Sk
   const at = `%MODE%[data-skin="${part}"]${PRIORITY}`, color = typeof fill === 'string' ? fill : fill?.from ?? 'currentColor';
   const out = [`${at}{--dn-sign:${color};--dn-sign-line:${border?.color ?? '#0000'};--dn-sign-width:${border?.width ?? 0}px${motion?.next ? `;--dn-flash:${motion.color};--dn-flash-next:${motion.next}` : ''}}`];
   if (motion) out.push(`@media (prefers-reduced-motion:no-preference){${part === 'sign.new'
-    ? `${at}${MOVING} path{animation:dn-skin-hop ${motionSeconds(motion)}s linear infinite;animation-delay:calc(var(--i)*50ms)}${at}${MOVING} g+g>path{animation-name:dn-skin-hop,dn-skin-flash}`
+    ? `${at}${MOVING} path{animation:dn-skin-hop ${motionSeconds(motion)}s linear infinite;animation-delay:calc(var(--i)*50ms)}${at}${MOVING} g:last-child>path{animation-name:dn-skin-hop,dn-skin-flash}`
     : `${at}${MOVING} g{animation:dn-skin-squash ${motionSeconds(motion)}s linear infinite}${at}${MOVING} g>g{animation-name:dn-skin-widen}`}}`);
   if (motion) out.push(...(part === 'sign.new' ? ['@keyframes dn-skin-hop{0%,38%,100%{transform:none}8%{transform:scaleY(.6)}12%{transform:scaleY(1.24)}19%{transform:scaleY(1.17)}26%{transform:scaleY(.9)}32%{transform:scaleY(1.04)}}',
-    '@keyframes dn-skin-flash{0%,11%,38%,100%{fill:var(--dn-sign)}18%{fill:var(--dn-flash)}25%{fill:#FFF}31%{fill:var(--dn-flash-next)}}']
+    '@keyframes dn-skin-flash{0%,11%,38%,100%{color:var(--dn-sign)}18%{color:var(--dn-flash)}25%{color:#FFF}31%{color:var(--dn-flash-next)}}']
     : ['@keyframes dn-skin-squash{0%,40%,100%{transform:none}6%{transform:scaleY(.92)}13%,16%{transform:scaleY(.66)}20%{transform:scale(.87,1.04)}22%{transform:scale(.8,1.15)}25%{transform:scale(.87,1.04)}29%{transform:scaleY(.81)}35.5%{transform:scale(.96,1.05)}}',
       // 三角压扁时，感叹号的一竖变宽，不随外形一起变细。
       '@keyframes dn-skin-widen{0%,20%,25%,35%,100%{transform:none}6%{transform:scaleX(1.35)}13%,16%{transform:scaleX(2.2)}29%{transform:scaleX(1.9)}}']));
@@ -427,12 +436,14 @@ function tipRules(bar: SkinBox, thickness: number | null | undefined): string[] 
     '@keyframes dn-skin-tip{0%,20%{opacity:0}100%{opacity:.8}}'];
 }
 
-/** 图块在移动方向上重复一次的距离；不能无缝移动的底纹为 0。 */
-function driftPeriod(texture: SkinBox['texture']): number {
-  if (!texture || texture.kind === 'image' || texture.kind === 'halftone') return 0;
-  return texture.kind === 'stripes' || texture.kind === 'hatch' ? round(texture.size * Math.SQRT2) : texture.kind === 'checker' ? texture.size * 2 : texture.size;
+/** 图块横向、纵向重复一次的距离；不能无缝移动的底纹返回 null。 */
+function driftPeriod(texture: SkinBox['texture']): [x: number, y: number] | null {
+  if (!texture || texture.kind === 'image' || texture.kind === 'halftone') return null;
+  if (texture.kind === 'shape') return shapeTile(texture);
+  const period = texture.kind === 'stripes' || texture.kind === 'hatch' ? round(texture.size * Math.SQRT2) : texture.kind === 'checker' ? texture.size * 2 : texture.size;
+  return [period, period];
 }
-const drifts = (box: SkinBox): boolean => !!box.effects?.some(({ kind }) => kind === 'drift') && driftPeriod(box.texture) > 0;
+const drifts = (box: SkinBox): boolean => !!box.effects?.some(({ kind }) => kind === 'drift') && !!driftPeriod(box.texture);
 /** 可以播放的动态背景；没有可以移动的底纹时，drift 不起作用。 */
 const playable = (box: SkinBox | undefined): BackdropEffect[] =>
   box?.effects?.filter((effect): effect is BackdropEffect => effect.kind !== 'sweep' && (effect.kind !== 'drift' || drifts(box))) ?? [];
@@ -467,10 +478,10 @@ function effectRules(part: (typeof BACKDROPS)[number], box: SkinBox, assetUrl: (
     }
     if (effect.kind !== 'drift') return [`${at}[data-effect="${effect.kind}"]{color:${effect.color}}`];
     const period = driftPeriod(box.texture);
-    if (!box.texture) return [];
-    const [x, y] = DIRECTIONS[effect.to];
-    const inset = [y > 0 ? -period : 0, x < 0 ? -period : 0, y < 0 ? -period : 0, x > 0 ? -period : 0].map((side) => `${side}px`).join(' ');
-    return move('drift', inset, textureLayers(box.texture, assetUrl), x * period, y * period, period / effect.speed);
+    if (!box.texture || !period) return [];
+    const [x, y] = DIRECTIONS[effect.to], [across, down] = period;
+    const inset = [y > 0 ? -down : 0, x < 0 ? -across : 0, y < 0 ? -down : 0, x > 0 ? -across : 0].map((side) => `${side}px`).join(' ');
+    return move('drift', inset, textureLayers(box.texture, assetUrl), x * across, y * down, (x ? across : down) / effect.speed);
   })];
 }
 
@@ -497,6 +508,7 @@ function backgrounds(layers: readonly Layer[]): string[] {
 /** 单色外框。胶囊形直接使用元件自己的外框，其余沿外形画成图片，粗细不影响排版。 */
 function borderPaint({ color, width }: NonNullable<SkinBox['border']>, shape: SkinBox['shape']): string[] {
   if (!shape || shape.style === 'pill') return ['border-image:none', `border-color:${color}`];
+  if (shape.plate) return ['border-color:transparent', `border-image:${plateBorder(shape.plate, color, width)}`];
   const edge = Math.ceil(Math.max(...shape.corners, 2) + width);
   return ['border-color:transparent', `border-image:${outline(shape.corners, shape.style === 'cut', width, color, edge)} ${edge} / ${edge}px stretch`];
 }
@@ -524,7 +536,7 @@ function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => 
     if (shape.style === 'pill') all.push(`border-radius:${part === 'tabs' ? '24px' : '9999px'}`, 'clip-path:none');
     else if (shape.style === 'round') all.push(`border-radius:${shape.corners.map((c) => `${c}px`).join(' ')}`, 'clip-path:none');
     else {
-      all.push('border-radius:0', `clip-path:${polygon(shape.corners)}`);
+      all.push('border-radius:0', `clip-path:${shape.plate ? `var(${plateName(shape.plate)})` : polygon(shape.corners)}`);
       // 切角会裁掉外圈的焦点框，改在元件内侧绘制。
       if (FOCUSABLE.has(part)) all.push('--tw-ring-shadow:0 0 #0000', '--tw-ring-offset-shadow:0 0 #0000');
     }
@@ -534,7 +546,7 @@ function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => 
   const pillEdge = shape?.style === 'pill' && box.border && !image &&
     (box.motion?.kind === 'drive' || box.motion?.kind === 'pop' || part === 'switch.thumb' || part === 'tabs' && box.shadow === null)
     ? `inset 0 0 0 ${box.border.width}px ${box.border.color}` : '';
-  if ((box.shadow !== undefined || pillEdge) && shape?.style !== 'cut') {
+  if ((box.shadow !== undefined || pillEdge) && !clipped(shape)) {
     const value = box.shadow ? `${box.shadow.x}px ${box.shadow.y}px ${box.shadow.blur}px ${box.shadow.color}` : '0 0 #0000';
     if (pillEdge) border.push(`--dn-edge:${pillEdge},`);
     all.push(`--tw-shadow:${value}`, `box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),${pillEdge ? 'var(--dn-edge,)' : ''}var(--tw-shadow)`);
@@ -605,7 +617,7 @@ function scrollbarRules({ normal, states }: NonNullable<Skin['parts'][SkinPart]>
   const thumb = '%MODE%::-webkit-scrollbar-thumb', rule = (selector: string, list: string[]) => (list.length ? `${selector}{${list.join(';')}}` : '');
   const color = ({ fill }: SkinBox) => (fill === undefined ? '' : fill === null ? 'transparent' : typeof fill === 'string' ? fill : fill.from);
   const look = (box: SkinBox) => [...(color(box) ? [`background-color:${color(box)}`] : []),
-    ...(box.shape ? [`border-radius:${box.shape.style === 'pill' ? 999 : box.shape.style === 'cut' ? 0 : box.shape.corners[0]}px`] : [])];
+    ...(box.shape ? [`border-radius:${box.shape.style === 'pill' ? 999 : clipped(box.shape) ? 0 : box.shape.corners[0]}px`] : [])];
   return [rule('%MODE%::-webkit-scrollbar', normal.thickness ? [`width:${normal.thickness}px`, `height:${normal.thickness}px`] : []),
     rule(thumb, look(normal)), rule(`${thumb}:hover`, states.hover ? look(states.hover) : []),
     color(normal) ? `@supports not selector(::-webkit-scrollbar){%MODE%body{scrollbar-color:${color(normal)} transparent}}` : ''];
@@ -676,7 +688,8 @@ function loadingRules(skin: Skin, mode: SkinMode): string[] {
       `${at}::before{content:"";position:absolute;inset:0;background:${[`${arm}px ${line}px`, `${line}px ${arm}px`, `${arm}px ${line}px`, `${line}px ${arm}px`].map((size) => `${ink} 0 0/${size} no-repeat`).join(',')},linear-gradient(var(--primary),var(--primary)) 0 0/${mark}px ${mark / 4}px no-repeat;`
         + `background-position:${places(`${open}px`, far)};animation:dn-skin-bracket 1.4s ease-in-out infinite alternate}`,
       `@keyframes dn-skin-bracket{to{background-position:${places('0px', '100%')}}}`);
-  } else out.push(`${at}>*{color:inherit;border-top-color:currentColor}`);
+  } else if (typeof loading.spinner === 'object') out.push(...spinRules(at, loading.spinner));
+  else out.push(`${at}>*{color:inherit;border-top-color:currentColor}`);
   if (loading.label?.text) {
     const [image, , size] = textLayer({ ...loading.label, kind: 'text', at: 'tl', x: 0, y: 0, rotate: 0, color: '#000000FF' }, loading.label.text), [width, height] = size.split(' ');
     // 文字用字母轮廓绘制，不受系统字体影响；颜色与动画相同。
@@ -685,17 +698,47 @@ function loadingRules(skin: Skin, mode: SkinMode): string[] {
   return [...out, `@media (prefers-reduced-motion:reduce){${at}::before{animation:none}}`];
 }
 
+/** 自带图形的载入动画。App 的 skin_widgets.dart 使用相同的幅度。 */
+const SPINS: Record<SkinSpinner['move'], [frames: string, timing: string]> = {
+  spin: ['to{transform:rotate(360deg)}', 'linear infinite'],
+  swing: ['from{transform:rotate(-18deg)}to{transform:rotate(18deg)}', 'ease-in-out infinite alternate'],
+  beat: ['from{transform:scale(.82)}to{transform:scale(1.06)}', 'ease-in-out infinite alternate'],
+  bounce: ['from{transform:translateY(12%) scale(1.08,.9)}to{transform:translateY(-22%)}', 'cubic-bezier(.3,.6,.4,1) infinite alternate'],
+  flip: ['to{transform:perspective(400px) rotateY(360deg)}', 'linear infinite'],
+};
+function spinRules(at: string, { figure, size, move, seconds }: SkinSpinner): string[] {
+  const [frames, timing] = SPINS[move], width = round((figure.width * size) / 1000);
+  return [`${at}>*{display:none}`,
+    `${at}::before{content:"";width:${width}px;height:${size}px;background:currentColor;mask:${shapeMask(figure)} 50%/100% 100% no-repeat;transform-origin:50% ${move === 'bounce' ? '100%' : '50%'};animation:dn-skin-turn ${seconds}s ${timing}}`,
+    `@keyframes dn-skin-turn{${frames}}`];
+}
+
 const FOCUSABLE = new Set<SkinPart>(['nav.item', 'button.primary', 'button.secondary', 'button.outline', 'button.ghost', 'button.destructive',
   'input', 'switch', 'checkbox', 'tabs.item']);
 
 /** 切角零件的焦点框：画在内侧，跟随文字颜色，任何底色上都看得见。 */
 function focusRules(skin: Skin): string {
-  const cut = [...FOCUSABLE].filter((part) => skin.parts[part]?.light.normal.shape?.style === 'cut');
+  const cut = [...FOCUSABLE].filter((part) => clipped(skin.parts[part]?.light.normal.shape));
   if (!cut.length) return '';
   return `${cut.map((part) => `[data-skin="${part}"]${PRIORITY}${KEYED}`).join(',')}{outline:2px solid currentColor;outline-offset:-4px}`;
 }
 
 /* ── 几何 ────────────────────────────────────────────────── */
+
+/** 同一个外形在各个状态里只写一次轮廓，其余引用变量。名称由内容决定。 */
+function plateName({ figure, height, slice }: SkinPlate): string {
+  let hash = 0;
+  for (const char of `${figure.path} ${figure.width} ${height} ${slice}`) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) | 0;
+  return `--skin-plate-${(hash >>> 0).toString(36)}`;
+}
+function plateRules(skin: Skin): string {
+  const plates = new Map<string, SkinPlate>();
+  for (const part of SKIN_PART_NAMES) for (const mode of SKIN_MODES) {
+    const entry = skin.parts[part]?.[mode];
+    if (entry) for (const { shape } of [entry.normal, ...Object.values(entry.states)]) if (shape?.plate) plates.set(plateName(shape.plate), shape.plate);
+  }
+  return plates.size ? `:root{${[...plates].map(([name, plate]) => `${name}:${platePolygon(plate)}`).join(';')}}` : '';
+}
 
 function polygon([tl, tr, br, bl]: SkinShape['corners']): string {
   return `polygon(${[`${tl}px 0`, `calc(100% - ${tr}px) 0`, `100% ${tr}px`, `100% calc(100% - ${br}px)`, `calc(100% - ${br}px) 100%`,
@@ -733,6 +776,7 @@ function markLayers(mark: SkinMark, pageName: string | null): Layer[] {
     return [[`var(${pageName},none)`, position, `var(${pageName}-size,0 0)`, 'no-repeat']];
   }
   if (mark.kind === 'dots') return [dotsLayer(mark)];
+  if (mark.kind === 'shape') return [shapeLayer(mark)];
   if (mark.kind === 'bracket') return [bracketLayer(mark)];
   if (mark.kind === 'corner') {
     const toward: Record<Corner, string> = { tl: 'to top left', tr: 'to top right', br: 'to bottom right', bl: 'to bottom left' };
@@ -761,6 +805,7 @@ function textureLayers(texture: NonNullable<SkinBox['texture']>, assetUrl: (path
     if (texture.fit === 'cover') return [[url, '50% 50%', 'cover', 'no-repeat']];
     return [[texture.scale === 1 ? url : `image-set(${url} ${texture.scale}x)`, '0 0', 'auto', 'repeat']];
   }
+  if (texture.kind === 'shape') return [shapeTexture(texture)];
   const { color, size } = texture, cell = `${size}px ${size}px`;
   switch (texture.kind) {
     case 'contour': return [contourLayer(color, size)];
