@@ -183,9 +183,6 @@ function motionRules(part: SkinPart, box: SkinBox, hover: SkinBox | undefined): 
       // 底色由 ::before 展开，元件自己的底色在悬停期间不变；按下时恢复正常。
       `${moving}${UNSELECTED}{transition:background-color 0s 9999s,color .2s}`, `${moving}${UNSELECTED}::before{background-size:100% 100%}`,
       `${moving}:active{transition:none}`, `${moving}:active::before{opacity:0}`);
-  } else if (motion.kind === 'shine') {
-    out.push(`${at}::after{${layer};background:linear-gradient(105deg,transparent 40%,${motion.color} 50%,transparent 60%) 100% 0/250% 100% no-repeat}`,
-      `${moving}::after{animation:dn-skin-shine 2.4s linear infinite}`, '@keyframes dn-skin-shine{to{background-position:0 0}}');
   } else {
     out.push(`${at}::before{${layer};z-index:-1;box-shadow:0 0 16px 1px ${motion.color};opacity:0;transition:opacity .25s}`,
       motion.kind === 'glow' ? `${moving}${HOVER}::before{opacity:1}` : `${moving}::before{animation:dn-skin-pulse 1.8s ease-in-out infinite alternate}`);

@@ -179,7 +179,7 @@ my-skin/
 - 其余零件可以更改除 `pad` 以外的全部内容。
 
 - `page` 与 `login` 另外可以更改 `effects`；`login` 只能更改 `fill`、`texture`、`marks`、`place`、`effects`。
-- 五种按钮、`nav.item`、`tabs.item` 与 `progress.bar` 另外可以更改 `motion`，不能写在 `states` 里。
+- 五种按钮、`nav.item` 与 `tabs.item` 另外可以更改 `motion`，不能写在 `states` 里。
 - `topbar` 另外可以更改 `blur`。
 - `scrollbar` 只能更改 `fill`、`shape`、`thickness`，套用到所有滚动条：`fill` 只使用单色，渐变取起始颜色；圆角只使用左上角的数值，
   切角按直角显示。
@@ -214,7 +214,6 @@ my-skin/
 | `wipe` | 悬停时，`states.hover` 的 `fill` 从左侧展开；不使用 `color` |
 | `glow` | 悬停时发光 |
 | `pulse` | 持续的呼吸光 |
-| `shine` | 光带持续掠过。只能用于 `progress.bar`，它也只能使用这一种 |
 
 皮肤含有动效时，面板会提供“停止特效”按钮，位置在顶栏、登录页与界面皮肤设置；选择会保存。停止后画面静止：底纹、大字与骰子停在原处，漂浮的粒子不显示；
 悬停与选中仍会变色。系统或浏览器设置了“减少动态效果”时，一律不播放。切角的元件没有外侧发光。

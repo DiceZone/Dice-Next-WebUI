@@ -98,7 +98,7 @@ export const SKIN_PARTS = {
   tooltip: { allows: BOX, states: [] },
   toast: { allows: BOX, states: [] },
   progress: { allows: [...BOX, 'thickness'], states: [] },
-  'progress.bar': { allows: ACTIVE, states: [] },
+  'progress.bar': { allows: BOX, states: [] },
   scrollbar: { allows: ['fill', 'shape', 'thickness'], states: ['hover'] },
   loading: { allows: ['text', 'spinner', 'label'], states: [] },
   login: { allows: LOGIN, states: [] },
@@ -173,11 +173,9 @@ export const SKIN_PAGES: readonly string[] = [
   'GROUPS', 'PLAYERS', 'RECORDS', 'PERMISSIONS', 'MODELS', 'AI CHAT', 'NPC', 'POLISH', 'TRANSLATE', 'KNOWLEDGE', 'SCHEDULES', 'SETTINGS',
   'WEBUI', 'SKIN', 'NOTICES', 'CLOUD', 'MCP', 'PERFORMANCE', 'FEEDBACK', 'BACKUP', 'ROADMAP', 'ABOUT', 'EXTENSIONS', 'DATA', 'CONTROL', 'LOGS',
 ];
-/** 元件的动效：wipe 悬停时底色从左侧展开，glow 悬停时发光，pulse 持续的呼吸光。进度条只有 shine：光带持续掠过。 */
+/** 元件的动效：wipe 悬停时底色从左侧展开，glow 悬停时发光，pulse 持续的呼吸光。 */
 export const MOTIONS = ['wipe', 'glow', 'pulse'] as const;
-export const BAR_MOTIONS = ['shine'] as const;
-export const motionKinds = (part: string): readonly SkinMotion['kind'][] => (part === 'progress.bar' ? BAR_MOTIONS : MOTIONS);
-export interface SkinMotion { kind: (typeof MOTIONS)[number] | (typeof BAR_MOTIONS)[number]; color: string }
+export interface SkinMotion { kind: (typeof MOTIONS)[number]; color: string }
 /** 停止特效时，网页根元素带有这个标记。 */
 export const MOTION_OFF = 'data-skin-still';
 export const DRIFTS = ['left', 'right', 'up', 'down', 'tl', 'tr', 'bl', 'br'] as const;

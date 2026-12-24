@@ -172,7 +172,6 @@ const rows: [string, string, string, string, string][] = [
   ['opt_d4', 'D4', 'D4', 'D4', 'D4'],
   ['opt_all', '依次变换', '依次變換', 'All in turn', '順番に切り替え'],
   ['opt_wipe', '底色展开', '底色展開', 'Fill slides in', '塗りが広がる'],
-  ['opt_shine', '光带掠过', '光帶掠過', 'Light sweep', '光が横切る'],
   ['opt_glow', '悬停时发光', '懸停時發光', 'Glow on hover', 'ホバー時に発光'],
   ['opt_pulse', '呼吸光', '呼吸光', 'Pulsing glow', '点滅する光'],
   ['opt_rise', '上浮', '上浮', 'Rising', '上昇'],

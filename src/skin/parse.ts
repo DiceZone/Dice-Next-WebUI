@@ -1,6 +1,6 @@
 import { contrast, flatten, isHex, parseHex, toHex } from './color';
 import {
-  type Corner, DEFAULT_COLORS, DICE, MAX_MARKS, DRIFTS, EFFECT_KINDS, motionKinds, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
+  type Corner, DEFAULT_COLORS, DICE, MAX_MARKS, DRIFTS, EFFECT_KINDS, MOTIONS, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
   SPINNERS, TEXT_CHARS, TEXTURE_SIZES, type Side, type Skin, type SkinBox, type SkinColorKey, type SkinEffect, type SkinIssue, type SkinMark, type SkinMode, type SkinMotion, type SkinPalette, type SkinPart,
   type SkinPattern, type SkinProperty, type SkinState, type SkinTexture,
 } from './spec';
@@ -225,7 +225,7 @@ function box(source: Raw, path: string, context: Context): SkinBox {
 
   if (raw.motion === null) result.motion = null;
   else if (raw.motion !== undefined) {
-    const value = isObject(raw.motion) && (motionKinds(context.part) as readonly unknown[]).includes(raw.motion.kind) ? color(raw.motion.color ?? '$primary', `${path}.motion.color`, context) : undefined;
+    const value = isObject(raw.motion) && (MOTIONS as readonly unknown[]).includes(raw.motion.kind) ? color(raw.motion.color ?? '$primary', `${path}.motion.color`, context) : undefined;
     if (value) result.motion = { kind: (raw.motion as Raw).kind as SkinMotion['kind'], color: value }; else bad('motion');
   }
 

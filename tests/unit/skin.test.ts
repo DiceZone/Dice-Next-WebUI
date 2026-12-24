@@ -208,7 +208,6 @@ describe('login page, loading and motion', () => {
       motion: false,
     });
     expect(skinExtras(skinOf(moving)).motion).toBe(true);
-    expect(skinExtras(skinOf({ 'progress.bar': { motion: { kind: 'shine' } } })).motion).toBe(true);
     // 没有可以移动的底纹时，drift 不起作用。
     expect(skinExtras(skinOf({ page: { effects: [{ kind: 'drift' }] } })).motion).toBe(false);
   });

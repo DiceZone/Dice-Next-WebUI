@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { BORDER_FIELDS, type EditablePart, EFFECT_FIELDS, GRADIENT_FIELDS, isJson, type Json, MARK_FIELDS, markKinds, partSpec, SHADOW_FIELDS, textureFields } from '@/skin/edit';
-import { MAX_MARKS, motionKinds, PLACES, type SkinProperty, type SkinState, SPINNERS, TEXTURE_SIZES } from '@/skin/spec';
+import { MAX_MARKS, MOTIONS, PLACES, type SkinProperty, type SkinState, SPINNERS, TEXTURE_SIZES } from '@/skin/spec';
 import { Choice, ColorInput, type FieldContext, Fields, ImageChoice, NumberInput } from './skin-fields';
 
 const KEEP = 'keep', NONE = 'none';
@@ -62,7 +62,7 @@ function Property({ part, property, value, state, context, onChange }: PropertyP
       status !== KEEP && <NumberInput label={label} value={value} min={0} max={32} fallback={12} onChange={onChange} />);
     case 'label': return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => 'LOADING',
       status !== KEEP && <Input aria-label={label} className="h-9 font-mono text-sm" maxLength={24} value={typeof value === 'string' ? value : ''} onChange={(event) => onChange(event.target.value)} />);
-    case 'motion': return layout([keep, ...motionKinds(part).map(option)], status === 'custom' ? String(body.kind) : KEEP, (next) => (next === 'wipe' ? { kind: next } : { kind: next, color: body.color ?? '$primary' }),
+    case 'motion': return layout([keep, ...MOTIONS.map(option)], status === 'custom' ? String(body.kind) : KEEP, (next) => (next === 'wipe' ? { kind: next } : { kind: next, color: body.color ?? '$primary' }),
       status === 'custom' && (body.kind === 'wipe' ? <p className="text-xs text-muted-foreground">{t('skin_editor.wipe_note')}</p>
         : <ColorInput label={t('skin_editor.field_color')} value={body.color} context={context} onChange={(next) => patch('color', next)} />));
     case 'effects': {
