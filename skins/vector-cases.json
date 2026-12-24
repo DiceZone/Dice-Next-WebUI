@@ -55,5 +55,11 @@
       "topbar": { "blur": 99, "states": { "scrolled": { "fill": "$card/50", "blur": 8 }, "hover": {} } }, "card": { "blur": 4 },
       "login": { "effects": null, "texture": { "kind": "lattice", "size": 9 } }, "sidebar": { "effects": [] }, "page.header": { "effects": [{ "kind": "figure" }] },
       "button": { "motion": { "kind": "glow", "color": { "light": "#112233", "dark": "#445566" } }, "states": { "hover": { "fill": "#000000", "motion": { "kind": "wipe" } } } },
-      "button.primary": { "motion": null }, "button.secondary": { "motion": { "kind": "shine" } }, "progress.bar": { "motion": { "kind": "wipe" } }, "button.ghost": { "motion": { "kind": "spin" } }, "button.outline": { "motion": 1 }, "tabs.item": { "motion": { "kind": "pulse", "color": "#12" } }, "dialog": { "motion": { "kind": "wipe" }, "states": { "scrolled": {} } } } } }
+      "button.primary": { "motion": null }, "button.secondary": { "motion": { "kind": "shine" } }, "progress.bar": { "motion": { "kind": "wipe" } }, "button.ghost": { "motion": { "kind": "spin" } }, "button.outline": { "motion": 1 }, "tabs.item": { "motion": { "kind": "pulse", "color": "#12" } }, "dialog": { "motion": { "kind": "wipe" }, "states": { "scrolled": {} } } } } },
+  { "name": "占用与折线的颜色", "input": { "format": 1, "id": "loads", "name": "x", "colors": { "light": { "success": "#112233", "primaryText": "#223344", "loadHigh": "#334455", "chart2": "red" }, "dark": {} } } },
+  { "name": "进度条动效与载入文字", "input": { "format": 1, "id": "loading", "name": "x", "colors": { "light": {} }, "parts": {
+      "progress": { "thickness": 6, "shape": { "style": "pill" } }, "progress.bar": { "shape": { "style": "pill" }, "motion": { "kind": "tip", "color": "#FFFFFF" } }, "button.primary": { "motion": { "kind": "tip" } },
+      "loading": { "spinner": "pill", "label": { "text": " now 載入 loading ", "face": "line", "size": 99, "outline": 9, "stretch": 0.1, "spacing": 2, "italic": true, "color": "#000000" } },
+      "page": { "marks": [{ "kind": "text", "text": "ab", "at": "tl", "face": "line" }, { "kind": "text", "text": "ab", "at": "tr", "face": "digits" }] } } } },
+  { "name": "载入动画的默认文字", "input": { "format": 1, "id": "label", "name": "x", "colors": { "light": {} }, "parts": { "loading": { "spinner": "bracket", "label": { "text": "go", "face": "serif" } } } } }
 ]

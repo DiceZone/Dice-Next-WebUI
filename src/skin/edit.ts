@@ -1,6 +1,6 @@
 import type { SkinSource } from './pack';
 import {
-  DICE, DRIFTS, NAMED_PARTS, PARTICLES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_PART_NAMES, SKIN_PARTS, TEXTURE_SIZES, type Skin, type SkinIssue, type SkinMode, type SkinPart, type SkinProperty, type SkinState,
+  DICE, DRIFTS, FACES, NAMED_PARTS, PARTICLES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_PART_NAMES, SKIN_PARTS, TEXTURE_SIZES, type Skin, type SkinIssue, type SkinMode, type SkinPart, type SkinProperty, type SkinState,
 } from './spec';
 
 /** 皮肤编辑器读写 skin.json 原文的方法。原文里不认识的内容一律保留。 */
@@ -53,7 +53,7 @@ export const MARK_FIELDS: Record<string, { fields: Field[]; initial: Json }> = {
   bracket: { fields: [choice('at', CORNERS, 'tl'), number('size', 4, 48, 12), number('width', 1, 6, 2), number('inset', 0, 24, 0), color()],
     initial: { kind: 'bracket', at: 'tl', size: 12, width: 2, color: '$primary' } },
   dots: { fields: [choice('at', CORNERS, 'tr'), number('size', 4, 24, 8), number('rows', 6, 60, 28), color()], initial: { kind: 'dots', at: 'tr', color: '$foreground/25' } },
-  text: { fields: [{ key: 'text', kind: 'text' }, choice('face', ['bold', 'mono'], 'bold'), choice('at', CORNERS, 'br'), number('size', 6, 160, 24), number('outline', 0, 4, 0, 0.5), number('stretch', 0.5, 1.6, 1, 0.05),
+  text: { fields: [{ key: 'text', kind: 'text' }, choice('face', FACES, 'bold'), choice('at', CORNERS, 'br'), number('size', 6, 160, 24), number('outline', 0, 4, 0, 0.5), number('stretch', 0.5, 1.6, 1, 0.05),
     number('spacing', 0, 1, 0, 0.01), choice('rotate', ['0', '90', '-90'], '0'), number('x', -64, 64, 0), number('y', -64, 64, 0), { key: 'italic', kind: 'flag' }, color()],
   initial: { kind: 'text', text: 'DICE!NEXT', at: 'br', size: 24, color: '$foreground/12' } },
   index: { fields: [choice('at', CORNERS, 'tr'), number('size', 24, 200, 72), number('x', -64, 64, 0), number('y', -64, 64, 0), { key: 'label', kind: 'text' }, color(), color('ink')],
@@ -70,6 +70,9 @@ export const EFFECT_FIELDS: Record<string, { fields: Field[]; initial: Json }> =
   figure: { fields: [choice('shape', DICE, 'all'), number('size', 120, 900, 480), percent('x', 0, 100, 50), percent('y', 0, 100, 50), number('seconds', 8, 90, 24), color()],
     initial: { kind: 'figure', shape: 'all', color: '$foreground/60' } },
 };
+/** 载入动画下方的文字。 */
+export const LABEL_FIELDS: Field[] = [{ key: 'text', kind: 'text' }, choice('face', FACES, 'line'), number('size', 6, 32, 9), number('stretch', 0.5, 1.6, 1, 0.05),
+  number('spacing', 0, 1, 0.32, 0.01), number('outline', 0, 2, 0, 0.5), { key: 'italic', kind: 'flag' }];
 export const textureFields = (kind: string): Field[] => (kind === 'image'
   ? [{ key: 'src', kind: 'image' }, choice('fit', ['tile', 'cover'], 'tile'), number('scale', 1, 4, 1, 0.5)]
   : [number('size', ...(TEXTURE_SIZES[kind as keyof typeof TEXTURE_SIZES] ?? [3, 64, 12])), ...(kind === 'halftone' ? [choice('side', ['bottom', 'top'], 'bottom')] : []), color()]);

@@ -28,7 +28,7 @@ import {
 } from '@/skin/edit';
 import { compileSource, listSkins, loadSkin, removeSkin, saveSkin, USER_PREFIX } from '@/skin/library';
 import { buildPack, checkSource, PACK_LIMITS, PackError, packName, readImage, type SkinSource, usedImages } from '@/skin/pack';
-import { DEFAULT_COLORS, SKIN_COLOR_KEYS, SKIN_MODES, type Skin, type SkinIssue, type SkinMode, type SkinState } from '@/skin/spec';
+import { COLOR_FALLBACKS, DEFAULT_COLORS, SKIN_COLOR_KEYS, SKIN_MODES, type Skin, type SkinIssue, type SkinMode, type SkinState } from '@/skin/spec';
 
 const LANGUAGES = [['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文'], ['en', 'English'], ['ja', '日本語']] as const;
 type EditorTab = 'info' | 'colors' | 'parts' | 'images' | 'code';
@@ -215,7 +215,7 @@ export function SkinEditorPage() {
               {modeSwitch}
               {SKIN_COLOR_KEYS.map((key) => {
                 const value = getIn(colors, [mode, key]), low = checked.issues.find((issue) => issue.path === `colors.${mode}.${key}`);
-                const fallback = key === 'primaryText' ? skin.colors[mode].primary : DEFAULT_COLORS[mode][key];
+                const fallback = key in COLOR_FALLBACKS ? skin.colors[mode][COLOR_FALLBACKS[key as keyof typeof COLOR_FALLBACKS]] : DEFAULT_COLORS[mode][key as keyof (typeof DEFAULT_COLORS)['light']];
                 const shown = (typeof value === 'string' ? value : fallback).toUpperCase().replace(/^(#[0-9A-F]{6})FF$/, '$1');
                 // 直接写入：空的配色表示“提供这种模式”，不能随着最后一个颜色一起清掉。
                 const write = (next: string | undefined) => change((current) => {

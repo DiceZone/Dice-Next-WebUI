@@ -11,9 +11,9 @@ import {
 import { builtinSkins, compileBuiltin } from '../../src/skin/builtin';
 import routes from '../../src/routes/route-manifest.json';
 import { compileSkin, pageNameMarks, skinExtras } from '../../src/skin/compile';
-import { textLayer } from '../../src/skin/draw';
+import * as draw from '../../src/skin/draw';
 import { showState } from '../../src/skin/edit';
-import { PAGE_NAMES, pageName } from '../../src/skin/page-name';
+import { PAGE_NAMES, pageName, pageNameStyle } from '../../src/skin/page-name';
 import { drawableText, parseSkin } from '../../src/skin/parse';
 import { skinPart } from '../../src/skin/part';
 import {
@@ -22,6 +22,7 @@ import {
   SKIN_PAGES,
   SKIN_PARTS,
   SKIN_STATES,
+  SPINNERS,
   type Skin,
 } from '../../src/skin/spec';
 
@@ -183,10 +184,36 @@ describe('page names', () => {
     const css = compileSkin(skin);
     expect(css).toContain('var(--skin-page-light-0,none)');
     expect(css).toContain('var(--skin-page-dark-0-size,0 0)');
-    expect(css).toContain('min-height:min(50px,10vw)');
+    expect(css).toContain('min-height:max(var(--skin-page-light-0-height,min(50px,10vw)))');
     // 位置与实际绘制时一致。
-    expect(css).toContain(textLayer(light.mark, 'OVERVIEW')[1]);
-    expect(textLayer(light.mark, 'STATISTICS')[2]).not.toBe(textLayer(light.mark, 'HELP')[2]);
+    expect(css).toContain(draw.textLayer(light.mark, 'OVERVIEW')[1]);
+    expect(draw.textLayer(light.mark, 'STATISTICS')[2]).not.toBe(draw.textLayer(light.mark, 'HELP')[2]);
+  });
+
+  it('reserves as much height as the page name takes on a narrow screen', () => {
+    const skin = skinOf({
+      'page.header': { marks: [{ kind: 'text', text: '{page}', at: 'tr', size: 50 }] },
+    });
+    const height = (name: string) =>
+      pageNameStyle(pageNameMarks(skin), name, draw)['--skin-page-light-0-height'];
+    const vw = (name: string) => Number.parseFloat(height(name).split(',')[1]);
+    expect(height('HELP')).toMatch(/^min\(50px,[\d.]+vw\)$/);
+    // 较短的名称缩小得少，需要更多高度。
+    expect(vw('HELP')).toBeGreaterThan(vw('PERMISSIONS'));
+  });
+
+  it('starts the description below the page number on a narrow screen', () => {
+    const compiled = compileSkin(
+      skinOf({ 'page.header': { marks: [{ kind: 'index', at: 'tr', size: 80 }] } }),
+    );
+    const narrow = compiled.split('@media (max-width:639px)').slice(1);
+    expect(narrow).toHaveLength(2);
+    for (const rule of narrow)
+      expect(rule).toMatch(
+        /^\{[^{]*>:first-child\{padding-right:[^;]+;min-height:var\(--skin-page-(light|dark)-0-height,/,
+      );
+    const left = compileSkin(skinOf({ 'page.header': { marks: [{ kind: 'index', at: 'tl', size: 80 }] } }));
+    expect(left).not.toContain('>:first-child{padding-right');
   });
 
   it('draws nothing in the header without a page name', () => {
@@ -269,6 +296,34 @@ describe('login page, loading and motion', () => {
     for (const line of css.split('\n').filter((rule) => rule.includes('background-size:100% 100%')))
       expect(line).toContain(MOTION_OFF);
     expect(compileSkin(skinOf({ card: { fill: '#111111' } }))).not.toContain(MOTION_OFF);
+  });
+
+  it('sets the end of a progress bar apart and dims it only while effects are allowed', () => {
+    const bar = (style: string) =>
+      compileSkin(
+        skinOf({
+          progress: { thickness: 8 },
+          'progress.bar': { shape: { style, size: 0 }, motion: { kind: 'tip' } },
+        }),
+      )
+        .split('\n')
+        .filter((line) => line.includes('"progress.bar"'));
+    const mask = (style: string) => bar(style).find((line) => line.includes('mask:'));
+    expect(mask('round')).toContain('linear-gradient(90deg,#000 calc(100% - 7px)');
+    // 胶囊形的末端是一个与进度条同高的圆点。
+    expect(mask('pill')).toContain('100% 0/8px 100%');
+    for (const line of bar('round').filter((rule) => rule.includes('animation:')))
+      expect(line).toContain(MOTION_OFF);
+  });
+
+  it('draws every kind of loading animation in the colors of the skin', () => {
+    for (const spinner of SPINNERS) {
+      const css = compileSkin(skinOf({ loading: { text: '#112233', spinner, label: 'LOADING' } }));
+      const lines = css.split('\n').filter((line) => line.includes('"loading"'));
+      expect(lines.some((line) => line.includes('color:#112233FF'))).toBe(true);
+      expect(lines.some((line) => line.includes('::after') && line.includes('mask:'))).toBe(true);
+      expect(lines.some((line) => line.includes('prefers-reduced-motion'))).toBe(true);
+    }
   });
 
   it('restyles the login page only when the skin asks for it', () => {

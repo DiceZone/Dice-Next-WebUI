@@ -49,7 +49,7 @@ interface RowProps {
   title?: string;
 }
 
-const palette = ['text-green-500', 'text-blue-500', 'text-amber-500'];
+const palette = ['text-chart-1', 'text-chart-2', 'text-chart-3'];
 
 function PerformanceRow({ rows, info, end, span, lines, icon: Icon, title }: RowProps) {
   const { t } = useTranslation();
@@ -107,8 +107,8 @@ function PerformanceRow({ rows, info, end, span, lines, icon: Icon, title }: Row
         </button>;
       })}
     </div>
-    {series.length === 1 && available(series[0].pct) && <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
-      <div className={cn('h-full rounded-full bg-current transition-all', series[0].color)} style={{ width: series[0].pct + '%' }} />
+    {series.length === 1 && available(series[0].pct) && <div data-skin="progress" className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
+      <div data-skin="progress.bar" data-skin-own="bg text" className={cn('h-full rounded-full bg-current transition-all', series[0].color)} style={{ width: series[0].pct + '%' }} />
     </div>}
     {!!points.length && <div className="relative mt-1">
       <svg className="h-11 w-full touch-pan-y overflow-visible rounded-sm focus-visible:outline-ring"

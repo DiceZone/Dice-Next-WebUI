@@ -10,7 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { saveDownload } from '@/lib/app-bridge';
 import { compileById, lockedMode, useActiveSkin } from '@/skin/active';
 import { prefersStill, useMotionToggle } from '@/skin/motion';
-import { DEFAULT_COLORS, type Skin, type SkinMode } from '@/skin/spec';
+import { DEFAULT_COLORS, type Skin, type SkinMode, type SkinPalette } from '@/skin/spec';
 
 /** 读取与编译皮肤的代码较大，打开设置页时才载入。 */
 const loadTools = async () => {
@@ -22,7 +22,7 @@ type Saved = { id: string; skin: Skin };
 
 /** 皮肤配色与外框的缩略图。始终使用皮肤自己的颜色，不受当前皮肤影响。 */
 function SkinThumbnail({ skin, mode, className }: { skin: Skin | null; mode: SkinMode; className: string }) {
-  const colors = skin?.colors[mode] ?? { ...DEFAULT_COLORS[mode], primaryText: DEFAULT_COLORS[mode].primary };
+  const colors: Pick<SkinPalette, keyof (typeof DEFAULT_COLORS)['light'] | 'primaryText'> = skin?.colors[mode] ?? { ...DEFAULT_COLORS[mode], primaryText: DEFAULT_COLORS[mode].primary };
   const cut = skin?.parts.card?.[mode].normal.shape?.style === 'cut';
   const corner = cut ? { clipPath: 'polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)' }
     : { borderRadius: Math.min(6, skin?.parts.card?.[mode].normal.shape?.corners[0] ?? 6) };

@@ -65,6 +65,7 @@ const rows: [string, string, string, string, string][] = [
   ['add_effect', '添加动态背景', '新增動態背景', 'Add background effect', '背景エフェクトを追加'],
   ['drift_note', '底纹会向一个方向移动，需要先设置底纹。图片与渐变网点不移动。', '底紋會向一個方向移動，需要先設定底紋。圖片與漸變網點不移動。', 'Moves the texture in one direction; set a texture first. Images and halftone stay still.', '模様を一方向に動かします。先に模様を設定してください。画像と網点は動きません。'],
   ['wipe_note', '悬停时，“悬停”状态的底色会从左侧展开。', '懸停時，「懸停」狀態的底色會從左側展開。', 'On hover, the fill of the Hover state slides in from the left.', 'ホバー時に、「ホバー」状態の塗りが左から広がります。'],
+  ['tip_note', '进度条最前面的一小段与其余部分隔开，缓慢变暗再亮起。', '進度條最前面的一小段與其餘部分隔開，緩慢變暗再亮起。', 'A short segment at the front of the bar is set apart and slowly dims and brightens.', 'バーの先端の短い部分が区切られ、ゆっくり暗くなって再び明るくなります。'],
   ['inherit_note', '没有设置的内容与“卡片”相同。', '沒有設定的內容與「卡片」相同。', 'Anything not set here follows Card.', '設定していない項目は「カード」と同じになります。'],
   ['image_note', '支持 PNG、WebP 与 JPEG，单张不超过 1 MB。', '支援 PNG、WebP 與 JPEG，單張不超過 1 MB。', 'PNG, WebP and JPEG up to 1 MB each.', 'PNG・WebP・JPEG、1 枚 1 MB まで。'],
   ['image_used', '使用中', '使用中', 'In use', '使用中'],
@@ -160,6 +161,7 @@ const rows: [string, string, string, string, string][] = [
   ['opt_ring', '圆环', '圓環', 'Ring', 'リング'],
   ['opt_blocks', '方块', '方塊', 'Blocks', 'ブロック'],
   ['opt_diamond', '菱形', '菱形', 'Diamond', 'ひし形'],
+  ['opt_line', '细线', '細線', 'Thin line', '細い線'],
   ['opt_drift', '底纹移动', '底紋移動', 'Moving texture', '模様の移動'],
   ['opt_particles', '粒子', '粒子', 'Particles', 'パーティクル'],
   ['opt_marquee', '背景大字', '背景大字', 'Large moving text', '背景の大きな文字'],
@@ -174,6 +176,7 @@ const rows: [string, string, string, string, string][] = [
   ['opt_wipe', '底色展开', '底色展開', 'Fill slides in', '塗りが広がる'],
   ['opt_glow', '悬停时发光', '懸停時發光', 'Glow on hover', 'ホバー時に発光'],
   ['opt_pulse', '呼吸光', '呼吸光', 'Pulsing glow', '点滅する光'],
+  ['opt_tip', '前端明暗变化', '前端明暗變化', 'Breathing tip', '先端の明滅'],
   ['opt_rise', '上浮', '上浮', 'Rising', '上昇'],
   ['opt_fall', '飘落', '飄落', 'Falling', '落下'],
   ['opt_float', '漂浮', '漂浮', 'Floating', '浮遊'],
@@ -292,6 +295,12 @@ const rows: [string, string, string, string, string][] = [
   ['color_success', '成功', '成功', 'Success', '成功'],
   ['color_warning', '警告', '警告', 'Warning', '警告'],
   ['color_info', '信息', '資訊', 'Information', '情報'],
+  ['color_loadLow', '占用率：较低', '占用率：較低', 'Usage: low', '使用率：低'],
+  ['color_loadMedium', '占用率：70% 以上', '占用率：70% 以上', 'Usage: 70% and above', '使用率：70% 以上'],
+  ['color_loadHigh', '占用率：90% 以上', '占用率：90% 以上', 'Usage: 90% and above', '使用率：90% 以上'],
+  ['color_chart1', '折线 1', '折線 1', 'Chart line 1', '折れ線 1'],
+  ['color_chart2', '折线 2', '折線 2', 'Chart line 2', '折れ線 2'],
+  ['color_chart3', '折线 3', '折線 3', 'Chart line 3', '折れ線 3'],
 ];
 
 const LANGUAGES = ['zh-Hans', 'zh-Hant', 'en', 'ja'] as const;

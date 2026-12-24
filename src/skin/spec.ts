@@ -31,11 +31,16 @@ export const DEFAULT_COLORS = {
   },
 } as const satisfies Record<SkinMode, Record<string, string>>;
 
-/** primaryText 是强调文字与图标的颜色，未填写时等于 primary。 */
-export type SkinColorKey = keyof (typeof DEFAULT_COLORS)['light'] | 'primaryText';
-export const SKIN_COLOR_KEYS: readonly SkinColorKey[] = [
-  ...(Object.keys(DEFAULT_COLORS.light) as SkinColorKey[]), 'primaryText',
-];
+/**
+ * 未填写时沿用另一个颜色，排在后面的可以引用前面的。primaryText 是强调文字与图标的颜色；
+ * load 三项是占用率的进度条与折线，依次为低于 70%、低于 90%、90% 以上；chart 三项是其余折线。
+ */
+export const COLOR_FALLBACKS = {
+  primaryText: 'primary', loadLow: 'success', loadMedium: 'warning', loadHigh: 'destructive',
+  chart1: 'primaryText', chart2: 'info', chart3: 'warning',
+} as const;
+export type SkinColorKey = keyof (typeof DEFAULT_COLORS)['light'] | keyof typeof COLOR_FALLBACKS;
+export const SKIN_COLOR_KEYS: readonly SkinColorKey[] = [...Object.keys(DEFAULT_COLORS.light), ...Object.keys(COLOR_FALLBACKS)] as SkinColorKey[];
 export type SkinPalette = Record<SkinColorKey, string>;
 
 export type SkinState = 'hover' | 'selected' | 'pressed' | 'focus' | 'disabled' | 'scrolled';
@@ -98,7 +103,7 @@ export const SKIN_PARTS = {
   tooltip: { allows: BOX, states: [] },
   toast: { allows: BOX, states: [] },
   progress: { allows: [...BOX, 'thickness'], states: [] },
-  'progress.bar': { allows: BOX, states: [] },
+  'progress.bar': { allows: ACTIVE, states: [] },
   scrollbar: { allows: ['fill', 'shape', 'thickness'], states: ['hover'] },
   loading: { allows: ['text', 'spinner', 'label'], states: [] },
   login: { allows: LOGIN, states: [] },
@@ -134,11 +139,12 @@ export type SkinTexture =
   | { kind: 'halftone'; color: string; size: number; side: 'top' | 'bottom' }
   /** cover 铺满整个零件，只显示一张；tile 平铺。 */
   | { kind: 'image'; src: string; scale: number; fit: 'tile' | 'cover' };
+export const FACES = ['bold', 'mono', 'line'] as const;
 export interface SkinTextMark {
   kind: 'text'; text: string; at: Corner; size: number; color: string;
-  /** bold 为粗体，mono 为等宽字体。 */
-  face: 'bold' | 'mono';
-  /** 描边粗细；0 为实心。 */
+  /** bold 为粗体，mono 为等宽字体，line 为细线字母。 */
+  face: (typeof FACES)[number];
+  /** 描边粗细；0 为实心，细线字母则使用默认粗细。 */
   outline: number;
   /** 字母宽度的倍率。 */
   stretch: number;
@@ -175,7 +181,11 @@ export const SKIN_PAGES: readonly string[] = [
 ];
 /** 元件的动效：wipe 悬停时底色从左侧展开，glow 悬停时发光，pulse 持续的呼吸光。 */
 export const MOTIONS = ['wipe', 'glow', 'pulse'] as const;
-export interface SkinMotion { kind: (typeof MOTIONS)[number]; color: string }
+/** 进度条的动效：tip 前端留出一小段，缓慢明暗变化。 */
+export const BAR_MOTIONS = ['tip'] as const;
+/** 零件可以使用的动效。 */
+export const motionsOf = (part: string): readonly string[] => (part === 'progress.bar' ? BAR_MOTIONS : MOTIONS);
+export interface SkinMotion { kind: (typeof MOTIONS)[number] | (typeof BAR_MOTIONS)[number]; color: string }
 /** 停止特效时，网页根元素带有这个标记。 */
 export const MOTION_OFF = 'data-skin-still';
 export const DRIFTS = ['left', 'right', 'up', 'down', 'tl', 'tr', 'bl', 'br'] as const;
@@ -193,7 +203,11 @@ export type SkinEffect =
   /** 由粒子聚成、缓慢旋转的骰子；size 为直径，x 与 y 为中心位置的百分比，seconds 为旋转一圈所需的时间。停止特效后保持不动。 */
   | { kind: 'figure'; shape: (typeof DICE)[number]; color: string; size: number; x: number; y: number; seconds: number };
 export const EFFECT_KINDS = ['drift', 'particles', 'marquee', 'figure'] as const;
-export const SPINNERS = ['ring', 'blocks', 'diamond'] as const;
+/** 载入动画：圆环、方块、旋转的方框、细线上移动的标记。 */
+export const SPINNERS = ['ring', 'blocks', 'diamond', 'line', 'bar', 'pill', 'bracket'] as const;
+export type Spinner = (typeof SPINNERS)[number];
+/** 载入动画下方的文字，用字母轮廓绘制。 */
+export type SkinLabel = Pick<SkinTextMark, 'text' | 'face' | 'size' | 'outline' | 'stretch' | 'spacing' | 'italic'>;
 export const PLACES = ['left', 'center', 'right'] as const;
 /** 装饰文字可以使用的字符；其余字符会被去掉。 */
 export const TEXT_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#%&()+-./:<>?[]_|'*= ";
@@ -217,8 +231,8 @@ export interface SkinBox {
   /** 进度条的粗细。 */
   thickness?: number;
   /** 载入动画的样式，与整页载入时显示的文字。 */
-  spinner?: (typeof SPINNERS)[number];
-  label?: string;
+  spinner?: Spinner;
+  label?: SkinLabel;
   /** 动态背景，每种最多一个。 */
   effects?: SkinEffect[] | null;
   motion?: SkinMotion | null;

@@ -3,6 +3,19 @@
 export type ColorUtility = "bg" | "stroke" | "fill" | "text"
 
 export const chartColors = {
+  // Dice!Next 统计页的两条折线，颜色可以由皮肤更改（见 index.css）。
+  usage1: {
+    bg: "bg-usage-1",
+    stroke: "stroke-usage-1",
+    fill: "fill-usage-1",
+    text: "text-usage-1",
+  },
+  usage2: {
+    bg: "bg-usage-2",
+    stroke: "stroke-usage-2",
+    fill: "fill-usage-2",
+    text: "text-usage-2",
+  },
   blue: {
     bg: "bg-blue-500",
     stroke: "stroke-blue-500",

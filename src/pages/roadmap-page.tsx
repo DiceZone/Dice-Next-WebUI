@@ -132,7 +132,7 @@ export const RoadmapPage: React.FC = () => {
               <span className="text-sm text-muted-foreground">{data.done} / {data.total} · {pct}%</span>
             </div>
             <div data-skin="progress" className="h-2.5 w-full rounded-full bg-muted overflow-hidden">
-              <div data-skin="progress.bar" data-skin-own="bg" className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${pct}%` }} />
+              <div data-skin="progress.bar" className="h-full rounded-full bg-green-600 transition-all" style={{ width: `${pct}%` }} />
             </div>
           </div>
 

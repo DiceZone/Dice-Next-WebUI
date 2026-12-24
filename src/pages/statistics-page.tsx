@@ -369,14 +369,14 @@ function DailyTrend({ rows }: { rows: StatisticsData['daily_usage'] }) {
     <div className="overflow-x-auto pb-2" data-testid="v2-daily-trend">
       <div style={{ width: rows.length * 98 + 80, minWidth: '100%' }}>
         <LineChart role="img" aria-label={t('statistics.daily_trend')} className="h-72"
-          data={chartRows} index="date" categories={[commands, rolls]} colors={['violet', 'cyan']}
+          data={chartRows} index="date" categories={[commands, rolls]} colors={['usage1', 'usage2']}
           valueFormatter={(value) => number(value)} showLegend={false} tickGap={0} intervalType={0}
           connectNulls={false} showTooltip showXAxis showYAxis />
       </div>
     </div>
     <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
       <Legend color="bg-primary" label={commands} />
-      <Legend color="bg-cyan-500" label={rolls} />
+      <Legend color="bg-usage-2" label={rolls} />
       <span className="ml-auto">{t('statistics.all_dates_shown', { count: rows.length })}</span>
     </div>
   </div>;

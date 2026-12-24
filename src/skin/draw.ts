@@ -15,8 +15,8 @@ export const paint = (attribute: 'fill' | 'stroke', hex: string): string => {
 const svg = (width: number, height: number, body: string, box = ''): string =>
   dataUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'${box}>${body}</svg>`);
 
-/** digits 只有数字与斜线，是编号使用的中心线，需要描边。 */
-const GLYPHS = { bold: shapes.glyphs, mono: shapes.mono, digits: shapes.digits } as unknown as Record<SkinTextMark['face'] | 'digits', Record<string, [advance: number, path: string]>>;
+/** line 是细线字母，只有中心线，需要描边；页码组合里的编号也使用它。 */
+const GLYPHS = { bold: shapes.glyphs, mono: shapes.mono, line: shapes.line } as unknown as Record<SkinTextMark['face'], Record<string, [advance: number, path: string]>>;
 /** 斜体的倾斜程度，约 10 度。 */
 const SLANT = 0.18;
 
@@ -28,7 +28,7 @@ const place = (at: Corner, x: number, y: number): string => {
 
 /** 一行字母的轮廓与宽度；size 为大写字母的高度。 */
 function letters(content: string, { face, size, stretch, spacing, slant = 0, x: left, y: top }: {
-  face: SkinTextMark['face'] | 'digits'; size: number; stretch: number; spacing: number; slant?: number; x: number; y: number;
+  face: SkinTextMark['face']; size: number; stretch: number; spacing: number; slant?: number; x: number; y: number;
 }): [path: string, width: number] {
   const scale = size / 1000;
   let x = 0, path = '';
@@ -50,7 +50,8 @@ export const INDEX_SPAN = 40;
 
 /** 装饰文字。用字母轮廓绘制，不受系统字体影响；[content] 必须先经过 drawableText。 */
 export function textLayer(mark: SkinTextMark, content: string): Layer {
-  const { size, outline } = mark;
+  // 细线字母的线条粗细，默认约为字高的八分之一。
+  const { size } = mark, outline = mark.outline || (mark.face === 'line' ? round(size * 0.12) : 0);
   const margin = Math.ceil((DESCENDS.test(content) ? size * 0.25 : 0) + outline), slant = mark.italic ? SLANT : 0;
   const [path, length] = letters(content, { ...mark, slant, x: margin, y: margin });
   const width = Math.ceil(length + slant * size) + margin * 2, height = Math.ceil(size) + margin * 2;
@@ -63,6 +64,8 @@ export function textLayer(mark: SkinTextMark, content: string): Layer {
 
 /** 页码组合的高度与页码字高之比。App 的 skin_painter.dart 使用相同的排版。 */
 export const INDEX_HEIGHT = 0.95;
+/** 页首里的装饰文字未缩小时的高度。 */
+export const pageNameHeight = (mark: SkinTextMark | SkinIndexMark): number => Math.ceil(mark.size * (mark.kind === 'index' ? INDEX_HEIGHT : 1));
 /** 编号字形右侧的空隙，靠右对齐时不计算在内。 */
 const DIGIT_GAP = 0.14;
 /** 页码与页面名称的组合。登录页为 00，其余页面按 SKIN_PAGES 的顺序编号。 */
@@ -74,7 +77,7 @@ export function indexLayer(mark: SkinIndexMark, name: string): Layer {
   const [number, reach] = letters(at, { face: 'bold', size, stretch: 0.95, spacing: -0.03, x: 0, y: edge });
   const [title, titleWidth] = letters(name, { face: 'bold', size: size * 0.25, stretch: 1, spacing: 0.1, x: size * 0.28, y: edge + size * 0.695 });
   // 编号与小字靠右对齐，名称较长时与名称的末尾对齐。
-  const count = `// ${at} / ${two(SKIN_PAGES.length)}`, counterLook = { face: 'digits', size: size * 0.18, stretch: 1, spacing: 0, x: 0, y: edge + size * 0.22 } as const;
+  const count = `// ${at} / ${two(SKIN_PAGES.length)}`, counterLook = { face: 'line', size: size * 0.18, stretch: 1, spacing: 0, x: 0, y: edge + size * 0.22 } as const;
   const labelLook = { face: 'bold', size: size * 0.095, stretch: 1, spacing: 0.4, x: 0, y: edge + size * 0.5 } as const;
   const [counterWidth, labelWidth] = [letters(count, counterLook)[1] - DIGIT_GAP * counterLook.size, letters(mark.label, labelLook)[1]];
   const right = Math.max(size * 0.28 + titleWidth, reach + size * 0.1 + Math.max(counterWidth, labelWidth));

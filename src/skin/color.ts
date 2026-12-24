@@ -25,7 +25,7 @@ export const flatten = (top: string, base: string): string => {
   return toHex([r, g, b].map((part, i) => part * alpha + under[i] * (1 - alpha)).concat(255) as Rgba);
 };
 
-const luminance = (hex: string): number => {
+export const luminance = (hex: string): number => {
   const [r, g, b] = parseHex(hex).slice(0, 3).map((part) => {
     const c = part / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;

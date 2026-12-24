@@ -32,6 +32,9 @@ export function usePageNameStyle(): Record<string, string> | undefined {
 export function pageNameStyle(marks: readonly PageNameMark[], name: string, draw: Draw): Record<string, string> {
   return Object.fromEntries(marks.flatMap(({ variable, mark }) => {
     const index = mark.kind === 'index', [image, , size] = index ? draw.indexLayer(mark, name) : draw.textLayer(mark, name), width = size.split(' ')[0];
-    return [[variable, image], [`${variable}-size`, `min(${width},${index ? draw.INDEX_SPAN : draw.PAGE_NAME_SPAN}%) auto`], ...(index ? [[`${variable}-width`, width]] : [])];
+    const span = index ? draw.INDEX_SPAN : draw.PAGE_NAME_SPAN, height = draw.pageNameHeight(mark);
+    return [[variable, image], [`${variable}-size`, `min(${width},${span}%) auto`], ...(index ? [[`${variable}-width`, width]] : []),
+      // 宽度受限时按比例缩小，高度也按同样的比例减少。
+      [`${variable}-height`, `min(${height}px,${draw.round((span * height) / Number.parseFloat(width))}vw)`]];
   }));
 }

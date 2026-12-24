@@ -26,6 +26,15 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-card: var(--card);
+  /* 占用率与折线的颜色可以由皮肤更改；统计页的折线默认使用另一组颜色。 */
+  --color-load-low: var(--load-low, var(--color-green-500));
+  --color-load-medium: var(--load-medium, var(--color-amber-500));
+  --color-load-high: var(--load-high, var(--color-red-500));
+  --color-chart-1: var(--chart-1, var(--color-green-500));
+  --color-chart-2: var(--chart-2, var(--color-blue-500));
+  --color-chart-3: var(--chart-3, var(--color-amber-500));
+  --color-usage-1: var(--chart-1, var(--color-violet-500));
+  --color-usage-2: var(--chart-2, var(--color-cyan-500));
   --color-card-foreground: var(--card-foreground);
   --color-brand-50: #eef2ff;
   --color-brand-100: #e0e7ff;

@@ -2,7 +2,7 @@ import type { SystemInfo } from '@/types/dashboard';
 
 /** Shared by the overview and detailed performance meters. */
 export function loadColor(pct: number): string {
-  return pct >= 90 ? 'text-red-500' : pct >= 70 ? 'text-amber-500' : 'text-green-500';
+  return pct >= 90 ? 'text-load-high' : pct >= 70 ? 'text-load-medium' : 'text-load-low';
 }
 
 /** One sample on a time axis: unix seconds and a 0–100 percentage. */

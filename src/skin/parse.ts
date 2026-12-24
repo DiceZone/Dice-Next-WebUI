@@ -1,6 +1,6 @@
 import { contrast, flatten, isHex, parseHex, toHex } from './color';
 import {
-  type Corner, DEFAULT_COLORS, DICE, MAX_MARKS, DRIFTS, EFFECT_KINDS, MOTIONS, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
+  COLOR_FALLBACKS, type Corner, DEFAULT_COLORS, DICE, MAX_MARKS, DRIFTS, EFFECT_KINDS, FACES, motionsOf, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
   SPINNERS, TEXT_CHARS, TEXTURE_SIZES, type Side, type Skin, type SkinBox, type SkinColorKey, type SkinEffect, type SkinIssue, type SkinMark, type SkinMode, type SkinMotion, type SkinPalette, type SkinPart,
   type SkinPattern, type SkinProperty, type SkinState, type SkinTexture,
 } from './spec';
@@ -115,7 +115,7 @@ function palette(raw: Raw, mode: SkinMode, report: Report): SkinPalette {
   for (const key of SKIN_COLOR_KEYS) {
     const value = raw[key];
     if (value !== undefined && !isHex(value)) report('warning', `colors.${mode}.${key}`, 'color');
-    const fallback = key === 'primaryText' ? result.primary : DEFAULT_COLORS[mode][key];
+    const fallback = key in COLOR_FALLBACKS ? result[COLOR_FALLBACKS[key as keyof typeof COLOR_FALLBACKS]] : DEFAULT_COLORS[mode][key as keyof (typeof DEFAULT_COLORS)['light']];
     result[key] = toHex(parseHex(isHex(value) ? value : fallback));
   }
   for (const key of Object.keys(raw)) {
@@ -221,12 +221,17 @@ function box(source: Raw, path: string, context: Context): SkinBox {
   result.spinner = choice('spinner', SPINNERS);
   if (raw.thickness !== undefined) result.thickness = number(raw.thickness, 1, 16, 4);
   if (raw.blur !== undefined) result.blur = number(raw.blur, 0, 32, 12);
-  if (raw.label !== undefined) result.label = label(raw.label);
+  if (raw.label !== undefined) {
+    const from = isObject(raw.label) ? raw.label : { text: raw.label };
+    result.label = { text: label(from.text), face: pick(from.face, FACES, 'line'), size: number(from.size, 6, 32, 9), outline: number(from.outline, 0, 2, 0),
+      stretch: number(from.stretch, 0.5, 1.6, 1), spacing: number(from.spacing, 0, 1, 0.32), italic: from.italic === true };
+  }
 
   if (raw.motion === null) result.motion = null;
   else if (raw.motion !== undefined) {
-    const value = isObject(raw.motion) && (MOTIONS as readonly unknown[]).includes(raw.motion.kind) ? color(raw.motion.color ?? '$primary', `${path}.motion.color`, context) : undefined;
-    if (value) result.motion = { kind: (raw.motion as Raw).kind as SkinMotion['kind'], color: value }; else bad('motion');
+    const motion = isObject(raw.motion) && motionsOf(context.part).includes(raw.motion.kind as string) ? raw.motion : null;
+    const value = motion && color(motion.color ?? '$primary', `${path}.motion.color`, context);
+    if (motion && value) result.motion = { kind: motion.kind as SkinMotion['kind'], color: value }; else bad('motion');
   }
 
   if (raw.effects === null) result.effects = null;
@@ -294,7 +299,7 @@ function mark(raw: unknown, path: string, context: Context): SkinMark | undefine
   }
   if (isObject(raw) && value && raw.kind === 'text' && CORNERS.includes(raw.at as Corner)) {
     const content = markText(raw.text, context.part);
-    if (content) return { kind: 'text', text: content, at: raw.at as Corner, size: number(raw.size, 6, 160, 24), color: value, face: raw.face === 'mono' ? 'mono' : 'bold',
+    if (content) return { kind: 'text', text: content, at: raw.at as Corner, size: number(raw.size, 6, 160, 24), color: value, face: pick(raw.face, FACES, 'bold'),
       outline: number(raw.outline, 0, 4, 0), stretch: number(raw.stretch, 0.5, 1.6, 1), spacing: number(raw.spacing, 0, 1, 0), italic: raw.italic === true,
       rotate: raw.rotate === 90 || raw.rotate === -90 ? raw.rotate : 0, x: number(raw.x, -64, 64, 0), y: number(raw.y, -64, 64, 0) };
   }
