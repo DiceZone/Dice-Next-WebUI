@@ -1663,6 +1663,34 @@ test('the login page follows the skin and offers to stop its effects', async ({ 
   expect(errors).toEqual([]);
 });
 
+test('the skin editor previews quit navigation separately from destructive actions', async ({ page }, testInfo) => {
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.goto('/#/skin-editor?base=seal-v1');
+  const mobile = testInfo.project.name === 'mobile';
+  if (mobile) {
+    await page.getByRole('tab', { name: '预览' }).click();
+    await page.getByRole('tab', { name: '桌面宽度' }).click();
+  }
+  const preview = page.frameLocator('[data-testid="skin-preview"] iframe');
+  const quit = preview.locator('[data-skin="nav.destructive"]');
+  const checkQuit = async (background) => {
+    await expect(quit).toHaveCSS('background-color', background);
+    await expect(quit).toHaveCSS('color', 'rgb(255, 255, 255)');
+    await expect(quit.locator('svg')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  };
+  await expect(preview.locator('.v2-wordmark')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(preview.locator('[data-skin="breadcrumb"]')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect(preview.locator('[data-skin="breadcrumb"]')).toContainText('系统设置');
+  if (!mobile) await expect(page.locator('header [data-skin="breadcrumb"]')).toContainText('皮肤编辑器');
+  await checkQuit('rgb(186, 52, 48)');
+  await quit.hover();
+  await checkQuit('rgb(207, 61, 53)');
+  await quit.click();
+  await checkQuit('rgb(169, 43, 40)');
+  if (mobile) await page.getByRole('tab', { name: '编辑' }).click();
+  await expect(page.getByRole('combobox', { name: '元件' })).toContainText('危险导航项');
+});
+
 test('a skin can be made, exported, deleted and imported again', async ({ page }, testInfo) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -1687,6 +1715,34 @@ test('a skin can be made, exported, deleted and imported again', async ({ page }
   await preview.locator('[data-skin="section.title"]').first().click();
   if (mobile) await page.getByRole('tab', { name: '编辑' }).click();
   await expect(page.getByRole('combobox', { name: '元件' })).toContainText('卡片标题');
+
+  if (!mobile) {
+    const choose = async (name, option) => {
+      await page.getByRole('combobox', { name, exact: true }).click();
+      await page.getByRole('option', { name: option, exact: true }).click();
+    };
+    const word = preview.locator('.v2-wordmark'), trail = preview.locator('[data-skin="breadcrumb"]');
+    await word.click();
+    await expect(page.getByRole('combobox', { name: '元件' })).toContainText('Logo');
+    await choose('字体', '衬线');
+    await choose('图标大小 (px)', '自定义');
+    await page.getByRole('spinbutton', { name: '图标大小 (px)' }).fill('32');
+    await choose('字号 (px)', '自定义');
+    await page.getByRole('spinbutton', { name: '字号 (px)' }).fill('19');
+    await choose('感叹号颜色', '自定义');
+    await choose('感叹号颜色 · 颜色', '自定义颜色');
+    await page.getByRole('textbox', { name: '感叹号颜色 · 颜色 · 颜色值' }).fill('#FAB123');
+    await expect(word).toHaveCSS('font-family', /Georgia/);
+    await expect(word.locator('span')).toHaveCSS('color', 'rgb(250, 177, 35)');
+    await expect(preview.locator('aside img[src="./favicon.svg"]')).toHaveCSS('width', '32px');
+    await trail.click();
+    await expect(page.getByRole('combobox', { name: '元件' })).toContainText('面包屑');
+    await choose('字体', '等宽');
+    await choose('字号 (px)', '自定义');
+    await page.getByRole('spinbutton', { name: '字号 (px)' }).fill('15');
+    await expect(trail).toHaveCSS('font-size', '15px');
+    await expect(word).toHaveCSS('font-size', '19px');
+  }
 
   await page.getByRole('tab', { name: '资料' }).click();
   await page.locator('#skin-name-zh-Hans').fill('希亚的皮肤');
@@ -1720,7 +1776,57 @@ test('a skin can be made, exported, deleted and imported again', async ({ page }
   await expect(mine).toHaveAttribute('aria-checked', 'true');
   await page.reload();
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary'))).toBe('rgb(0, 200, 83)');
+  if (!mobile) {
+    await page.setViewportSize({ width: 1600, height: 960 });
+    const trail = page.locator('header [data-skin="breadcrumb"]');
+    await expect(trail).toBeVisible();
+    await expect(trail).toHaveCSS('font-size', '15px');
+    await expect(trail).toHaveCSS('font-family', /monospace/);
+    const word = page.locator('aside .v2-wordmark');
+    if (!await word.isVisible()) await page.locator('aside').getByRole('button', { name: '展开或收起导航菜单' }).click();
+    await expect(word).toHaveCSS('font-size', '19px');
+    await expect(word.locator('span')).toHaveCSS('color', 'rgb(250, 177, 35)');
+  }
   expect(errors).toEqual([]);
+});
+
+test('an imported skin can use partial navigation fonts and separate icon and path colors', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop', 'Checks the wide navigation trail.');
+  await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
+  await page.setViewportSize({ width: 1600, height: 920 });
+  await page.goto('/#/webui-settings');
+  const glyph = '900 M0 0L800 500L0 1000Z';
+  const input = {
+    format: 1, id: 'nav-type', name: 'Nav Type', colors: { light: {} },
+    fonts: { title: { D: glyph, W: glyph } },
+    parts: {
+      brand: { text: '#123456', accent: '#AB4512', iconSize: 40, iconColor: '#009988', font: { face: '@title', size: 28, spacing: 0.2 } },
+      breadcrumb: { text: '#322110', accent: '#AB33EE', font: { face: '@title', size: 18 } },
+    },
+  };
+  const card = page.locator('[data-setting-anchor="webui-skin"]');
+  await expect(card.getByRole('button', { name: '导入' })).toBeEnabled();
+  await card.locator('input[type="file"]').setInputFiles({
+    name: 'skin.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(input)),
+  });
+  await page.getByRole('button', { name: '导入并使用' }).click();
+  const word = page.locator('aside .v2-wordmark'), trail = page.locator('header [data-skin="breadcrumb"]');
+  if (!await word.isVisible()) await page.locator('aside').getByRole('button', { name: '展开或收起导航菜单' }).click();
+  await expect(word).toHaveAccessibleName('Dice!Next');
+  await expect(word.locator('svg path')).toHaveCount(1);
+  await expect(word).toContainText('ice!Next');
+  await expect.poll(() => word.evaluate((el) => el.getBoundingClientRect().width <= el.parentElement.clientWidth + 1)).toBe(true);
+  await expect(word).toHaveCSS('color', 'rgb(18, 52, 86)');
+  await expect(trail).toContainText('系统设置');
+  await expect(trail.locator('svg path')).toHaveCount(1);
+  await expect(trail.locator('span[aria-hidden]')).toHaveCSS('color', 'rgb(171, 51, 238)');
+  await expect(trail).toHaveCSS('color', 'rgb(50, 33, 16)');
+  await page.setViewportSize({ width: 360, height: 780 });
+  const icon = page.getByTestId('header-logo');
+  await expect(icon).toHaveCSS('width', '40px');
+  await expect(page.locator('header [data-skin="brand"] > span[aria-hidden]')).toHaveCSS('background-color', 'rgb(0, 153, 136)');
+  await expect(trail).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('shapes and fonts can be added in the skin editor and used by components', async ({ page }, testInfo) => {

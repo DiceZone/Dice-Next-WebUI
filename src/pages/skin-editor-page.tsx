@@ -227,6 +227,8 @@ export function SkinEditorPage() {
               {isGroup(part) && <p className="text-xs text-muted-foreground">{t('skin_editor.group_note')}</p>}
               {part === 'login.card' && <p className="text-xs text-muted-foreground">{t('skin_editor.inherit_note')}</p>}
               {part === 'row' && <p className="text-xs text-muted-foreground">{t('skin_editor.app_only')}</p>}
+              {(part === 'brand' || part === 'breadcrumb') && <p className="text-xs text-muted-foreground">{t(`skin_editor.${part}_hint`)}</p>}
+              {part === 'nav.destructive' && <p className="text-xs text-muted-foreground">{t('skin_editor.nav_destructive_hint')}</p>}
               <SkinPartEditor part={part} state={state} value={(isJson(partValue) ? partValue : {}) as Json} context={context} onChange={(property, value) => patch(partPath(property), value)} />
               {getIn(manifest, ['parts', part]) !== undefined && <Button type="button" variant="outline" size="sm" onClick={() => { patch(['parts', part], undefined); setState(null); }}><RotateCcw className="mr-1.5 h-4 w-4" />{t('skin_editor.reset_part')}</Button>}
             </TabsContent>
@@ -258,7 +260,8 @@ export function SkinEditorPage() {
           {!!compiled?.sweep && scene === 'panel' && !(motion?.still ?? true) && <Button type="button" variant="outline" size="sm" onClick={() => setPlay((count) => count + 1)}><Play className="mr-1.5 h-4 w-4" />{t('skin_editor.play_sweep')}</Button>}
           {modeSwitch}
         </div>
-        <SkinPreview css={compiled?.css ?? ''} names={compiled?.names ?? []} effects={compiled?.effects ?? {}} extras={compiled ?? NO_EXTRAS} scene={scene} mode={mode} device={device} play={play} onPick={(next) => { setTab('parts'); if (next !== part) { setPart(next); setState(null); } }} />
+        <SkinPreview css={compiled?.css ?? ''} names={compiled?.names ?? []} effects={compiled?.effects ?? {}} extras={compiled ?? NO_EXTRAS} scene={scene} mode={mode} device={device} play={play}
+          customQuit={!!skin?.parts['nav.destructive']} onPick={(next) => { setTab('parts'); if (next !== part) { setPart(next); setState(null); } }} />
         <p className="text-xs text-muted-foreground">{shownState && ['hover', 'pressed', 'focus', 'scrolled'].includes(shownState) ? t('skin_editor.preview_state', { state: t(`skin_editor.state_${shownState}`) }) : t('skin_editor.preview_hint')}</p>
       </div>
     </div>

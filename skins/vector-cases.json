@@ -1,4 +1,12 @@
 [
+  { "name": "自定义导航字样、分隔符与字体", "input": { "format": 1, "id": "own-logo", "name": "x", "colors": { "light": {}, "dark": {} },
+    "fonts": { "demo": { "D": "780 M0 0L700 500L0 1000Z", "外": "900 M1 2L5 7L50 30Z" } },
+    "parts": { "brand": { "iconSize": 99, "iconColor": "$primary", "text": { "light": "#127799", "dark": "#FCBA11" }, "accent": "#F92633", "font": { "face": "@demo", "size": 36, "weight": 700 } },
+      "breadcrumb": { "text": "$foreground", "accent": "#CCCCCC", "font": { "face": "serif", "size": 2, "italic": true } } } } },
+  { "name": "不合法的导航字体与大小", "input": { "format": 1, "id": "bad-logo", "name": "x", "colors": { "light": {} },
+    "parts": { "brand": { "iconSize": "a", "iconColor": "bad", "font": { "face": "url(bad)", "size": "12px" } },
+      "breadcrumb": { "iconSize": 10, "font": { "face": "@missing" } } } } },
+  { "name": "侧栏文字单独检查对比度", "input": { "format": 1, "id": "rail", "name": "x", "colors": { "light": { "sidebar": "#4B5563" } }, "parts": { "sidebar": { "text": "#444444" } } } },
   { "name": "最少内容", "input": { "format": 1, "id": "tiny", "name": "最小", "colors": { "light": {} } } },
   { "name": "格式不符", "input": { "format": 2, "id": "tiny", "name": "x", "colors": { "light": {} } } },
   { "name": "缺少信息", "input": { "format": 1, "id": "Bad Id", "name": "", "colors": {} } },

@@ -77,16 +77,16 @@ function OneColor({ label, value, context, mode, onChange }: {
 }
 
 /** 颜色栏位；皮肤同时提供两种明暗时，可以分别设置。 */
-export function ColorInput({ label, value, context, onChange }: { label: string; value: unknown; context: FieldContext; onChange: (value: unknown) => void }) {
+export function ColorInput({ label, value, context, onChange, compact }: { label: string; value: unknown; context: FieldContext; compact?: boolean; onChange: (value: unknown) => void }) {
   const { t } = useTranslation();
   const split = isJson(value), both = context.modes.length === 2;
   return <div className="min-w-0 space-y-1.5">
-    <div className="flex items-center justify-between gap-2"><Label>{label}</Label>
+    {(!compact || both || split) && <div className="flex items-center justify-between gap-2"><Label>{compact ? t(`skin_editor.${split ? 'merge' : 'split'}`) : label}</Label>
       {(both || split) && <Button type="button" variant="ghost" size="icon" className="h-6 w-6" title={t(`skin_editor.${split ? 'merge' : 'split'}`)} aria-label={`${label} · ${t(`skin_editor.${split ? 'merge' : 'split'}`)}`} aria-pressed={split}
         onClick={() => onChange(split ? value[context.mode] ?? value.light ?? value.dark : { light: value, dark: value })}>
         {split ? <Square className="h-3.5 w-3.5" /> : <Columns2 className="h-3.5 w-3.5" />}
       </Button>}
-    </div>
+    </div>}
     {!split ? <OneColor label={label} value={value} context={context} mode={context.mode} onChange={onChange} />
       : (['light', 'dark'] as const).map((mode) => <div key={mode} className="flex min-w-0 items-start gap-2">
         <span className="w-10 shrink-0 pt-2 text-xs text-muted-foreground">{t(`skin_editor.${mode}`)}</span>

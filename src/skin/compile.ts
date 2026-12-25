@@ -109,14 +109,21 @@ export function skinEffects(skin: Skin): SkinEffects {
     return list.length ? [[part, list]] : [];
   }));
 }
+const navOutline = (box?: SkinBox) => {
+  const font = box?.font;
+  return typeof font?.face === 'object' ? { glyphs: font.face, spacing: font.spacing, italic: font.italic, upper: font.upper } : undefined;
+};
+
 /** 样式之外，元件需要知道的内容。 */
 export const skinExtras = (skin: Skin) => {
   const mode = skin.modes[0], transition = sweepOf(skin, mode), sweep = transition?.seconds, signs = SIGNS.filter((kind) => skin.parts[`sign.${kind}`]);
   const drives = SKIN_PART_NAMES.map((part) => skin.parts[part]?.[mode].normal.motion).filter((motion) => motion?.words);
   const symbols = Object.fromEntries(SIGNS.flatMap((kind) => { const symbol = skin.parts[`sign.${kind}`]?.[mode].normal.symbol; return symbol ? [[kind, symbol]] : []; }));
+  const brandFont = navOutline(skin.parts.brand?.[mode].normal), breadcrumbFont = navOutline(skin.parts.breadcrumb?.[mode].normal);
   const signLabel = skin.parts['sign.new']?.[mode].normal.label, frame = skin.parts['login.card']?.[mode].normal.frame;
   return { names: pageNameMarks(skin), effects: skinEffects(skin), motion: hasMotion(skin),
     ...(sweep ? { sweep } : {}), ...(transition && transition.ink !== '#FFFFFFFF' ? { sweepInk: transition.ink } : {}), ...(transition?.face ? { sweepFace: transition.face } : {}), ...(signs.length ? { signs } : {}), ...(Object.keys(symbols).length ? { symbols } : {}),
+    ...(brandFont ? { brandFont } : {}), ...(breadcrumbFont ? { breadcrumbFont } : {}),
     ...(signLabel?.text ? { signLabel } : {}), ...(frame ? { frame: { text: frame.text, ...(frame.face ? { face: frame.face } : {}) } } : {}),
     ...(drives.length ? { words: drives.find((motion) => motion?.face)?.face ?? (true as const) } : {}), ...(skin.parts['dialog.body'] ? { dialogBody: true } : {}), ...(risingLabel(skin, skin.modes[0]) ? { loader: risingLabel(skin, skin.modes[0]) } : {}) };
 };
@@ -525,7 +532,11 @@ function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => 
   if (layers.length || marks === null || texture === null || fill !== undefined) bg.push(...backgrounds(layers));
   if (fill !== undefined) bg.push(`background-color:${typeof fill === 'string' ? fill : 'transparent'}`);
 
-  if (box.text) text.push(`color:${box.text}`);
+  if (box.text) {
+    text.push(`color:${box.text}`);
+    if (part === 'sidebar' || part === 'topbar') text.push(`--skin-bar-text:${box.text}`);
+    if (part === 'nav.item' || part === 'nav.destructive') text.push(`--skin-nav-text:${box.text}`);
+  }
 
   if (image) border.push(...imageBorder(image, assetUrl));
   else if (box.border) border.push(...borderPaint(box.border, shape));
@@ -554,6 +565,16 @@ function declarations(part: SkinPart, box: SkinBox, assetUrl: (path: string) => 
   if (box.blur !== undefined) bg.push(`backdrop-filter:${box.blur ? `blur(${box.blur}px)` : 'none'}`);
   if (box.thickness) all.push(`height:${box.thickness}px`);
   if (box.pad) all.push(`padding:${box.pad.map((side) => `${side}px`).join(' ')}`);
+  if (box.accent) text.push(`--skin-nav-accent:${box.accent}`);
+  else if (part === 'brand' && box.text) text.push('--skin-nav-accent:currentColor');
+  if (box.iconColor) all.push(`--skin-logo-tint:${box.iconColor}`);
+  if (box.iconSize) all.push(`--skin-logo-size:${box.iconSize}px`);
+  if (box.font && (part === 'brand' || part === 'breadcrumb')) all.push('font-synthesis:weight style');
+  if (box.font?.size) all.push(`font-size:${box.font.size}px`, 'line-height:1.2');
+  if (typeof box.font?.face === 'string') {
+    const families = { system: 'system-ui,sans-serif', sans: 'Inter,sans-serif', serif: 'Georgia,serif', mono: 'ui-monospace,monospace' };
+    all.push(`font-family:${families[box.font.face]}`);
+  }
   if (box.font?.weight) all.push(`font-weight:${box.font.weight}`);
   if (box.font?.spacing !== undefined) all.push(`letter-spacing:${box.font.spacing}em`);
   if (box.font?.upper !== undefined) all.push(`text-transform:${box.font.upper ? 'uppercase' : 'none'}`);
@@ -713,7 +734,7 @@ function spinRules(at: string, { figure, size, move, seconds }: SkinSpinner): st
     `@keyframes dn-skin-turn{${frames}}`];
 }
 
-const FOCUSABLE = new Set<SkinPart>(['nav.item', 'button.primary', 'button.secondary', 'button.outline', 'button.ghost', 'button.destructive',
+const FOCUSABLE = new Set<SkinPart>(['nav.item', 'nav.destructive', 'button.primary', 'button.secondary', 'button.outline', 'button.ghost', 'button.destructive',
   'input', 'switch', 'checkbox', 'tabs.item']);
 
 /** 切角零件的焦点框：画在内侧，跟随文字颜色，任何底色上都看得见。 */

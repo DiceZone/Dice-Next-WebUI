@@ -6,7 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { zustandAppStore } from '@/store/app-store';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { useMobileNavDrawer } from '@/hooks/use-mobile-nav-drawer';
-import { BrandWordmark } from './brand-wordmark';
+import { BrandIcon, BrandWordmark } from './brand-wordmark';
 import {
   LayoutDashboard, PlugZap, MessageSquareReply, MessageSquareText, PanelsTopLeft, FolderKanban, FolderOpen, Boxes,
   Activity, MessagesSquare, Settings, Info, ChevronLeft, ChevronDown, FlaskConical, Users, UserCog,
@@ -71,6 +71,7 @@ const NAV: Node[] = [
 const isActivePath = (path: string, current: string) => (current === '/skin-editor' ? '/webui-settings' : current) === path;
 
 export function navigationTrail(path: string): string[] {
+  if (path === '/skin-editor') return [...navigationTrail('/webui-settings'), 'skin_editor.title'];
   for (const node of NAV) {
     if (isGroup(node)) {
       const child = node.children.find((item) => item.path === path);
@@ -167,8 +168,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
               className="flex min-h-14 w-full shrink-0 select-none items-center justify-between border-b px-5 text-left outline-none [-webkit-tap-highlight-color:transparent]"
               aria-label={t('common.close')}
               onClick={() => onMobileMenuChange(false)}>
-              <span className="flex items-center gap-2">
-                <img src="./favicon.svg" alt="" className="h-7 w-7" />
+              <span className="flex min-w-0 items-center gap-2">
+                <BrandIcon />
                 <BrandWordmark />
               </span>
               <X className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -179,12 +180,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
                 ...NAV.filter(isGroup),
                 { labelKey: 'v2.navigation.manage', children: NAV.filter((node): node is Leaf => !isGroup(node) && ['/roadmap', '/about'].includes(node.path)) },
               ].map((group) => <section key={group.labelKey}>
-                <h2 className="mb-2 px-2 text-xs font-medium text-muted-foreground">{t(group.labelKey)}</h2>
+                <h2 className="mb-2 px-2 text-xs font-medium text-[color:var(--skin-bar-text,var(--muted-foreground))]">{t(group.labelKey)}</h2>
                 <div className="grid grid-cols-2 gap-2">
                   {group.children.map((item) => <button key={item.path} data-skin="nav.item" onClick={() => go(item.path)}
                     aria-current={isActivePath(item.path, currentPath) ? 'page' : undefined}
                     className="v2-nav-item group flex min-h-11 min-w-0 items-center gap-3 bg-muted/50 px-3 py-3 text-left text-sm hover:bg-accent aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                    <item.icon className="h-[18px] w-[18px] shrink-0 text-muted-foreground group-aria-[current=page]:text-primary" /><span className="min-w-0 break-words">{t(item.labelKey)}</span>
+                    <item.icon className="h-[18px] w-[18px] shrink-0 text-[color:var(--skin-nav-text,var(--muted-foreground))] group-aria-[current=page]:text-[color:var(--skin-nav-text,var(--primary-text,var(--primary)))]" /><span className="min-w-0 break-words">{t(item.labelKey)}</span>
                   </button>)}
                 </div>
               </section>)}
@@ -199,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPath, onNavigate, mobil
         <div className={cn('v2-topbar flex shrink-0 items-center px-4', sidebarCollapsed ? 'justify-center' : 'justify-between')}>
           {!sidebarCollapsed && (
             <div className="flex items-center gap-2 overflow-hidden">
-              <img src="./favicon.svg" alt="" className="h-7 w-7" />
+              <BrandIcon />
               <BrandWordmark />
             </div>
           )}

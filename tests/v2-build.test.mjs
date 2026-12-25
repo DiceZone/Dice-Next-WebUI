@@ -17,9 +17,9 @@ test('vendored components retain full licenses in source and production builds',
 test('wordmark matches V1 Inter typography and only accents the exclamation mark', async () => {
   const brand = await readFile(new URL('../src/components/layout/brand-wordmark.tsx', import.meta.url), 'utf8');
   assert.match(brand, /role="img" aria-label="Dice!Next"/);
-  assert.match(brand, /Dice<span className="text-primary">!<\/span>Next/);
-  assert.match(brand, /className="v2-wordmark text-foreground"/);
-  assert.doesNotMatch(brand, /<svg\b|https?:/);
+  assert.match(brand, /--skin-nav-accent,.*--primary.*<NavText text="!"/);
+  assert.match(brand, /data-skin="brand" className="v2-wordmark .*--skin-bar-text,var\(--foreground\)/);
+  assert.doesNotMatch(brand, /https?:|dangerouslySetInnerHTML/);
   const entry = await readFile(new URL('../src/main.tsx', import.meta.url), 'utf8');
   assert.doesNotMatch(entry, /rajdhani|novecento|sora/i);
   assert.match(entry, /@fontsource\/inter\/700\.css/);

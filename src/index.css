@@ -174,7 +174,7 @@
    by a page (p-0, p-4, etc.) take precedence at EVERY viewport width. Standalone
    content has top padding; content immediately after a header avoids doubling it. */
 @layer components {
-  .v2-wordmark { display: block; flex-shrink: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 1.125rem; font-weight: 700; font-style: normal; font-synthesis: none; letter-spacing: -0.025em; line-height: 1.75rem; white-space: nowrap; }
+  .v2-wordmark { display: block; min-width: 0; font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 1.125rem; font-weight: 700; font-style: normal; font-synthesis: none; letter-spacing: -0.025em; line-height: 1.75rem; white-space: nowrap; }
   .v2-card-header, .v2-card-content { padding: 1.25rem; }
   .v2-card-header + .v2-card-content { padding-top: 0; }
   .v2-card-footer { padding: 0 1.25rem 1.25rem; }
@@ -182,7 +182,7 @@
   .v2-main { background-color: var(--background); scroll-padding-top: var(--topbar-under); }
   .v2-nav-item { min-height: 2.25rem; border-radius: .375rem; font-weight: 450; }
   .v2-nav-item[aria-current="page"] { background-color: color-mix(in srgb, var(--primary) 9%, transparent); color: var(--primary-text, var(--primary)); font-weight: 600; }
-  .v2-section-label { padding: 1.25rem .75rem .5rem; font-size: .6875rem; font-weight: 600; letter-spacing: .04em; color: var(--muted-foreground); }
+  .v2-section-label { padding: 1.25rem .75rem .5rem; font-size: .6875rem; font-weight: 600; letter-spacing: .04em; color: var(--skin-bar-text, var(--muted-foreground)); }
   .v2-metric { min-width: 0; padding: .875rem; }
   .v2-metric-value { font-size: clamp(1.25rem, 2.6vw, 2rem); line-height: 1.25; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
   @media (min-width: 640px) { .v2-metric { padding: 1rem 1.25rem; } }

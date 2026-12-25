@@ -51,7 +51,7 @@ export const SKIN_STATES: readonly SkinState[] = ['hover', 'selected', 'pressed'
 
 /** 零件可以更改的内容。 */
 export type SkinProperty = 'fill' | 'text' | 'border' | 'shape' | 'image' | 'texture' | 'marks' | 'shadow' | 'font' | 'pad'
-  | 'place' | 'thickness' | 'spinner' | 'label' | 'effects' | 'motion' | 'blur' | 'frame' | 'symbol';
+  | 'accent' | 'iconSize' | 'iconColor' | 'place' | 'thickness' | 'spinner' | 'label' | 'effects' | 'motion' | 'blur' | 'frame' | 'symbol';
 /** 有独立外框的元件。 */
 const BOX = ['fill', 'text', 'border', 'shape', 'image', 'texture', 'marks', 'shadow', 'font'] as const;
 /** 占满一条边或一整行的区域，外形由布局决定；border 只改分隔线颜色。 */
@@ -79,7 +79,10 @@ export const SKIN_PARTS = {
   sidebar: { allows: FLAT, states: [] },
   // scrolled：页面向下滚动后。App 的页面没有顶栏，只使用平时的样子。
   topbar: { allows: [...FLAT, 'blur'], states: ['scrolled'] },
+  brand: { allows: ['iconColor', 'iconSize', 'text', 'accent', 'font'], states: [] },
+  breadcrumb: { allows: ['text', 'accent', 'font'], states: [] },
   'nav.item': { allows: ACTIVE, states: ['hover', 'selected', 'pressed', 'focus'] },
+  'nav.destructive': { allows: ACTIVE, states: ['hover', 'selected', 'pressed', 'focus'] },
   'page.header': { allows: HEADER, states: [] },
   'page.title': { allows: TITLE, states: [] },
   'section.title': { allows: TITLE, states: [] },
@@ -325,12 +328,18 @@ export const PLACES = ['left', 'center', 'right'] as const;
 /** 装饰文字可以使用的字符；其余字符会被去掉。 */
 export const TEXT_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#%&()+-./:<>?[]_|'*= ";
 export interface SkinShadow { color: string; x: number; y: number; blur: number }
-export interface SkinFont { weight?: number; spacing?: number; upper?: boolean; italic?: boolean }
+export const NAV_FACES = ['system', 'sans', 'serif', 'mono'] as const;
+export const NAV_SIZES = { brand: [12, 28, 18], breadcrumb: [10, 22, 12], icon: [16, 40, 28] } as const;
+export interface SkinFont { face?: (typeof NAV_FACES)[number] | SkinGlyphs; size?: number; weight?: number; spacing?: number; upper?: boolean; italic?: boolean }
 
 /** 一个零件在某个明暗模式、某个状态下的完整外观；颜色都已换算为 #RRGGBBAA。 */
 export interface SkinBox {
   fill?: string | SkinGradient | null;
   text?: string;
+  /** Logo 的感叹号或面包屑的分隔符。 */
+  accent?: string;
+  iconColor?: string;
+  iconSize?: number;
   border?: SkinBorder | null;
   shape?: SkinShape;
   image?: SkinImage | null;

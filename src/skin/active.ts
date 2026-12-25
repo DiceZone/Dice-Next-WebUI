@@ -8,9 +8,12 @@ import type { SkinLabel, SkinMode } from './spec';
  * 刷新时不会先闪过默认外观。没有启用皮肤时，这里什么都不做。
  */
 export const SKIN_STORAGE_KEY = 'dice-skin';
+export interface NavFont { glyphs: SkinGlyphs; upper?: boolean; italic?: boolean; spacing?: number }
 export const SKIN_STYLE_ID = 'dn-skin';
 
 export interface ActiveSkin {
+  brandFont?: NavFont;
+  breadcrumbFont?: NavFont;
   id: string; modes: SkinMode[]; css: string;
   /** 页首里显示页面英文名称的装饰文字。 */
   names?: PageNameMark[];

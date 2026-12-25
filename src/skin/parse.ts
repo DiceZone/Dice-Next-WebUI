@@ -1,7 +1,7 @@
 import { assetName, drawableText, PAGE_CHARS, readAssets, type SkinAssets, type SkinFigure, type SkinGlyphs, subset } from './assets';
 import { contrast, flatten, isHex, parseHex, toHex } from './color';
 import {
-  COLOR_FALLBACKS, type Corner, DEFAULT_COLORS, DICE, DRIVE_SPEED, MAX_MARKS, MOTION_SECONDS, DRIFTS, effectsOf, FACES, FRAMES, grows, HOP_NEXT, motionColor, motionGrow, motionsOf, NAMED_PARTS, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
+  COLOR_FALLBACKS, type Corner, DEFAULT_COLORS, DICE, DRIVE_SPEED, MAX_MARKS, MOTION_SECONDS, DRIFTS, effectsOf, FACES, FRAMES, grows, HOP_NEXT, motionColor, motionGrow, motionsOf, NAMED_PARTS, NAV_FACES, NAV_SIZES, PAGE_NAME, PARTICLES, PLACES, SKIN_COLOR_KEYS, SKIN_FORMAT, SKIN_GROUPS, SKIN_INHERITS, SKIN_MODES, SKIN_PART_NAMES, SKIN_PARTS, SKIN_STATES,
   SPIN_MOVES, SPIN_SECONDS, SPINNERS, type Spot, SPOTS, SWEEP_EDGES, TEXT_CHARS, TEXTURE_SIZES, type Side, type Skin, type SkinBox, type SkinColorKey, type SkinEffect, type SkinFace, type SkinFrame, type SkinIssue, type SkinMark, type SkinMode, type SkinMotion, type SkinPalette, type SkinPart,
   type SkinPattern, type SkinProperty, type SkinState, type SkinTexture,
 } from './spec';
@@ -162,7 +162,13 @@ function box(source: Raw, path: string, context: Context): SkinBox {
     if (from && to) result.fill = { from, to, angle: number(raw.fill.angle, 0, 360, 180) };
   } else if (raw.fill !== undefined) result.fill = color(raw.fill, `${path}.fill`, context);
 
-  if (raw.text !== undefined) result.text = color(raw.text, `${path}.text`, context);
+  for (const key of ['text', 'accent', 'iconColor'] as const) {
+    if (raw[key] !== undefined) result[key] = color(raw[key], `${path}.${key}`, context);
+  }
+  if (raw.iconSize !== undefined) {
+    if (typeof raw.iconSize === 'number') result.iconSize = number(raw.iconSize, ...NAV_SIZES.icon);
+    else bad('iconSize');
+  }
 
   if (raw.border === null) result.border = null;
   else if (isObject(raw.border)) {
@@ -210,6 +216,19 @@ function box(source: Raw, path: string, context: Context): SkinBox {
 
   if (isObject(raw.font)) {
     const font: NonNullable<SkinBox['font']> = {};
+    if (context.part === 'brand' || context.part === 'breadcrumb') {
+      const { size, face } = raw.font;
+      const [min, max, fallback] = NAV_SIZES[context.part];
+      if (typeof size === 'number') font.size = number(size, min, max, fallback);
+      else if (size !== undefined) bad('font.size');
+      if (assetName(face)) {
+        const own = ownFace(face, `${path}.font`, context);
+        if (own) font.face = context.part === 'brand' ? subset(own, 'Dice!NextDICE!NEXT') as SkinGlyphs : own;
+      } else if (face !== undefined) {
+        const family = NAV_FACES.find((name) => name === face);
+        if (family) font.face = family; else bad('font.face');
+      }
+    }
     if (raw.font.weight !== undefined) font.weight = Math.round(number(raw.font.weight, 400, 800, 500) / 100) * 100;
     if (raw.font.spacing !== undefined) font.spacing = number(raw.font.spacing, 0, 0.2, 0);
     if (raw.font.upper !== undefined) font.upper = raw.font.upper === true;
@@ -405,10 +424,13 @@ function checkContrast(skin: Skin, mode: SkinMode, report: Report): void {
     ['mutedForeground', 'card', 4.5], ['mutedForeground', 'background', 4.5], ['destructiveForeground', 'destructive', 3],
   ];
   for (const [front, back, least] of pairs) {
+    // 侧栏指定了独立文字色时，下面按零件的实际文字色和底色检查。
+    if (back === 'sidebar' && skin.parts.sidebar?.[mode].normal.text) continue;
     const ratio = contrast(flatten(c[front], flatten(c[back], c.background)), flatten(c[back], c.background));
     if (ratio < least) report('warning', `colors.${mode}.${front}`, 'contrast', `${back} ${ratio.toFixed(1)}`);
   }
-  const surfaces: Partial<Record<SkinPart, SkinColorKey>> = { page: 'background', loading: 'background', 'page.header': 'background', 'page.title': 'background', topbar: 'card', sidebar: 'sidebar', 'nav.item': 'sidebar', dialog: 'card',
+  const surfaces: Partial<Record<SkinPart, SkinColorKey>> = { page: 'background', loading: 'background', 'page.header': 'background', 'page.title': 'background', topbar: 'card',
+    sidebar: 'sidebar', brand: 'sidebar', 'nav.item': 'sidebar', 'nav.destructive': 'sidebar', dialog: 'card',
     menu: 'popover', 'menu.item': 'popover', tooltip: 'popover' };
   for (const part of SKIN_PART_NAMES) {
     const entry = skin.parts[part]?.[mode];
@@ -417,7 +439,7 @@ function checkContrast(skin: Skin, mode: SkinMode, report: Report): void {
     if (parent && JSON.stringify(skin.parts[parent]?.[mode]) === JSON.stringify(entry)) continue;
     const base = c[surfaces[part] ?? 'card'];
     // 选项与菜单项放在各自的底上。
-    const holder = part === 'tabs.item' ? 'tabs' : part === 'menu.item' ? 'menu' : null;
+    const holder = part === 'tabs.item' ? 'tabs' : part === 'menu.item' ? 'menu' : part === 'brand' ? 'sidebar' : part === 'breadcrumb' ? 'topbar' : null;
     const held = holder && skin.parts[holder]?.[mode].normal.fill;
     const under = typeof held === 'string' ? flatten(held, base) : base;
     for (const [state, item] of [['', entry.normal], ...Object.entries(entry.states)] as [string, SkinBox][]) {

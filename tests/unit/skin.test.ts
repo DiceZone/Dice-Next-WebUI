@@ -202,6 +202,39 @@ describe('skin stylesheet', () => {
     expect(css).not.toContain(evil);
   });
 
+  it('lets arbitrary skins style navigation independently and drops unsafe typefaces', () => {
+    const skin = skinOf({
+      brand: { text: '#AABBCC', accent: '$primary', iconSize: 36, iconColor: '#887766', font: { size: 20, face: 'serif' } },
+      breadcrumb: { text: '#123456', accent: '#00CCFF', font: { size: 15, face: 'mono' } },
+    });
+    const css = compileSkin(skin);
+    const brand = rulesFor(css, 'data-skin="brand"'), breadcrumb = rulesFor(css, 'data-skin="breadcrumb"');
+    expect(brand).toContain('color:#AABBCCFF');
+    expect(brand).toContain('--skin-logo-size:36px');
+    expect(brand).toContain('--skin-logo-tint:#887766FF');
+    expect(brand).toContain('font-family:Georgia,serif');
+    expect(breadcrumb).toContain('font-size:15px');
+    expect(breadcrumb).toContain('--skin-nav-accent:#00CCFFFF');
+    expect(breadcrumb).not.toContain('--skin-logo');
+    expect(compileSkin(skinOf({ brand: { font: { face: 'url(evil)' } } }))).not.toContain('evil');
+    expect(compileSkin(skinOf({ topbar: { text: '#EEEEEE' } }))).not.toContain('data-skin="breadcrumb"');
+  });
+
+  it('keeps destructive navigation separate from ordinary navigation and actions', () => {
+    const seal = builtinSkins.find((skin) => skin.id === 'seal-v1')!;
+    const css = compileSkin(seal);
+    expect(seal.colors.light.destructive).toBe('#DB2828FF');
+    expect(seal.parts['nav.item']?.light.states.selected?.text).toBe('#FCD34DFF');
+    const quit = rulesFor(css, 'data-skin="nav.destructive"');
+    expect(quit).toContain('background-color:#BA3430FF');
+    expect(quit).toContain('color:#FFFFFFFF');
+    expect(rulesFor(css, 'data-skin="nav.item"')).not.toContain('#BA3430FF');
+    expect(rulesFor(css, 'data-skin="button.destructive"')).toContain('background-color:#DB2828FF');
+    const legacy = skinOf({ 'nav.item': { text: '#123456' } });
+    expect(legacy.parts['nav.destructive']).toBeUndefined();
+    expect(compileSkin(legacy)).not.toContain('data-skin="nav.destructive"');
+  });
+
   it('keeps colors chosen by a page', () => {
     const css = compileSkin(
       skinOf({

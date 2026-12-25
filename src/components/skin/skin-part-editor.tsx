@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { BORDER_FIELDS, type EditablePart, EFFECT_FIELDS, frameFields, GRADIENT_FIELDS, isJson, type Json, LABEL_FIELDS, MARK_FIELDS, markKinds, motionFields, partSpec, PLATE_FIELDS, SHADOW_FIELDS, SHAPE, SIGN_FIELDS, spinnerFields, textureFields } from '@/skin/edit';
-import { effectsOf, FRAMES, MAX_MARKS, motionsOf, PLACES, SIGN_LABEL, type SkinMotion, type SkinProperty, type SkinState, SPINNERS, TEXTURE_SIZES } from '@/skin/spec';
+import { effectsOf, FRAMES, MAX_MARKS, motionsOf, NAV_FACES, NAV_SIZES, PLACES, SIGN_LABEL, type SkinMotion, type SkinProperty, type SkinState, SPINNERS, TEXTURE_SIZES } from '@/skin/spec';
 import { Choice, ColorInput, type FieldContext, Fields, ImageChoice, NumberInput } from './skin-fields';
 
 const KEEP = 'keep', NONE = 'none';
@@ -20,7 +20,9 @@ interface PropertyProps { part: EditablePart; property: SkinProperty; value: unk
 /** 一项可以更改的内容：先选择使用方式，再填写细节。 */
 function Property({ part, property, value, state, context, onChange }: PropertyProps) {
   const { t } = useTranslation();
-  const label = t(`skin_editor.prop_${property}`), body: Json = isJson(value) ? value : {};
+  const navigation = part === 'brand' || part === 'breadcrumb';
+  const title = property === 'accent' && part === 'breadcrumb' ? 'separator' : property;
+  const label = t(`skin_editor.prop_${title}`), body: Json = isJson(value) ? value : {};
   const patch = (key: string, next: unknown) => { const copy = { ...body, [key]: next }; if (next === undefined) delete copy[key]; onChange(copy); };
   const keep = { value: KEEP, label: t(`skin_editor.${state ? 'keep_normal' : 'keep'}`) }, none = { value: NONE, label: t('common.none') };
   const option = (name: string) => ({ value: name, label: t(`skin_editor.opt_${name}`) }), custom = { value: 'custom', label: t('common.custom') };
@@ -92,8 +94,15 @@ function Property({ part, property, value, state, context, onChange }: PropertyP
         status === 'custom' && (gradient ? <Fields fields={GRADIENT_FIELDS} value={body} context={context} onChange={patch} />
           : <ColorInput label={t('skin_editor.field_color')} value={value} context={context} onChange={onChange} />));
     }
+    case 'iconSize': {
+      const [min, max, fallback] = NAV_SIZES.icon;
+      return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => fallback,
+        status !== KEEP && <NumberInput label={label} value={value} min={min} max={max} fallback={fallback} onChange={onChange} />);
+    }
+    case 'iconColor':
+    case 'accent':
     case 'text': return layout([keep, custom], status === KEEP ? KEEP : 'custom', () => '$foreground',
-      status !== KEEP && <ColorInput label={t('skin_editor.field_color')} value={value} context={context} onChange={onChange} />);
+      status !== KEEP && <ColorInput compact={navigation} label={navigation ? `${label} · ${t('skin_editor.field_color')}` : t('skin_editor.field_color')} value={value} context={context} onChange={onChange} />);
     case 'border': return layout([keep, none, custom], status, () => ({ color: '$border', width: 1 }),
       status === 'custom' && <Fields fields={BORDER_FIELDS} value={{ color: '$border', ...body }} context={context} onChange={patch} />);
     case 'shadow': return layout([keep, none, custom], status, () => ({ color: '#00000040', x: 0, y: 4, blur: 12 }),
@@ -145,11 +154,23 @@ function Property({ part, property, value, state, context, onChange }: PropertyP
     }
     case 'font': {
       const set = (key: string, next: unknown) => { const copy = { ...body, [key]: next }; if (next === undefined) delete copy[key]; onChange(Object.keys(copy).length ? copy : undefined); };
+      const sizes = navigation ? NAV_SIZES[part] : undefined;
       const flag = (key: 'upper' | 'italic') => <div className="space-y-1.5"><Label>{t(`skin_editor.field_${key}`)}</Label>
         <Choice label={`${label} · ${t(`skin_editor.field_${key}`)}`} value={body[key] === undefined ? KEEP : body[key] ? 'on' : 'off'} options={[keep, { value: 'on', label: t('common.on') }, { value: 'off', label: t('common.off') }]}
           onChange={(next) => set(key, next === KEEP ? undefined : next === 'on')} /></div>;
       return <section className="space-y-3 border-t py-3 first:border-t-0"><Label>{label}</Label>
         <div className="grid gap-3 sm:grid-cols-2">
+          {sizes && <>
+            <div className="space-y-1.5"><Label>{t('skin_editor.field_face')}</Label>
+              <Choice label={t('skin_editor.field_face')} value={String(body.face ?? KEEP)}
+                options={[keep, ...NAV_FACES.map(option), ...context.fonts.map((name) => ({ value: `@${name}`, label: `@${name}` }))]}
+                onChange={(next) => set('face', next === KEEP ? undefined : next)} /></div>
+            <div className="space-y-1.5"><Label>{t('skin_editor.font_size')}</Label>
+              <div className="flex gap-2"><Choice className="h-9 min-w-0 flex-1" label={t('skin_editor.font_size')} value={body.size === undefined ? KEEP : 'custom'} options={[keep, custom]}
+                onChange={(next) => set('size', next === KEEP ? undefined : sizes[2])} />
+                {body.size !== undefined && <NumberInput className="h-9 w-[4.5rem] shrink-0" label={t('skin_editor.font_size')} value={body.size} min={sizes[0]} max={sizes[1]} fallback={sizes[2]} onChange={(next) => set('size', next)} />}
+              </div></div>
+          </>}
           <div className="space-y-1.5"><Label>{t('skin_editor.field_weight')}</Label><Choice label={`${label} · ${t('skin_editor.field_weight')}`} value={body.weight === undefined ? KEEP : String(body.weight)}
             options={[keep, ...[400, 500, 600, 700, 800].map((weight) => ({ value: String(weight), label: String(weight) }))]} onChange={(next) => set('weight', next === KEEP ? undefined : Number(next))} /></div>
           <div className="space-y-1.5"><Label>{t('skin_editor.field_spacing')}</Label><NumberInput label={`${label} · ${t('skin_editor.field_spacing')}`} value={body.spacing} min={0} max={0.2} step={0.01} fallback={0} onChange={(next) => set('spacing', next || undefined)} /></div>

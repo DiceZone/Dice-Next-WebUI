@@ -20,7 +20,7 @@ my-skin/
 - 上限：zip 文件 8 MB，`skin.json` 1 MB，`web.css` 64 KB，图片单张 1 MB、合计 3 MB、最多 64 张、边长不超过 4096 像素。
   图片放在 `images/` 下，文件名只能使用英文字母、数字、点、下划线与连字符。
 
-内置皮肤放在本目录下，每套一个文件夹：`industrial`（工业）、`outland`（旷野）、`street`（潮酷，只有深色）、`tactical`（战术）、`terminal`（终端），都可以作为示例。
+内置皮肤放在本目录下，每套一个文件夹：`industrial`（工业）、`outland`（旷野）、`seal-v1`（海豹经典，只有浅色）、`street`（潮酷，只有深色）、`tactical`（战术）、`terminal`（终端），都可以作为示例。
 
 ## 基本信息
 
@@ -73,7 +73,10 @@ my-skin/
 | --- | --- | --- |
 | `page`、`sidebar` | 页面底、侧边栏 | – |
 | `topbar` | 顶栏 | scrolled |
+| `brand` | 导航区的骰子图标和 Dice!Next 字样 | — |
+| `breadcrumb` | 宽屏顶栏的页面路径 | — |
 | `nav.item` | 导航项 | hover selected pressed focus |
+| `nav.destructive` | 危险导航项，如 App 设置侧栏的「退出程序」 | hover selected pressed focus |
 | `page.header` | 页首：页面标题与说明所在的区域，不含右侧按钮 | – |
 | `page.title`、`section.title` | 页面标题、卡片标题 | – |
 | `card` | 卡片 | – |
@@ -99,6 +102,27 @@ my-skin/
 `button.step` 没有填写的内容取自 `button.outline`，`login.card` 没有填写的内容取自 `card`。
 没有填写 `dialog.body` 时，弹窗内容区没有自己的底；没有填写 `overlay` 时，使用面板默认的遮罩。没有填写 `login` 时，登录页使用面板默认的底，只套用配色与卡片外观。
 
+浅色页面也可以搭配深色导航。像 `seal-v1` 一样，为 `sidebar` 和 `topbar` 指定 `text`，再用 `nav.item` 的 `text` 和 `states.selected.text` 分别指定普通项与选中项的颜色。搜索框等带有独立底色的控件仍使用自己的配色。
+
+在编辑器的“元件”中选择“Logo”或“面包屑”，也可以在宽屏预览里点击对应位置。内置皮肤的副本和导入的皮肤都能独立设置这两项。以下是 `parts` 中的一段示例。
+
+```json
+"brand": {
+  "iconColor": "#75A7FB", "iconSize": 28,
+  "text": "#FFFFFF", "accent": "#FCD34D",
+  "font": { "face": "sans", "size": 18, "weight": 700 }
+},
+"breadcrumb": {
+  "text": "#FFFFFF", "accent": "#CBD5E1",
+  "font": { "face": "system", "size": 13 }
+}
+```
+
+- `brand.iconSize` 为图标宽度（16–40 px）。`iconColor` 给骰子着色并保留切面明暗，留空时使用原图。`text` 设置字样颜色，`accent` 单独设置感叹号颜色。两项都未设置时沿用所在栏的文字色或默认品牌配色。
+- `breadcrumb.text` 设置路径文字颜色，未填写时沿用顶栏文字色。`accent` 独立设置分隔符颜色。
+- 只有这两个元件的 `font` 支持 `size`（Logo 12–28 px，面包屑 10–22 px）和 `face`。可选 `system`（系统）、`sans`（无衬线）、`serif`（衬线）、`mono`（等宽）或“素材”中添加的 `@字体名`。自带字体使用导入时的字重，缺字时保留界面文字。空间不足时限制在导航区域内。未填写的大小和字体沿用各端原值。
+- 上述颜色都可以引用配色或分别指定明暗模式。未识别这两个元件的旧客户端会忽略它们。
+
 状态写在 `states` 里，只需填写与平时不同的部分：
 
 ```json
@@ -109,6 +133,10 @@ my-skin/
 ```
 
 同时处于多个状态时，按 hover → selected → pressed → focus → disabled 的顺序，以靠后的为准。
+
+没有设置 `nav.destructive` 时，危险导航项沿用 `nav.item` 的外框、背景和动效，文字与图标使用 `$destructive`。
+设置后，危险导航项独立绘制，未指定的文字色仍用 `$destructive`。在皮肤编辑器的桌面预览里点「退出程序」即可编辑。
+这个设置不影响手机上的分组列表、退出确认或删除按钮。
 
 `scrolled` 是页面向下滚动后的顶栏。设置后，页面内容会从顶栏下方经过；底色写成半透明并加上 `blur`，就能透出下方的内容：
 
@@ -177,7 +205,7 @@ my-skin/
 | 斜排字带 | `"shapes": ["@sun", "@moon"]` | 依次代替默认的骰子、圆环等图形，最多 12 个 |
 | 载入动画 | `"spinner": { "kind": "shape", "shape", "size", "move", "seconds" }` | `move` 为 `spin` 旋转（默认）、`swing` 左右摆动、`beat` 放大缩小、`bounce` 上下跳动、`flip` 左右翻转；`size` 为高度 12–240（默认 48）；`seconds` 为 0.2–6 |
 
-字体用在所有可以填写 `face` 的地方（写成 `"@名称"`）：装饰文字、编号组合、“有新版本”与载入动画的文字、`marquee`、`bands`、`sweep`、`drive` 与登录卡片的外框。
+字体用在所有可以填写 `face` 的地方（写成 `"@名称"`）：导航区 Logo、面包屑、装饰文字、编号组合、“有新版本”与载入动画的文字、`marquee`、`bands`、`sweep`、`drive` 与登录卡片的外框。
 使用自带的字体时，文字可以包含其中收录的字，也区分大小写；没有收录的英文字母、数字与符号使用默认字体。界面上的普通文字不受影响。
 
 ### 底纹
@@ -260,7 +288,7 @@ my-skin/
 - 其余零件可以更改除 `pad` 以外的全部内容。
 
 - `page`、`login` 和 `dialog` 可以添加 `effects`，其中 `sweep` 只能用在 `page`。`login` 只能更改 `fill`、`texture`、`marks`、`place`、`effects`。
-- 五种按钮、`nav.item`、`tabs.item`、`input`、`menu.item` 与 `progress.bar` 可以设置 `motion`，不能写在 `states` 里。
+- 五种按钮、`nav.item`、`nav.destructive`、`tabs.item`、`input`、`menu.item` 与 `progress.bar` 可以设置 `motion`，不能写在 `states` 里。
 - `topbar` 另外可以更改 `blur`。`overlay` 只能更改 `fill`、`texture`、`blur`；`sign.new` 与 `sign.alert` 只能更改 `fill`、`border`、`motion`、`symbol`，`sign.new` 另外可以更改 `label`。
 - `login.card` 另外可以更改 `frame`。
 - `scrollbar` 只能更改 `fill`、`shape`、`thickness`，套用到所有滚动条：`fill` 只使用单色，渐变取起始颜色；圆角只使用左上角的数值，
@@ -368,6 +396,8 @@ my-skin/
 
 | 内容 | WebUI | App |
 | --- | --- | --- |
+| `brand` | 侧栏、窄屏顶栏和菜单的 Logo | 导航栏和首页的 Logo |
+| `breadcrumb` | 宽屏顶栏路径 | 当前没有该路径栏 |
 | `topbar` | 每页顶部的操作栏 | 桌面端的标题栏与详情页标题区。手机页面的标题区沿用页面底色 |
 | `page.header` | 每个页面 | 桌面端各页与手机主要页面。手机的二级页面没有页首 |
 | `row` | 不使用 | 设置行与列表行 |

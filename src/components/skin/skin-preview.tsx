@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronLeft, ChevronRight, Info, LayoutGrid, MessageCircle, Monitor, Search, Settings, Sun, Trash2, Users, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Info, LayoutGrid, MessageCircle, Monitor, Power, Search, Settings, Sun, Trash2, Users, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +23,7 @@ import { markScrolled } from '@/skin/scrolled';
 import * as draw from '@/skin/draw';
 import type { EditablePart } from '@/skin/edit';
 import { syncSkinPulses, useStill } from '@/skin/motion';
+import { BrandIcon, BrandWordmark, Breadcrumb } from '@/components/layout/brand-wordmark';
 import { PreviewExtras, type SkinExtras, useSkinExtra } from '@/skin/extras';
 import { pageNameStyle } from '@/skin/page-name';
 import { trackPointer } from '@/skin/pointer';
@@ -32,8 +33,8 @@ import { COVER, HOLD, REVEAL } from '@/skin/sweep';
 export const PREVIEW_WIDTHS = { desktop: 1080, phone: 390 } as const;
 
 /** 预览放在独立的框架里：编辑中的皮肤不会影响编辑器本身，手机宽度也会如实套用。 */
-export function SkinPreview({ css, names, effects, extras, scene, mode, device, play, onPick }: {
-  css: string; names: readonly PageNameMark[]; effects: SkinEffects; extras: SkinExtras; scene: 'panel' | 'login'; mode: SkinMode; device: keyof typeof PREVIEW_WIDTHS;
+export function SkinPreview({ css, names, effects, extras, scene, mode, device, customQuit, play, onPick }: {
+  customQuit: boolean; css: string; names: readonly PageNameMark[]; effects: SkinEffects; extras: SkinExtras; scene: 'panel' | 'login'; mode: SkinMode; device: keyof typeof PREVIEW_WIDTHS;
   /** 每次增加时播放一次切换页面的过场。 */
   play: number; onPick: (part: EditablePart) => void;
 }) {
@@ -91,7 +92,7 @@ export function SkinPreview({ css, names, effects, extras, scene, mode, device, 
   return <div ref={holder} data-testid="skin-preview" className="h-[70dvh] min-h-80 w-full overflow-hidden rounded-lg border">
     <iframe ref={frame} title={t('common.preview')} srcDoc="<!doctype html><html><head></head><body></body></html>" onLoad={load}
       style={{ width, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: '0 0', marginInline: scale === 1 ? 'auto' : undefined, display: 'block', border: 0 }} />
-    {root && createPortal(<PreviewExtras.Provider value={extras}><div onClickCapture={pick}>{scene === 'login' ? <LoginSample effects={effects.login ?? []} /> : <Sample names={names} effects={effects} phone={device === 'phone'} play={play} />}</div></PreviewExtras.Provider>, root)}
+    {root && createPortal(<PreviewExtras.Provider value={extras}><div onClickCapture={pick}>{scene === 'login' ? <LoginSample effects={effects.login ?? []} /> : <Sample names={names} effects={effects} phone={device === 'phone'} play={play} customQuit={customQuit} />}</div></PreviewExtras.Provider>, root)}
   </div>;
 }
 
@@ -126,7 +127,7 @@ function SampleSweep({ play }: { play: number }) {
   return stage && <SweepLayer sweep={{ id: play, name: 'OVERVIEW', stage }} ink={ink} face={face} />;
 }
 
-function Sample({ names, effects, phone, play }: { names: readonly PageNameMark[]; effects: SkinEffects; phone: boolean; play: number }) {
+function Sample({ names, effects, phone, play, customQuit }: { names: readonly PageNameMark[]; effects: SkinEffects; phone: boolean; play: number; customQuit: boolean }) {
   const { t } = useTranslation();
   const [on, setOn] = useState(true), [checked, setChecked] = useState(true), [nav, setNav] = useState(0), [tab, setTab] = useState(0);
   const header = useMemo(() => pageNameStyle(names, 'OVERVIEW', draw), [names]);
@@ -135,16 +136,23 @@ function Sample({ names, effects, phone, play }: { names: readonly PageNameMark[
   // 弹出的元件会放到面板页面上，预览里改用相同外观的静态元件。
   return <div className="v2-shell flex h-dvh overflow-hidden bg-background">
     {!phone && <aside data-skin="sidebar" className="v2-sidebar flex h-full w-[200px] shrink-0 flex-col overflow-hidden border-r bg-card">
-      <div className="flex h-16 shrink-0 items-center px-5 text-lg font-semibold">Dice!Next</div>
+      <div className="flex h-16 shrink-0 items-center gap-2 px-4"><BrandIcon /><BrandWordmark /></div>
       <nav className="space-y-0.5 px-3">{items.map(([Icon, key], i) => <button key={key} type="button" data-skin="nav.item" aria-current={nav === i ? 'page' : undefined} onClick={() => setNav(i)}
         className="v2-nav-item flex w-full items-center gap-3 px-3 py-2 text-[13px] text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-        <Icon className="h-[18px] w-[18px] shrink-0" /><span className="truncate">{t(key)}</span></button>)}</nav>
+        <Icon className="h-[18px] w-[18px] shrink-0" /><span className="truncate">{t(key)}</span></button>)}
+        <button type="button" data-part="nav.destructive" data-skin={customQuit ? 'nav.destructive' : 'nav.item'}
+          data-skin-own={customQuit ? undefined : 'text'} aria-current={nav === items.length ? 'page' : undefined} onClick={() => setNav(items.length)}
+          className="v2-nav-item flex w-full items-center gap-3 px-3 py-2 text-[13px] text-destructive transition-colors hover:bg-accent aria-[current=page]:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+          <Power className="h-[18px] w-[18px] shrink-0" /><span className="truncate">{t('skin_editor.sample_quit')}</span>
+        </button>
+      </nav>
     </aside>}
     <div data-skin-stage className="flex min-w-0 flex-1 flex-col overflow-hidden">
       <SampleSweep play={play} />
       <header data-skin="topbar" className="v2-topbar z-20 flex shrink-0 items-center gap-3 border-b bg-card px-4 sm:px-6">
-        <button type="button" data-skin="input" className="flex h-9 w-full max-w-md items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground"><Search className="h-4 w-4" />{t('common.search')}</button>
-        <span className="relative ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">v3.2.0<SkinSign kind="new" className="-top-2.5"><Badge variant="warning">NEW</Badge></SkinSign></span>
+        {phone ? <BrandIcon header /> : <Breadcrumb items={[t('nav.system'), t('nav.webui')]} className="inline-flex max-w-[45%] shrink-0" />}
+        <button type="button" data-skin="input" className="flex h-9 min-w-0 flex-1 max-w-md items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground"><Search className="h-4 w-4" />{t('common.search')}</button>
+        <span className="relative ml-auto inline-flex items-center gap-1.5 font-mono text-xs text-[color:var(--skin-bar-text,var(--muted-foreground))]">v3.2.0<SkinSign kind="new" className="-top-2.5"><Badge variant="warning">NEW</Badge></SkinSign></span>
         <Button variant="ghost" size="icon" aria-label={t('skin_editor.light')} className="h-9 w-9"><Sun className="h-4 w-4" /></Button>
       </header>
       <div className="relative isolate flex min-h-0 flex-1 flex-col"><SkinBackdrop part="page" effects={effects.page ?? []} />

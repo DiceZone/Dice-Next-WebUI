@@ -18,7 +18,7 @@ import { promptInstall, useCanInstall } from '@/lib/pwa-install';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { changeLanguage, SUPPORTED_LANGUAGES, type LanguageCode } from '@/i18n';
 import { navigationTrail } from './sidebar';
-import { BrandWordmark } from './brand-wordmark';
+import { BrandIcon, BrandWordmark, Breadcrumb } from './brand-wordmark';
 
 interface HeaderProps {
   mobileMenuOpen: boolean;
@@ -80,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
   );
 
   const versionButton = <button type="button" data-testid="header-version"
-    className="relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-1 text-[11px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
+    className="relative inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-1 text-[11px] text-[color:var(--skin-bar-text,var(--muted-foreground))] transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-xs"
     onClick={() => onNavigate('/about?focus=about-update')}
     title={t(updateStatus?.updateAvailable ? 'about.version_new_available' : 'about.version_open')}
     aria-label={`${formatVersion(version)} · ${t(updateStatus?.updateAvailable ? 'about.version_new_available' : 'about.version_open')}`}>
@@ -93,8 +93,8 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
       <div className="flex shrink-0 items-center gap-1 sm:gap-3">
         {/* Brand precedes the menu trigger on narrow screens. */}
         <div className="flex shrink-0 items-center gap-2 lg:hidden">
-          <img data-testid="header-logo" src="./favicon.svg" alt="Dice!Next" className="h-7 w-7 shrink-0" />
-          <span className="hidden sm:inline"><BrandWordmark /></span>
+          <BrandIcon header />
+          <span className="hidden max-w-[30vw] sm:inline"><BrandWordmark /></span>
         </div>
 
         {/* Mobile menu button */}
@@ -110,10 +110,7 @@ export const Header: React.FC<HeaderProps> = ({ currentPath = '/', wsConnected: 
           <ChevronRight aria-hidden="true" className={`h-5 w-5 transition-transform motion-reduce:transition-none${mobileMenuOpen ? ' rotate-180' : ''}`} />
         </Button>
 
-        {/* Page title placeholder — can be overridden by children if needed */}
-        <span className="hidden items-center gap-2 text-xs text-muted-foreground 2xl:inline-flex">
-          {navigationTrail(currentPath).map((key, index) => <React.Fragment key={key}>{index > 0 && <span aria-hidden="true" className="text-border">/</span>}<span>{t(key)}</span></React.Fragment>)}
-        </span>
+        <Breadcrumb items={navigationTrail(currentPath).map((key) => t(key))} className="hidden max-w-[30vw] 2xl:inline-flex" />
       </div>
 
       <div className="ml-auto shrink-0 lg:hidden">{versionButton}</div>
