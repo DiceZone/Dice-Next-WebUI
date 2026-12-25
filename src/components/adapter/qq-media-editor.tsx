@@ -129,28 +129,42 @@ export function QQMessageComposer({ adapterId, onBusy }: Props) {
   const [title, setTitle] = useState(''), [description, setDescription] = useState(''), [url, setUrl] = useState(''), [pic, setPic] = useState('');
   const [text, setText] = useState(''), [msgId, setMsgId] = useState(''), [error, setError] = useState(''), [sent, setSent] = useState(false), [busy, setBusy] = useState(false);
   const sequence = useRef(1);
-  const draft = JSON.stringify([mode, scope, target, title, description, url, pic, text, msgId]);
+  const [suggestions, setSuggestions] = useState('');
+  const showSuggestions = scope === 'c2c' && mode !== 'card';
+  const prompts = showSuggestions ? suggestions.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : [];
+  const invalidPrompts = prompts.length > 3 || prompts.some(prompt => [...prompt].length > 20);
+  const draft = JSON.stringify([mode, scope, target, title, description, url, pic, text, msgId, suggestions]);
   const [savedDraft, setSavedDraft] = useState(draft);
   useUnsavedChanges(busy || draft !== savedDraft, () => busy ? Promise.resolve(false) : confirm({ title: t('qq_editor.discard_title'), description: t('qq_editor.discard_desc'), destructive: true }));
   useEffect(() => { onBusy(busy); return () => onBusy(false); }, [busy, onBusy]);
   const valid = mode === 'card' ? [...title].length >= 1 && [...title].length <= 50 && [...description].length >= 1 && [...description].length <= 200 && https(url) && https(pic) && url.length <= 1024 && pic.length <= 1024 : !!text.trim();
-  const body = mode === 'card' ? { msg_type: 8, card: { type: 'tuwen', content: { title, description, url, pic_url: pic } } } : { msg_type: 2, markdown: { content: text } };
+  const body = mode === 'card' ? { msg_type: 8, card: { type: 'tuwen', content: { title, description, url, pic_url: pic } } } : {
+    ...(mode === 'text' ? { msg_type: 0, content: text } : { msg_type: 2, markdown: { content: text } }),
+    ...(prompts.length ? { suggest_prompt: prompts.map(value => ({ text: value })) } : {}),
+  };
   return <section data-skin="card" className="space-y-4 rounded-xl border bg-card p-4" data-setting-anchor="qq-messages">
     {node}
     <div className="flex items-center gap-2"><h2 className="font-medium">{t('qq_editor.message_cards')}</h2><FeatureHelp title={t('qq_editor.message_cards')} description={t('qq_editor.message_help')} /></div>
     <EditorError error={error} />{sent && <p role="status">{t('qq_editor.sent')}</p>}
     <fieldset disabled={busy} className="min-w-0 space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <EditorSelect label={t('qq_editor.type')} value={mode} onChange={setMode} options={[{ value: 'card', label: t('qq_editor.picture_card') }, { value: 'markdown', label: 'Markdown' }]} />
+        <EditorSelect label={t('qq_editor.type')} value={mode} onChange={setMode} options={[{ value: 'card', label: t('qq_editor.picture_card') }, { value: 'text', label: t('qq_editor.plain_message') }, { value: 'markdown', label: 'Markdown' }]} />
         <EditorSelect label={t('qq_editor.scope')} value={scope} onChange={setScope} options={[{ value: 'group', label: t('common.group_chat') }, { value: 'c2c', label: t('qq_editor.c2c') }]} />
       </div>
       {mode === 'card' ? <div className="grid gap-4 sm:grid-cols-2">
         {[[title, setTitle, 'card_title'], [description, setDescription, 'card_description'], [url, setUrl, 'card_link'], [pic, setPic, 'card_image']].map(([value, setter, key]) => <div key={String(key)} className="space-y-2"><Label htmlFor={`qq-${key}`}>{t(`qq_editor.${key}`)}</Label><Input id={`qq-${key}`} value={String(value)} onChange={e => (setter as (value: string) => void)(e.target.value)} /></div>)}
-      </div> : <div className="space-y-2"><Label htmlFor="qq-message-text">Markdown</Label><Textarea id="qq-message-text" value={text} onChange={e => setText(e.target.value)} rows={5} />
-        {scope === 'group' && <Button type="button" variant="outline" onClick={() => setText(value => value + '<qqbot-at-everyone />')}>{t('qq_editor.mention_all')}</Button>}
-        <p className="text-xs text-muted-foreground">{t('qq_editor.mention_help')}</p></div>}
+      </div> : <div className="space-y-2"><Label htmlFor="qq-message-text">{mode === 'text' ? t('qq_editor.plain_message') : 'Markdown'}</Label><Textarea id="qq-message-text" value={text} onChange={e => setText(e.target.value)} rows={5} />
+        {mode === 'markdown' && scope === 'group' && <Button type="button" variant="outline" onClick={() => setText(value => value + '<qqbot-at-everyone />')}>{t('qq_editor.mention_all')}</Button>}
+        {mode === 'markdown' && scope === 'group' && <p className="text-xs text-muted-foreground">{t('qq_editor.mention_help')}</p>}</div>}
+      {showSuggestions && <div className="space-y-2">
+        <Label htmlFor="qq-suggestions">{t('qq_editor.prompt_title')}</Label>
+        <Textarea id="qq-suggestions" rows={3} value={suggestions} onChange={e => setSuggestions(e.target.value)}
+          aria-describedby="qq-suggestions-hint" aria-invalid={invalidPrompts} />
+        <p id="qq-suggestions-hint" className="text-xs text-muted-foreground">{t('qq_editor.prompt_help')}</p>
+        {invalidPrompts && <p role="alert" className="text-sm text-destructive">{t('qq_editor.prompt_limit')}</p>}
+      </div>}
       <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="qq-message-target">{t('qq_editor.target_id')}</Label><Input id="qq-message-target" value={target} onChange={e => setTarget(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="qq-message-id">{t('qq_editor.reply_id')}</Label><Input id="qq-message-id" value={msgId} onChange={e => setMsgId(e.target.value)} /></div></div>
-      <Button disabled={!valid || !target.trim() || busy} onClick={async () => {
+      <Button disabled={!valid || invalidPrompts || !target.trim() || busy} onClick={async () => {
         setBusy(true); setError(''); setSent(false);
         try {
           if (!await confirm({ title: t('qq_editor.send_confirm'), description: `${t(`qq_editor.${scope}`)}: ${target}` })) return;
