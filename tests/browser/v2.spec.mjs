@@ -1260,6 +1260,48 @@ test('command categories and secondary actions remain reachable after the worksp
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
+test('seven blacklist and leave rules save independently and preserve other settings', async ({ page }) => {
+  const keys = ['listen_group_kick', 'listen_other_dice_kick', 'kicked_ban_inviter',
+    'listen_group_ban', 'leave_on_mute', 'banned_ban_inviter', 'leave_black_qq'];
+  const values = Object.fromEntries(keys.map(key => [key, false]));
+  const overrides = {};
+  const writes = [];
+  await page.route('**/api/system/global*', async route => {
+    if (route.request().method() === 'PUT') {
+      const body = route.request().postDataJSON();
+      writes.push(body);
+      Object.assign(body.scope === 'global' ? values : overrides, body.values);
+      for (const key of body.clear ?? []) delete overrides[key];
+    }
+    const local = route.request().postDataJSON()?.scope ?? new URL(route.request().url()).searchParams.get('scope');
+    const active = local === 'adapter' ? overrides : {};
+    await route.fulfill({ json: { code: 0, data: { values: { ...values, ...active }, overrides: active, sources: {} } } });
+  });
+  await page.goto('/#/settings?focus=settings-event-response');
+  const panel = page.locator('[data-setting-anchor="settings-event-response"]');
+  await expect(panel).toBeVisible();
+  for (const key of keys) await expect(panel.locator(`#g-${key}`)).not.toBeChecked();
+  for (const key of ['leave_on_mute', 'listen_other_dice_kick', 'kicked_ban_inviter', 'banned_ban_inviter']) {
+    await panel.locator(`#g-${key}`).click();
+    await expect.poll(() => writes.at(-1)?.values).toEqual({ [key]: true });
+  }
+  await page.reload();
+  for (const key of keys) await expect(panel.locator(`#g-${key}`)).toBeChecked({ checked: values[key] });
+  expect(writes).toHaveLength(4);
+  await page.locator('[data-setting-anchor="settings-scope"]').getByRole('button', { name: '分适配器', exact: true }).click();
+  await panel.locator('#g-leave_on_mute').click();
+  await expect.poll(() => writes.at(-1)).toMatchObject({ scope: 'adapter', values: { leave_on_mute: false } });
+  await panel.getByRole('button', { name: '恢复继承全局 · 本骰娘被禁言时自动退群' }).click();
+  await expect.poll(() => writes.at(-1)?.clear).toEqual(['leave_on_mute']);
+  await expect(panel.locator('#g-leave_on_mute')).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  delete values.listen_other_dice_kick;
+  delete values.leave_on_mute;
+  await page.reload();
+  await expect(panel).toContainText('升级核心后可分别设置');
+  await expect(panel.locator('#g-leave_on_mute')).toHaveCount(0);
+});
+
 test('image hosting selects providers, persists QQ source and shows panel bandwidth warning', async ({ page }, info) => {
   let host = {};
   const writes = [];

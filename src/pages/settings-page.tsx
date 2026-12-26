@@ -84,11 +84,13 @@ const GLOBAL_GROUPS: Record<GGroupId, { anchor: string; opts: GOpt[] }> = {
     { key: 'listen_group_add', type: 'bool' },
     { key: 'listen_friend_request', type: 'bool' },
     { key: 'listen_friend_add', type: 'bool' },
-    { key: 'leave_black_qq', type: 'bool' },
     { key: 'listen_group_kick', hint: true, type: 'bool' },
-    { key: 'listen_group_ban', hint: true, type: 'bool' },
+    { key: 'listen_other_dice_kick', hint: true, type: 'bool' },
     { key: 'kicked_ban_inviter', hint: true, type: 'bool' },
+    { key: 'listen_group_ban', hint: true, type: 'bool' },
+    { key: 'leave_on_mute', hint: true, type: 'bool' },
     { key: 'banned_ban_inviter', hint: true, type: 'bool' },
+    { key: 'leave_black_qq', hint: true, type: 'bool' },
   ] },
   external_request: { anchor: 'settings-external-request', opts: [
     { key: 'api_enabled', hint: true, type: 'bool' },
@@ -1281,7 +1283,12 @@ export const SettingsPage: React.FC = () => {
   };
   const renderGlobalGroup = (id: GGroupId) => {
     const group = GLOBAL_GROUPS[id];
-    const keys = group.opts.map((option) => option.key);
+    const legacyRules = id === 'event_response' && 'listen_group_kick' in globals
+      && !('listen_other_dice_kick' in globals && 'leave_on_mute' in globals);
+    const options = legacyRules
+      ? group.opts.filter(({ key }) => key !== 'listen_other_dice_kick' && key !== 'leave_on_mute')
+      : group.opts;
+    const keys = options.map((option) => option.key);
     const hasOverride = settingsScope !== 'global'
       && keys.some((key) => Object.prototype.hasOwnProperty.call(globalOverrides, key));
     return (
@@ -1297,16 +1304,26 @@ export const SettingsPage: React.FC = () => {
           </div>
         </CardHeader>
         <CardContent className="space-y-2.5">
-          {group.opts.map((option) => {
+          {options.map((option) => {
             const label = t(`global_opts.${option.label ?? option.key}`);
             const hint = option.hint ? t(`global_opts.${option.label ?? option.key}_hint`) : '';
             return (
-            <div key={option.key} className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
+            <div key={option.key} className={cn('flex items-center justify-between gap-3',
+              option.key === 'listen_group_kick' && 'flex-wrap border-t pt-3')}>
+              {option.key === 'listen_group_kick' && (
+                <p className="basis-full text-xs text-muted-foreground">{t(legacyRules ? 'global_opts.legacy_group_rules' : 'global_opts.group_rule_info')}</p>
+              )}
+              <div className="min-w-0 flex-1">
                 {hint ? <HelpLabel htmlFor={`g-${option.key}`} title={label} description={<p>{hint}</p>} labelClassName="font-normal" />
                   : <Label htmlFor={`g-${option.key}`} className="font-normal">{label}</Label>}
                 {hint && option.key !== 'deck_hide_underscore' && <p className="text-[11px] text-muted-foreground">{hint}</p>}
               </div>
+              {id === 'event_response' && settingsScope !== 'global' && Object.prototype.hasOwnProperty.call(globalOverrides, option.key) && (
+                <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" title={t(scopeResetKey(settingsScope))}
+                  aria-label={`${t(scopeResetKey(settingsScope))} · ${label}`} onClick={() => void resetGlobalScope([option.key])}>
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </Button>
+              )}
               {option.type === 'bool' ? (
                 <Switch id={`g-${option.key}`} checked={!!globals[option.key]} onCheckedChange={(value) => void saveGlobal(option.key, value)} />
               ) : (
