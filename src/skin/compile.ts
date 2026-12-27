@@ -344,8 +344,8 @@ function motionRules(part: SkinPart, box: SkinBox, states: Partial<Record<SkinSt
   const { motion } = box, { hover } = states;
   if (!motion) return [];
   const target = `[data-skin="${part}"]${PRIORITY}`, at = `%MODE%${target}`, moving = `${at}${MOVING}`;
-  // 放在 base 层，元件自己的定位方式仍然有效。
-  const out = [`@layer base{%MODE%[data-skin="${part}"]{position:relative;isolation:isolate}}`];
+  // 放在 base 层，元件自己的定位方式仍然有效。原生输入框没有 ::before 与 ::after；为它们设定位置会盖住写在前面的搜索图标。
+  const out = [`@layer base{%MODE%[data-skin="${part}"]${part === 'input' ? ':where(:not(input,textarea))' : ''}{position:relative;isolation:isolate}}`];
   const layer = 'content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none', seconds = motionSeconds(motion);
   if (motion.kind === 'pop' || motion.kind === 'drive') return [...out, ...popRules(part, box, at, states)];
   if (motion.kind === 'halo') {

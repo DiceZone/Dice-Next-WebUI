@@ -439,6 +439,14 @@ describe('login page, loading and motion', () => {
     expect(compileSkin(skinOf({ card: { fill: '#111111' } }))).not.toContain(MOTION_OFF);
   });
 
+  it('leaves the stacking of text fields alone, so an icon placed before one stays visible', () => {
+    const css = compileSkin(skinOf({ input: { motion: { kind: 'pop' } } }));
+    expect(css).toContain(
+      '[data-skin="input"]:where(:not(input,textarea)){position:relative;isolation:isolate}',
+    );
+    expect(css).not.toContain('[data-skin="input"]{position:relative');
+  });
+
   it('sets the end of a progress bar apart and dims it only while effects are allowed', () => {
     const bar = (style: string) =>
       compileSkin(

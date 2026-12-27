@@ -118,11 +118,11 @@ export function SkinSettingsCard() {
         {choices.map(({ id, skin, name, description, mine }) => {
           const selected = (active?.id ?? '') === id;
           return <div key={id} className="relative min-w-0"><button type="button" role="radio" aria-checked={selected}
-            className={`h-full w-full min-w-0 overflow-hidden rounded-lg border text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? 'border-primary ring-1 ring-primary' : 'hover:border-muted-foreground/50'}`}
+            className={`flex h-full w-full min-w-0 flex-col overflow-hidden rounded-lg border text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${selected ? 'border-primary ring-1 ring-primary' : 'hover:border-muted-foreground/50'}`}
             onClick={() => void use(id)}>
             <SkinThumbnail skin={skin} mode={skin?.modes[0] ?? 'light'} className="flex dark:hidden" />
             <SkinThumbnail skin={skin} mode={skin?.modes[skin.modes.length - 1] ?? 'dark'} className="hidden dark:flex" />
-            <span className="block border-t p-3">
+            <span className="block w-full border-t p-3">
               <span className={`flex items-center gap-2 text-sm font-medium ${skin ? 'pr-9' : ''}`}><span className="truncate">{name}</span>
                 {selected && <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />}</span>
               <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{description}</span>
