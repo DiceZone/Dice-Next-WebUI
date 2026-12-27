@@ -37,6 +37,35 @@ async function editor(submit = vi.fn(async () => {}), fixture: Adapter = adapter
 }
 
 describe('Adapter editor', () => {
+  it('lists the platforms with their own bots first and shows Milky with the QQ icon', async () => {
+    // jsdom 没有这个方法，下拉列表打开时会调用。
+    Element.prototype.scrollIntoView ??= () => {};
+    const i18n = createInstance();
+    await i18n.init({ lng: 'en', resources: { en: { translation: english } } });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AdapterForm open onOpenChange={vi.fn()} onSubmit={vi.fn(async () => {})} />
+      </I18nextProvider>,
+    );
+    // 新增时预先选中第一项；接收方式收在高级选项里。
+    const type = screen.getByRole('combobox', { name: english.adapters.type_label });
+    expect(type).toHaveTextContent(`${english.platforms.qq_official} 2.0`);
+    expect(document.querySelector('#qqReceiveMode')).toBeNull();
+    type.focus();
+    await userEvent.setup().keyboard('{Enter}');
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      `${english.platforms.qq_official} 2.0`,
+      'Discord',
+      'KOOK',
+      'OneBot v11',
+      'Milky',
+      english.adapters.type_openopq,
+    ]);
+    const icons = options.map((option) => option.querySelector('img')?.getAttribute('src'));
+    expect(icons[4]).toBe(icons[3]);
+  });
+
   it.each(['onebot_v11', 'milky', 'qq_official', 'discord', 'kook'] as const)(
     'saves %s with the empty OpenOPQ transport returned by the API',
     async (type) => {
@@ -97,6 +126,17 @@ describe('Adapter editor', () => {
       subscribeGroupMemberEvents: true,
       autoAcknowledgeInteractions: true,
     });
+  });
+  it('opens the advanced options when the bot already receives events by webhook', async () => {
+    await editor(
+      vi.fn(async () => {}),
+      { ...adapter, type: 'qq_official', appId: '123456', qqReceiveMode: 'webhook' },
+    );
+    expect(screen.getByRole('button', { name: english.common.advanced_options })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(document.querySelector('#qqReceiveMode')).toHaveTextContent('Webhook');
   });
   it('submits defaults without clearing an existing private key', async () => {
     const { user, save, submit, close } = await editor();

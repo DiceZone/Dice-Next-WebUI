@@ -62,6 +62,8 @@ const adapterFormSchema = z.object({
 type FormValues = z.infer<typeof adapterFormSchema>;
 type FormInput = z.input<typeof adapterFormSchema>;
 type FormMode = NonNullable<FormValues['connectionMode']>;
+/** 新增时预先选中的平台，与列表的第一项一致。 */
+const DEFAULT_TYPE: AdapterType = 'qq_official';
 
 function initialConnectionMode(adapter?: Adapter | null): FormMode | undefined {
   if (!adapter) return undefined;
@@ -94,7 +96,7 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
     resolver: zodResolver(adapterFormSchema),
     defaultValues: {
       name: adapter?.name ?? '',
-      type: (adapter?.type as AdapterType) ?? 'onebot_v11',
+      type: (adapter?.type as AdapterType) ?? DEFAULT_TYPE,
       connectionMode: initialConnectionMode(adapter),   // C#54: 新增时不预选，渐进式引导
       endpoint: adapter?.endpoint ?? '',
       eventEndpoint: adapter?.eventEndpoint ?? '',
@@ -118,10 +120,10 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
 
   React.useEffect(() => {
     if (open) {
-      setManualLogin(isEdit); setAdvanced(false);
+      setManualLogin(isEdit); setAdvanced(adapter?.qqReceiveMode === 'webhook');
       reset({
         name: adapter?.name ?? '',
-        type: (adapter?.type as AdapterType) ?? 'onebot_v11',
+        type: (adapter?.type as AdapterType) ?? DEFAULT_TYPE,
         connectionMode: initialConnectionMode(adapter),   // C#54: 新增时不预选，渐进式引导
         endpoint: adapter?.endpoint ?? '',
         eventEndpoint: adapter?.eventEndpoint ?? '',
@@ -315,9 +317,18 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
     : isReverse
     ? t('adapters.port_placeholder')
     : 'ws://192.168.6.245:3001';
+  const loginLink = 'py-1 text-xs text-muted-foreground hover:text-primary';
+  const loginLinks = <>
+    {jumpLogin && !manualLogin && <button type="button" className={loginLink} onClick={() => setShowQr(!showQr)}>
+      {showQr ? t('adapters.qr_open_qq') : t('adapters.qr_show_code')}
+    </button>}
+    <button type="button" className={loginLink} onClick={() => {
+      ++qrGeneration.current; qrPollingRef.current = false; setQr(null); setQrBusy(false); setShowQr(false); setManualLogin(!manualLogin);
+    }}>{manualLogin ? t('adapters.qr_switch') : <>{t('adapters.manual_input')} <strong>AppID{t('adapters.and')}AppSecret</strong></>}</button>
+  </>;
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!isSubmitting && !qrSaving) onOpenChange(next); }}>
-      <DialogContent className={official || milky ? 'max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[760px]' : 'max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[500px]'}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-1.5 pr-6">{isEdit ? t('adapters.edit_title') : t('adapters.add_title')}
             <FeatureHelp title={isEdit ? t('adapters.edit_title') : t('adapters.add_title')} description={<>
@@ -359,11 +370,11 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
             >
               <SelectTrigger id="type"><SelectValue placeholder={t('adapters.type_label')} /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="onebot_v11"><span className="inline-flex items-center gap-2"><PlatformIcon platform="onebot_v11" />OneBot v11</span></SelectItem>
-                <SelectItem value="milky"><span className="inline-flex items-center gap-2"><PlatformIcon platform="milky" />Milky</span></SelectItem>
                 <SelectItem value="qq_official"><span className="inline-flex items-center gap-2"><PlatformIcon platform="qq_official" />{t('platforms.qq_official')} 2.0</span></SelectItem>
                 <SelectItem value="discord"><span className="inline-flex items-center gap-2"><PlatformIcon platform="discord" />Discord</span></SelectItem>
                 <SelectItem value="kook"><span className="inline-flex items-center gap-2"><PlatformIcon platform="kook" />KOOK</span></SelectItem>
+                <SelectItem value="onebot_v11"><span className="inline-flex items-center gap-2"><PlatformIcon platform="onebot_v11" />OneBot v11</span></SelectItem>
+                <SelectItem value="milky"><span className="inline-flex items-center gap-2"><PlatformIcon platform="milky" />Milky</span></SelectItem>
                 <SelectItem value="openopq"><span className="inline-flex items-center gap-2"><PlatformIcon platform="openopq" />{t('adapters.type_openopq')}</span></SelectItem>
               </SelectContent>
             </Select>
@@ -387,11 +398,9 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
            </div>
           </> : milky ? <>
            <div className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">{t('adapters.milky_hint')}</div>
-           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-             <div className="space-y-2"><Label htmlFor="endpoint">{t('adapters.milky_endpoint')}</Label><Input id="endpoint" inputMode="url" autoComplete="off" placeholder={endpointPlaceholder} {...register('endpoint')} />{errors.endpoint && <p className="text-xs text-destructive">{errors.endpoint.message}</p>}</div>
-             <div className="space-y-2"><Label htmlFor="accessToken">{t('adapters.milky_access_token')}{isEdit ? `（${t('adapters.token_keep')}）` : ''}</Label><Input id="accessToken" type="password" autoComplete="new-password" {...register('accessToken')} />{errors.accessToken && <p className="text-xs text-destructive">{errors.accessToken.message}</p>}</div>
-             <div className="space-y-2"><Label htmlFor="eventEndpoint">{t('adapters.milky_event_endpoint')}</Label><Input id="eventEndpoint" inputMode="url" autoComplete="off" placeholder="ws://127.0.0.1:8080/event" {...register('eventEndpoint')} />{errors.eventEndpoint && <p className="text-xs text-destructive">{errors.eventEndpoint.message}</p>}</div>
-           </div>
+           <div className="space-y-2"><Label htmlFor="endpoint">{t('adapters.milky_endpoint')}</Label><Input id="endpoint" inputMode="url" autoComplete="off" placeholder={endpointPlaceholder} {...register('endpoint')} />{errors.endpoint && <p className="text-xs text-destructive">{errors.endpoint.message}</p>}</div>
+           <div className="space-y-2"><Label htmlFor="eventEndpoint">{t('adapters.milky_event_endpoint')}</Label><Input id="eventEndpoint" inputMode="url" autoComplete="off" placeholder="ws://127.0.0.1:8080/event" {...register('eventEndpoint')} />{errors.eventEndpoint && <p className="text-xs text-destructive">{errors.eventEndpoint.message}</p>}</div>
+           <div className="space-y-2"><Label htmlFor="accessToken">{t('adapters.milky_access_token')}{isEdit ? `（${t('adapters.token_keep')}）` : ''}</Label><Input id="accessToken" type="password" autoComplete="new-password" {...register('accessToken')} />{errors.accessToken && <p className="text-xs text-destructive">{errors.accessToken.message}</p>}</div>
           </> : tokenBot ? <>
            <div className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">
              {type === 'discord' ? t('adapters.discord_hint') : t('adapters.kook_hint')}
@@ -402,52 +411,52 @@ export const AdapterForm: React.FC<AdapterFormProps> = ({ open, onOpenChange, on
              {errors.accessToken && <p className="text-xs text-destructive">{errors.accessToken.message}</p>}
            </div>
           </> : official ? <>
-          <div className="space-y-2">
-            <HelpLabel htmlFor="qqReceiveMode" title={t('adapters.receive_mode')} description={<p>{t('adapters.official_help')}</p>} />
-            <Select value={watch('qqReceiveMode') ?? 'gateway'} onValueChange={(v) => setValue('qqReceiveMode', v as FormValues['qqReceiveMode'])}>
-              <SelectTrigger id="qqReceiveMode"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="gateway">WebSocket</SelectItem><SelectItem value="webhook">Webhook</SelectItem></SelectContent>
-            </Select>
-            {watch('qqReceiveMode') === 'webhook' && <div className="space-y-2 rounded-md bg-muted/30 p-3 text-xs">
-              <p>{t('adapters.webhook_help')}</p>
-              <OfficialWebhookWarning />
-              <code className="block select-text break-all">{officialWebhookUrl(document.baseURI)}</code>
-            </div>}
-          </div>
-          <section className="mx-auto w-full max-w-[320px] space-y-2">
-            {jumpLogin && !manualLogin && !showQr ? (
-              <div className="flex flex-col items-center gap-3 py-4">
+          <section className="space-y-2">
+            {manualLogin ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2"><Label htmlFor="appId">AppID</Label><Input id="appId" autoComplete="off" {...register('appId')} /></div>
+                <div className="space-y-2"><Label htmlFor="appSecret">AppSecret</Label><Input id="appSecret" type="password" autoComplete="new-password" placeholder={isEdit ? t('adapters.token_keep') : ''} {...register('appSecret')} /></div>
+              </div>
+            ) : jumpLogin && !showQr ? (
+              <div className="flex flex-col items-center gap-3 py-2">
                 <p className="text-center text-sm text-muted-foreground">{qr ? t('adapters.qr_waiting_app') : t('adapters.qr_hint_app')}</p>
                 <Button type="button" onClick={() => { if (qr?.url) openExternalUrl(qr.url); else void startQrLogin(); }} disabled={qrBusy}>
                   <ExternalLink className="mr-2 h-4 w-4" />{t(qrBusy && !qr ? 'adapters.qr_loading' : 'adapters.qr_open_qq')}
                 </Button>
+                {loginLinks}
               </div>
             ) : (
-            <div className="relative flex aspect-square w-full flex-col items-center justify-center rounded-xl border bg-muted/20 p-5">
-              {manualLogin ? <div className="w-full space-y-4">
-                <div className="space-y-2"><Label htmlFor="appId">AppID</Label><Input id="appId" autoComplete="off" {...register('appId')} /></div>
-                <div className="space-y-2"><Label htmlFor="appSecret">AppSecret</Label><Input id="appSecret" type="password" autoComplete="new-password" placeholder={isEdit ? t('adapters.token_keep') : ''} {...register('appSecret')} /></div>
-              </div> : <>
-                <QRCodeSVG className={qr ? 'h-full w-full' : 'h-full w-full blur-[5px] opacity-60'} value={qr?.url ?? 'DiceNext-QQOfficial-Login'} size={256} level="M" includeMargin aria-label={t('adapters.qr_label')} />
-                {!qr && <Button type="button" size="sm" className="absolute top-1/2 -translate-y-1/2" onClick={startQrLogin} disabled={qrBusy}><ScanLine className="h-4 w-4" />{t(qrBusy ? 'adapters.qr_loading' : 'adapters.qr_start')}</Button>}
-              </>}
-            </div>
+              <div className="flex flex-col items-center gap-4 rounded-lg border bg-muted/20 p-4 sm:flex-row">
+                {/* 取得二维码后放大，方便手机识别 */}
+                <div className={`relative flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-md ${qr ? 'w-56' : 'w-44'}`}>
+                  <QRCodeSVG className={qr ? 'h-full w-full' : 'h-full w-full blur-[4px] opacity-60'} value={qr?.url ?? 'DiceNext-QQOfficial-Login'} size={256} level="M" includeMargin aria-label={t('adapters.qr_label')} />
+                  {!qr && <Button type="button" size="sm" className="absolute top-1/2 -translate-y-1/2" onClick={startQrLogin} disabled={qrBusy}><ScanLine className="h-4 w-4" />{t(qrBusy ? 'adapters.qr_loading' : 'adapters.qr_start')}</Button>}
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col items-center gap-2 text-center sm:items-start sm:text-left">
+                  <p className="text-sm text-muted-foreground">{t('adapters.qr_hint')}</p>
+                  {loginLinks}
+                </div>
+              </div>
             )}
             {errors.appId && <p role="alert" className="text-xs text-destructive">{errors.appId.message}</p>}
-            {jumpLogin && !manualLogin && (
-              <button type="button" className="w-full py-1 text-center text-xs text-muted-foreground hover:text-primary" onClick={() => setShowQr(!showQr)}>
-                {showQr ? t('adapters.qr_open_qq') : t('adapters.qr_show_code')}
-              </button>
-            )}
-            <button type="button" className="w-full py-1 text-center text-xs text-muted-foreground hover:text-primary" onClick={() => {
-              ++qrGeneration.current; qrPollingRef.current = false; setQr(null); setQrBusy(false); setShowQr(false); setManualLogin(!manualLogin);
-            }}>{manualLogin ? t('adapters.qr_switch') : <>{t('adapters.manual_input')} <strong>AppID{t('adapters.and')}AppSecret</strong></>}</button>
-            {!manualLogin && qr && (showQr || !jumpLogin) && <p className="text-center text-xs text-muted-foreground">{t('adapters.qr_hint')}</p>}
+            {manualLogin && loginLinks}
           </section>
           <Button type="button" variant="ghost" className="w-full justify-between" aria-expanded={advanced} aria-controls="official-advanced" onClick={() => setAdvanced(!advanced)}>
             {t('common.advanced_options')}<ChevronDown className={advanced ? 'h-4 w-4 rotate-180 transition-transform' : 'h-4 w-4 transition-transform'} />
           </Button>
           {advanced && <div id="official-advanced" className="space-y-3">
+            <div className="space-y-2">
+              <HelpLabel htmlFor="qqReceiveMode" title={t('adapters.receive_mode')} description={<p>{t('adapters.official_help')}</p>} />
+              <Select value={watch('qqReceiveMode') ?? 'gateway'} onValueChange={(v) => setValue('qqReceiveMode', v as FormValues['qqReceiveMode'])}>
+                <SelectTrigger id="qqReceiveMode"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="gateway">WebSocket</SelectItem><SelectItem value="webhook">Webhook</SelectItem></SelectContent>
+              </Select>
+              {watch('qqReceiveMode') === 'webhook' && <div className="space-y-2 rounded-md bg-muted/30 p-3 text-xs">
+                <p>{t('adapters.webhook_help')}</p>
+                <OfficialWebhookWarning />
+                <code className="block select-text break-all">{officialWebhookUrl(document.baseURI)}</code>
+              </div>}
+            </div>
               <div className="flex items-start justify-between gap-4 rounded-md border bg-muted/20 p-3">
                 <div className="space-y-1">
                   <HelpLabel htmlFor="forceVerifyImageResource" title={t('feature_help.verify_image_title')} description={<p>{t('feature_help.verify_image_desc')}</p>} />

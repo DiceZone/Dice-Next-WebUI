@@ -7,7 +7,7 @@ const platformIcon = (name: string) => `./platform-icons/${name}`;
 
 const PLATFORM_META: Record<string, { label: string; icon: string; localized?: boolean }> = {
   onebot_v11: { label: 'QQ / OneBot', icon: platformIcon('onebot.svg') },
-  milky: { label: 'Milky', icon: platformIcon('milky.svg') },
+  milky: { label: 'Milky', icon: platformIcon('onebot.svg') },
   qq_official: { label: 'platforms.qq_official', localized: true, icon: platformIcon('qq-official.svg') },
   discord: { label: 'Discord', icon: platformIcon('discord.svg') },
   kook: { label: 'KOOK', icon: platformIcon('kook.svg') },

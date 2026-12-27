@@ -480,6 +480,7 @@ test('official webhook warns on local HTTP access without blocking the editor', 
   await card.getByRole('button', { name: '更多操作', exact: true }).click();
   await page.getByRole('menuitem', { name: '编辑', exact: true }).click();
   const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '高级选项', exact: true }).click();
   await dialog.locator('#qqReceiveMode').click();
   await page.getByRole('option', { name: 'Webhook', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('公网 IP');
