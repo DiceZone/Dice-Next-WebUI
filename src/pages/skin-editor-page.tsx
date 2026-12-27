@@ -26,8 +26,9 @@ import { isAssetName } from '@/skin/assets';
 import { skinExtras } from '@/skin/compile';
 import { useMotionToggle } from '@/skin/motion';
 import {
-  blankSource, EDITABLE_PARTS, type EditablePart, freeId, getIn, isGroup, isJson, issueKey, issueTarget, joinSentences, type Json, partKey, partSpec, setIn, showState,
+  blankSource, EDITABLE_PARTS, type EditablePart, freeId, getIn, isGroup, isJson, issueTarget, type Json, partKey, partSpec, setIn, showState,
 } from '@/skin/edit';
+import { issueKey, joinSentences } from '@/skin/issues';
 import { compileSource, listSkins, loadSkin, removeSkin, saveSkin, USER_PREFIX } from '@/skin/library';
 import { buildPack, checkSource, PACK_LIMITS, packName, type SkinSource, usedImages } from '@/skin/pack';
 import { COLOR_FALLBACKS, DEFAULT_COLORS, SKIN_COLOR_KEYS, SKIN_MODES, type Skin, type SkinIssue, type SkinMode, type SkinState } from '@/skin/spec';

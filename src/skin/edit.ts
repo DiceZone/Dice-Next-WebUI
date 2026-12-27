@@ -179,6 +179,3 @@ export function issueTarget({ path }: SkinIssue): IssueTarget | null {
   const state = /\.states\.([a-z]+)/.exec(path)?.[1] as SkinState | undefined;
   return { tab: 'parts', part, state: state && partSpec(part).states.includes(state) ? state : null };
 }
-export const issueKey = (code: string): string => `issue_${code.startsWith('unknown_') ? 'unknown' : code === 'not_object' ? 'value' : code}`;
-/** 连接多个完整句子：英文之间留空格，中文与日文之间不留。 */
-export const joinSentences = (parts: string[]): string => parts.join(' ').replace(/。 /g, '。');

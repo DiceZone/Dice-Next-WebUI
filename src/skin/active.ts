@@ -1,13 +1,14 @@
 import { create } from 'zustand';
 import type { SkinFigure, SkinGlyphs } from './assets';
 import type { PageNameMark, SkinEffects } from './compile';
+import { STORAGE } from './product';
 import type { SkinLabel, SkinMode } from './spec';
 
 /**
  * 当前启用的皮肤。保存的是编译好的样式：index.html 在首次绘制前直接写入页面，
  * 刷新时不会先闪过默认外观。没有启用皮肤时，这里什么都不做。
  */
-export const SKIN_STORAGE_KEY = 'dice-skin';
+export const SKIN_STORAGE_KEY = STORAGE.skin;
 export interface NavFont { glyphs: SkinGlyphs; upper?: boolean; italic?: boolean; spacing?: number }
 export const SKIN_STYLE_ID = 'dn-skin';
 

@@ -30,7 +30,8 @@ import {
   textureFields,
 } from '../../src/skin/edit';
 import { skinEditorCopy } from '../../src/i18n/skin-editor';
-import { PAGE_NAMES, pageName, pageNameStyle } from '../../src/skin/page-name';
+import { pageName, pageNameStyle } from '../../src/skin/page-name';
+import { PAGE_NAMES } from '../../src/skin/product';
 import { drawableText } from '../../src/skin/assets';
 import { parseSkin } from '../../src/skin/parse';
 import { skinPart } from '../../src/skin/part';

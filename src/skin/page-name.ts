@@ -1,16 +1,7 @@
 import { useActiveSkin } from './active';
 import type { PageNameMark } from './compile';
+import { PAGE_NAMES } from './product';
 import { useDraw } from './use-draw';
-
-/** 页首装饰文字使用的英文名称，与界面语言无关。 */
-export const PAGE_NAMES: Record<string, string> = {
-  '/': 'OVERVIEW', '/statistics': 'STATISTICS', '/playground': 'PLAYGROUND', '/adapters': 'CONNECTIONS', '/replies': 'REPLIES',
-  '/qq-official': 'TEMPLATES', '/commands': 'COMMANDS', '/help': 'HELP', '/modules': 'MODULES', '/rules': 'RULES', '/decks': 'DECKS',
-  '/files': 'FILES', '/groups': 'GROUPS', '/players': 'PLAYERS', '/logs': 'RECORDS', '/permissions': 'PERMISSIONS', '/banlist': 'PERMISSIONS',
-  '/ai': 'MODELS', '/ai/chat': 'AI CHAT', '/ai/npc': 'NPC', '/ai/polish': 'POLISH', '/ai/translate': 'TRANSLATE', '/ai/knowledge': 'KNOWLEDGE',
-  '/schedules': 'SCHEDULES', '/settings': 'SETTINGS', '/webui-settings': 'WEBUI', '/skin-editor': 'SKIN', '/notice-settings': 'NOTICES', '/cloud-services': 'CLOUD',
-  '/mcp': 'MCP', '/performance': 'PERFORMANCE', '/feedback': 'FEEDBACK', '/backup': 'BACKUP', '/roadmap': 'ROADMAP', '/about': 'ABOUT',
-};
 
 export function pageName(path: string): string {
   for (let at = path; at.length > 1; at = at.slice(0, at.lastIndexOf('/'))) if (PAGE_NAMES[at]) return PAGE_NAMES[at];

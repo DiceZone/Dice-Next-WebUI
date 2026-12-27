@@ -9,13 +9,14 @@ import { useDialogs } from '@/hooks/use-dialogs';
 import { useToast } from '@/hooks/use-toast';
 import { saveDownload } from '@/lib/app-bridge';
 import { compileById, lockedMode, useActiveSkin } from '@/skin/active';
+import { issueKey, joinSentences } from '@/skin/issues';
 import { prefersStill, useMotionToggle } from '@/skin/motion';
 import { DEFAULT_COLORS, type Skin, type SkinMode, type SkinPalette } from '@/skin/spec';
 
 /** 读取与编译皮肤的代码较大，打开设置页时才载入。 */
 const loadTools = async () => {
-  const [builtin, library, pack, edit] = await Promise.all([import('@/skin/builtin'), import('@/skin/library'), import('@/skin/pack'), import('@/skin/edit')]);
-  return { ...builtin, ...library, ...pack, issueKey: edit.issueKey, joinSentences: edit.joinSentences };
+  const [builtin, library, pack] = await Promise.all([import('@/skin/builtin'), import('@/skin/library'), import('@/skin/pack')]);
+  return { ...builtin, ...library, ...pack };
 };
 type Tools = Awaited<ReturnType<typeof loadTools>>;
 type Saved = { id: string; skin: Skin };
@@ -67,7 +68,7 @@ export function SkinSettingsCard() {
   const locked = lockedMode(active);
   const failed = (title: string, error: unknown) => {
     const problem = tools && error instanceof tools.PackError ? error : null;
-    const detail = problem && (tools!.joinSentences(problem.issues.filter(({ level }) => level === 'error').map(({ code }) => t(`skin_editor.${tools!.issueKey(code)}`))) || problem.detail);
+    const detail = problem && (joinSentences(problem.issues.filter(({ level }) => level === 'error').map(({ code }) => t(`skin_editor.${issueKey(code)}`))) || problem.detail);
     toast({ variant: 'destructive', title, description: problem ? t(`skin_editor.pack_${problem.problem}`, { detail }) : t('skin_editor.storage_fail') });
   };
   const use = async (id: string) => { try { set(id ? await compileById(id) : null); } catch (error) { failed(t('common.operation_fail'), error); } };

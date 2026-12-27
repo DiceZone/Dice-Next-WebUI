@@ -1,15 +1,8 @@
 import { createHash } from 'node:crypto';
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import {
-  EDITABLE_PARTS,
-  freeId,
-  issueTarget,
-  joinSentences,
-  readColor,
-  setIn,
-  writeColor,
-} from '../../src/skin/edit';
+import { EDITABLE_PARTS, freeId, issueTarget, readColor, setIn, writeColor } from '../../src/skin/edit';
+import { joinSentences } from '../../src/skin/issues';
 import { skinEditorCopy } from '../../src/i18n/skin-editor';
 import {
   buildPack,

@@ -1,6 +1,7 @@
 """把 Logo 画成喷漆的样子，输出透明的 WebP。
 
 用法：python scripts/skin-spray.py public/favicon.svg skins/street/images/logo-spray.webp
+来源也可以是透明底的 PNG，整个图案由上而下从亮黄过渡到青柠绿；CatOfficial 的图案就是这样产生的。
 需要 numpy、opencv-python、Pillow。
 """
 import re, sys
@@ -24,7 +25,7 @@ def blur(image, sigma):
     return cv2.GaussianBlur(image, (0, 0), sigma)
 
 
-def main(source, target):
+def facets_of(source):
     svg = open(source, encoding='utf-8').read()
     tones = dict(re.findall(r'\.(cls-\d+)\{fill:#([0-9a-f]+);\}', svg))
     facets = []
@@ -32,7 +33,10 @@ def main(source, target):
         tone = tones[name]
         value = int(tone[0] * 2 if len(tone) == 3 else tone[:2], 16) / 255
         facets.append((value, np.array(points.split(), np.float32).reshape(-1, 2)))
+    return facets
 
+
+def main(source, target):
     # 模板：切面之间的缝隙略微加宽，留作没有喷到的地方。
     middle, zoom = np.array([163.21 / 2, 144.61 / 2]), big * 0.70 / 163.21
     turn = np.deg2rad(TILT)
@@ -41,7 +45,17 @@ def main(source, target):
     lime = np.array([155, 205, 0]) / 255
     deep = np.array([52, 88, 0]) / 255
     color, stencil = np.zeros((big, big, 3), np.float32), np.zeros((big, big), np.float32)
-    for value, points in facets:
+    if source.lower().endswith('.png'):
+        alpha = np.asarray(Image.open(source).convert('RGBA'), np.float32)[..., 3] / 255
+        rows, columns = np.nonzero(alpha.max(1) > .5)[0], np.nonzero(alpha.max(0) > .5)[0]
+        alpha = np.pad(alpha[rows[0]:rows[-1] + 1, columns[0]:columns[-1] + 1], 2)
+        side = max(alpha.shape)
+        move = cv2.getRotationMatrix2D((alpha.shape[1] / 2, alpha.shape[0] / 2), -TILT, big * 0.70 / side)
+        move[:, 2] += [big * 0.5 - alpha.shape[1] / 2, big * 0.45 - alpha.shape[0] / 2]
+        stencil = cv2.warpAffine(alpha, move, (big, big), flags=cv2.INTER_AREA)
+        fall = np.clip((np.linspace(0, 1, big, dtype=np.float32) - 0.12) / 0.66, 0, 1)[:, None, None]
+        color = np.broadcast_to(bright * (1 - fall) + lime * fall, (big, big, 3)).astype(np.float32).copy()
+    for value, points in [] if source.lower().endswith('.png') else facets_of(source):
         inner = points.mean(0) + (points - points.mean(0)) * 0.965
         at = ((inner - middle) @ spin.T * zoom + [big * 0.5, big * 0.45]).astype(np.float32)
         mask = np.zeros((big, big), np.float32)

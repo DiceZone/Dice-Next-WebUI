@@ -2,9 +2,10 @@ import { CircleStop, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { useActiveSkin } from './active';
+import { STORAGE } from './product';
 
 /** 停止特效后，网页根元素带有 data-skin-still；index.html 在首次绘制前就会写入。 */
-const KEY = 'dice-skin-still';
+const KEY = STORAGE.still;
 const saved = (): boolean => { try { return !!localStorage.getItem(KEY); } catch { return false; } };
 
 export const useStill = create<{ still: boolean; toggle: () => void }>()((set, get) => ({

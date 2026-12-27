@@ -1,7 +1,8 @@
 import shapes from '../../skins/shapes.json';
 import type { SkinFigure, SkinGlyphs } from './assets';
 import { parseHex } from './color';
-import { type FACES, HALFTONE_ROWS, LOGIN_NAME, SIGN_LABEL, SKIN_PAGES, type SkinEffect, type SkinFace, type SkinIndexMark, type SkinLabel, type SkinMark, type SkinShapeMark, type SkinTextMark, type SkinTexture, type Spot } from './spec';
+import { PAGES } from './product';
+import { type FACES, HALFTONE_ROWS, LOGIN_NAME, SIGN_LABEL, type SkinEffect, type SkinFace, type SkinIndexMark, type SkinLabel, type SkinMark, type SkinShapeMark, type SkinTextMark, type SkinTexture, type Spot } from './spec';
 
 /** 样式表里的一层背景：图片、位置、大小、重复方式。 */
 export type Layer = [image: string, position: string, size: string, repeat: string];
@@ -124,16 +125,16 @@ export const INDEX_HEIGHT = 0.95;
 export const pageNameHeight = (mark: SkinTextMark | SkinIndexMark): number => Math.ceil(mark.size * (mark.kind === 'index' ? INDEX_HEIGHT : 1));
 /** 编号字形右侧的空隙，靠右对齐时不计算在内。 */
 const DIGIT_GAP = 0.14;
-/** 页码与页面名称的组合。登录页为 00，其余页面按 SKIN_PAGES 的顺序编号。 */
+/** 页码与页面名称的组合。登录页为 00，其余页面按 PAGES 的顺序编号。 */
 export function indexLayer(mark: SkinIndexMark, name: string): Layer {
   const { size, ink, face = 'bold' } = mark, two = (value: number) => String(value).padStart(2, '0');
-  const at = name === LOGIN_NAME ? '00' : two(SKIN_PAGES.indexOf(name) + 1);
+  const at = name === LOGIN_NAME ? '00' : two(PAGES.indexOf(name) + 1);
   // 圆形数字会稍微超出上缘。
   const edge = Math.ceil(size * 0.02);
   const [number, reach] = letters(at, { face, size, stretch: 1, spacing: -0.03, x: 0, y: edge });
   const [title, titleWidth] = letters(name, { face, size: size * 0.25, stretch: 1, spacing: 0.1, x: size * 0.28, y: edge + size * 0.695 });
   // 编号与小字靠右对齐，名称较长时与名称的末尾对齐。
-  const count = `// ${at} / ${two(SKIN_PAGES.length)}`, counterLook = { face: 'line', size: size * 0.18, stretch: 1, spacing: 0, x: 0, y: edge + size * 0.22 } as const;
+  const count = `// ${at} / ${two(PAGES.length)}`, counterLook = { face: 'line', size: size * 0.18, stretch: 1, spacing: 0, x: 0, y: edge + size * 0.22 } as const;
   const labelLook = { face, size: size * 0.095, stretch: 1, spacing: 0.4, x: 0, y: edge + size * 0.5 } as const;
   const [counterWidth, labelWidth] = [letters(count, counterLook)[1] - DIGIT_GAP * counterLook.size, letters(mark.label, labelLook)[1]];
   const right = Math.max(size * 0.28 + titleWidth, reach + size * 0.1 + Math.max(counterWidth, labelWidth));

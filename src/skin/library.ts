@@ -2,6 +2,7 @@ import type { ActiveSkin } from './active';
 import { compileSkin, skinExtras } from './compile';
 import { cleanCss } from './extra';
 import { checkSource, type SkinSource } from './pack';
+import { STORAGE } from './product';
 import type { Skin } from './spec';
 
 /** 导入或自制的皮肤，保存在当前浏览器。 */
@@ -12,7 +13,7 @@ export const USER_PREFIX = 'user:';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('dice-skins', 1);
+    const request = indexedDB.open(STORAGE.library, 1);
     request.onupgradeneeded = () => request.result.createObjectStore('skins', { keyPath: 'id' });
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

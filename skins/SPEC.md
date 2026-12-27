@@ -417,8 +417,19 @@ App 的主题色和圆角倍率在使用皮肤时由皮肤决定；字体、字�
 - WebUI：在网址末尾加上 `?skin=off` 后打开。
 - App：在“系统设置 › 界面设置”中将界面皮肤改为“默认”。
 
+## 在 CatOfficial 中使用
+
+[CatOfficial](https://github.com/DiceZone/CatOfficial) 的面板使用同一格式，两边的皮肤包可以互相导入，支持的内容与 WebUI 相同，只有以下差别：
+
+- 没有皮肤编辑器。
+- 页码按 CatOfficial 自己的页面编号。
+- `brand` 的 `accent` 用于字样的后半部分“Official”。
+- 内置皮肤里的“DICE!NEXT”改为“CATOFFICIAL”，“潮酷”的喷漆 Logo、背景里的短句与图形也换成 CatOfficial 的内容。导入的皮肤保持作者写的内容。
+
 ## 维护
 
+- CatOfficial 的 `webui/scripts/sync-skin.mjs` 会复制 `src/skin`、`src/components/skin` 里共用的文件与内置皮肤，请只在本仓库修改。
+  `src/skin/product.ts` 是各个面板自己的部分：存储名称、页面名称与页码。
 - 零件与默认值定义在 `src/skin/spec.ts`，解析在 `parse.ts`，样式生成在 `compile.ts`；皮肤包的读写在 `pack.ts` 与 `zip.ts`，
   附加样式表的检查在 `extra.ts`，编辑器在 `src/pages/skin-editor-page.tsx`。增加零件、颜色或选项时，同时补上 `src/i18n/skin-editor.ts` 的名称。
 - App 的 `lib/skin` 是同一套规则的另一份实现，皮肤包在 `skin_pack.dart`。更改规则后运行 `npm run skin:vectors` 更新 `vectors.json`，
@@ -427,7 +438,7 @@ App 的主题色和圆角倍率在使用皮肤时由皮肤决定；字体、字�
   图形作为外形时的伸缩在 `plate.ts`。
 - `shapes.json` 是等高线与装饰文字的图形，由 `scripts/skin-shapes.py` 产生，两端共用。粗体字母取自 Inter，等宽字母取自
   JetBrains Mono，均为 SIL Open Font License 1.1；`index` 右侧的编号是自行绘制的线条。
-- 新增 WebUI 页面时，在 `src/skin/page-name.ts` 补上英文名称；App 页面在 `V2PageHeader` 填写 `pageName`。
+- 新增 WebUI 页面时，在 `src/skin/product.ts` 补上英文名称；App 页面在 `V2PageHeader` 填写 `pageName`。
   新的名称同时加在 `src/skin/spec.ts` 的 `SKIN_PAGES` 末尾，页码就是所在的位置。
 - 新页面使用共用元件即可跟随皮肤：WebUI 是 `src/components/ui`，App 是 `lib/widgets`。自行绘制的卡片，WebUI 加上
   `data-skin="card"`，App 使用 `tokens.skinned('card', BoxDecoration(…))`；App 的弹窗与进度条使用 `StudioDialog`、

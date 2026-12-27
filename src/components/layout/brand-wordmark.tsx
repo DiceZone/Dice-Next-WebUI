@@ -1,20 +1,6 @@
 import { Fragment, useLayoutEffect, useRef } from 'react';
-import type { NavFont } from '@/skin/active';
+import { NavText } from '@/components/skin/nav-text';
 import { useSkinExtra } from '@/skin/extras';
-
-/** Only draw glyphs supplied by the skin. Missing characters retain the UI font. */
-function NavText({ text, font }: { text: string; font?: NavFont }) {
-  if (!font) return text;
-  return [...(font.upper ? text.toUpperCase() : text)].map((char, index) => {
-    const glyph = font.glyphs[char];
-    if (!glyph?.[0] || !glyph[1]) return char;
-    return <svg key={index} aria-hidden="true" viewBox={`0 0 ${glyph[0]} 1000`} fill="currentColor"
-      className="inline-block overflow-visible align-baseline" height="0.72em" width={`${glyph[0] * 0.00072}em`}
-      style={{ marginInlineEnd: `${font.spacing ?? 0}em`, transform: font.italic ? 'skewX(-10deg)' : undefined }}>
-      <path d={glyph[1]} />
-    </svg>;
-  });
-}
 
 export function BrandIcon({ header = false }: { header?: boolean }) {
   return <span data-skin="brand" className="relative block size-[var(--skin-logo-size,28px)] shrink-0">
