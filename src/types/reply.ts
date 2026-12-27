@@ -72,15 +72,5 @@ export interface ReplyFormData {
   replyContent?: string;
 }
 
-/** Human-readable labels for match types.
- *  注意：keyword 是「整条消息完全相等」（原版 Match 语义），不是包含；
- *  「出现即回」用 search。界面文案统一走 i18n 的 replies.mt_*，这里仅作兜底。 */
-export const MATCH_TYPE_LABELS: Record<MatchType, string> = {
-  keyword: '完全匹配',
-  prefix: '前缀匹配',
-  regex: '正则匹配',
-  search: '包含匹配',
-};
-
 /** Default priority for new reply rules. */
 export const DEFAULT_REPLY_PRIORITY = 100;

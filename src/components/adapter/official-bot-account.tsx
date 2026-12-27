@@ -30,10 +30,6 @@ export function officialBotAvatarSources(adapter: Adapter): string[] {
   return urls;
 }
 
-export function officialBotAvatarUrl(adapter: Adapter) {
-  return officialBotAvatarSources(adapter)[0];
-}
-
 export function OfficialBotAvatar({ adapter, className }: { adapter: Adapter; className?: string }) {
   const urls = officialBotAvatarSources(adapter);
   const [i, setI] = useState(0);

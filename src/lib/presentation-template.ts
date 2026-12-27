@@ -1,8 +1,5 @@
-import type { TemplateFormat } from './outcome-replies';
-
 export type PresentationKind = 'action' | 'bar' | 'math';
 export type PresentationStyle = 'traditional' | 'standard' | 'visual';
-export interface TemplatePreset { value: string; format: TemplateFormat; }
 export interface PresentationComponent { kind: PresentationKind; fields: string[]; start: number; end: number; }
 
 // Offsets keep surrounding prose, samples and unknown syntax untouched.

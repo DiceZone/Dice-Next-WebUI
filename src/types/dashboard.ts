@@ -1,8 +1,7 @@
 /**
  * Dashboard statistics types.
  *
- * Used for the dashboard overview page (T04) and the
- * dashboard store (dashboard-store.ts).
+ * Used by the dashboard overview page and its query.
  */
 
 /** Statistical summary displayed on the main dashboard.
@@ -81,18 +80,3 @@ export interface RecentLogEntry {
   msg_id?: string;
   details?: Record<string, unknown>;
 }
-
-/** Default empty dashboard stats. */
-export const DEFAULT_DASHBOARD_STATS: DashboardStats = {
-  uptime_seconds: 0,
-  active_connections: 0,
-  player_count: 0,
-  group_count: 0,
-  active_logs: 0,
-  total_logs: 0,
-  total_adapters: 0,
-  total_commands: 0,
-  total_rules: 0,
-  active_sessions: 0,
-  recent_logs: [],
-};

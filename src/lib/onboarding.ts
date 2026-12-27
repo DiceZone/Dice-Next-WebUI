@@ -7,7 +7,7 @@ export interface TourProgressEntry {
 
 export type TourProgress = Record<string, TourProgressEntry>;
 
-type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
 export function canonicalTourPath(path: string): string {
   return path === '/banlist' ? '/permissions' : path;
@@ -71,16 +71,6 @@ export function completeTour(
   }
 }
 
-export function resetTourProgress(storage: StorageLike | null = browserStorage()): boolean {
-  if (!storage) return false;
-  try {
-    storage.removeItem(ONBOARDING_STORAGE_KEY);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Whether this browser wants tours at all.
  *
@@ -108,16 +98,6 @@ export function setTourMode(mode: TourMode, storage: StorageLike | null = browse
   if (!storage) return false;
   try {
     storage.setItem(TOUR_MODE_STORAGE_KEY, mode);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function resetTourMode(storage: StorageLike | null = browserStorage()): boolean {
-  if (!storage) return false;
-  try {
-    storage.removeItem(TOUR_MODE_STORAGE_KEY);
     return true;
   } catch {
     return false;

@@ -54,20 +54,3 @@ export function PlatformIcon({ platform, className, alt, title, ...props }: Plat
     />
   );
 }
-
-export function PlatformAccount({
-  platform,
-  account,
-  className,
-}: {
-  platform?: string | null;
-  account?: string | null;
-  className?: string;
-}) {
-  return (
-    <span className={cn('inline-flex min-w-0 items-center gap-1.5', className)}>
-      <PlatformIcon platform={platform} />
-      <span className="truncate">{account || '—'}</span>
-    </span>
-  );
-}

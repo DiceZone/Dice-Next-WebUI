@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseHelpImport, validHelpName, helpArchive, parseHelpArchive, helpSourceKind,
+import { parseHelpImport, validHelpName, helpArchive, parseHelpArchive,
   canEditHelp, belongsInCommandTexts, HELP_KINDS } from '../.test-dist/lib/help-document.js';
 import { helpLibraryCopy } from '../.test-dist/i18n/help-library.js';
 import { readTemplateVariants } from '../.test-dist/lib/weighted-templates.js';
@@ -19,12 +19,7 @@ test('help import validates the whole bundle and rejects duplicate or unsafe nam
   assert.equal(validHelpName('跑团指南'), true);
 });
 
-test('help sources distinguish custom topics/files, builtin customizations, plugin engines, packs and future sources', () => {
-  for (const [source, expected] of Object.entries({
-    builtin: 'builtin', custom: 'custom', 'file:关于御主': 'custom',
-    plugin: 'plugin', 'plugin:dailynews': 'plugin', 'lua:求签': 'plugin',
-    'rule:coc7': 'rule', 'helpdoc:Rules': 'helpdoc', 'future:source': 'other',
-  })) assert.equal(helpSourceKind(source), expected);
+test('only builtin and custom help topics with a text key, and help files, can be edited', () => {
   for (const source of ['builtin', 'custom']) {
     assert.equal(canEditHelp({ source, i18nKey: 'help.topic.关于Master', editable: true }), true);
     assert.equal(canEditHelp({ source, editable: true }), false);

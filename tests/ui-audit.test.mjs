@@ -376,7 +376,7 @@ test('workspace layout changes reuse details and keep list pagination stable', (
 
 test('bordered responsive table frames opt in without stripping section cards', () => {
   for (const file of ['pages/commands-page.tsx', 'pages/groups-page.tsx', 'pages/logs-page.tsx',
-    'pages/schedules-page.tsx', 'pages/modules-page.tsx', 'components/import/import-result-card.tsx']) {
+    'pages/schedules-page.tsx', 'pages/modules-page.tsx']) {
     const source = fs.readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
     const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     let frames = 0;
@@ -438,7 +438,7 @@ test('every responsive table has an explicit mobile frame, section or compact-li
     };
     visit(tree);
   }
-  assert.ok(count >= 20, 'audit must include every existing table');
+  assert.ok(count >= 19, 'audit must include every existing table');
 });
 
 test('nested key-value editors keep one entity panel and preserve scrolling', () => {
@@ -448,7 +448,7 @@ test('nested key-value editors keep one entity panel and preserve scrolling', ()
   assert.match(css, /\.rt-section-content\s*\{[^}]*padding: 0;/);
   const player = fs.readFileSync(new URL('../src/pages/players-page.tsx', import.meta.url), 'utf8');
   assert.equal((player.match(/className="rt rt-flat /g) || []).length, 3);
-  for (const file of ['pages/modules-page.tsx', 'components/import/import-result-card.tsx']) {
+  for (const file of ['pages/modules-page.tsx']) {
     const source = fs.readFileSync(new URL('../src/' + file, import.meta.url), 'utf8');
     assert.match(source, /rt-frame max-h-48 overflow/);
     assert.match(source, /className="rt rt-flat /);
@@ -896,14 +896,12 @@ test('playground keeps a definite height in either width mode and scrolls only i
   assert.ok(page.includes('rounded-lg border bg-card text-card-foreground'));
 });
 
-test('toast entry points share a bounded portal independent of page width rules', () => {
+test('toasts use a bounded portal independent of page width rules', () => {
   const toaster = fs.readFileSync(new URL('../src/components/ui/toaster.tsx', import.meta.url), 'utf8');
-  const compatibility = fs.readFileSync(new URL('../src/components/ui/toast.tsx', import.meta.url), 'utf8');
   assert.ok(toaster.includes('SonnerToaster'));
   assert.ok(toaster.includes('mobileOffset={16}'));
   assert.ok(toaster.includes('visibleToasts={4}'));
   assert.ok(toaster.includes('[overflow-wrap:anywhere]'));
-  assert.ok(compatibility.includes("export { Toaster as ToastViewport } from './toaster'"));
 });
 
 test('group mutations choose the filtered adapter instead of another primary account', () => {

@@ -10,42 +10,9 @@ export function cn(...inputs: ClassValue[]): string {
 }
 
 /**
- * Format a Date object to a localized date string.
- */
-export function formatDate(date: Date | string): string {
-  const d = typeof date === 'string' ? new Date(date) : date;
-  return d.toLocaleDateString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-}
-
-/**
- * Format a number with commas as thousands separators.
- */
-export function formatNumber(value: number): string {
-  return new Intl.NumberFormat('zh-CN').format(value);
-}
-
-/**
  * Truncate a string to a maximum length, appending ellipsis.
  */
 export function truncate(str: string, maxLength: number): string {
   if (str.length <= maxLength) return str;
   return str.slice(0, maxLength - 3) + '...';
-}
-
-/**
- * Debounce a function by a given delay in milliseconds.
- */
-export function debounce<T extends (...args: unknown[]) => void>(
-  fn: T,
-  delay: number
-): (...args: Parameters<T>) => void {
-  let timeoutId: ReturnType<typeof setTimeout>;
-  return (...args: Parameters<T>) => {
-    clearTimeout(timeoutId);
-    timeoutId = setTimeout(() => fn(...args), delay);
-  };
 }

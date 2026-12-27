@@ -11,7 +11,6 @@ export const DRAWER_MS = 240;
 /** Ignore the gesture until movement is clearly horizontal. */
 export const DRAWER_LOCK_PX = 8;
 export const DRAWER_MAX_DIM = 0.5;
-export const DRAWER_MAX_SCALE = 0.03;
 
 export function clampDrawerProgress(value: number): number {
   if (value <= 0) return 0;

@@ -33,10 +33,6 @@ export function channelTitle(channel: NoticeChannel, fallback: string): string {
 export function eventIsSelected(rule: NoticeRule, event: NoticeEvent): boolean {
   return rule.subscription === 'levels' ? Boolean(rule.level_mask & event.area) && event.default !== false : rule.events.includes(event.op);
 }
-export function setEvent(rule: NoticeRule, op: string, catalog: NoticeMeta['catalog']): NoticeRule {
-  const selected = catalog.filter(event => eventIsSelected(rule, event)).map(event => event.op);
-  return { ...rule, subscription: 'events', events: selected.includes(op) ? selected.filter(key => key !== op) : [...selected, op] };
-}
 export const toggleSelection = (values: string[], value: string) => values.includes(value) ? values.filter(item => item !== value) : [...values, value];
 /** Never use stale list data to undo a page change while its request is in flight. */
 export function noticePageCorrection(current: number, returned: number | undefined, loading: boolean, error: boolean): number | undefined {

@@ -6,10 +6,10 @@ const coreCopy = {
 };
 
 const workspaceCopy = {
-  'zh-Hans': { navigation: { monitor: '总览', workspace: '骰子工作区', manage: '管理与设置' }, shortcuts: '常用操作', resource_status: '资源状态', help_catalog: '文档目录', filter_scope: '统计范围' },
-  'zh-Hant': { navigation: { monitor: '總覽', workspace: '骰子工作區', manage: '管理與設定' }, shortcuts: '常用操作', resource_status: '資源狀態', help_catalog: '文件目錄', filter_scope: '統計範圍' },
-  en: { navigation: { monitor: 'OVERVIEW', workspace: 'WORKSPACE', manage: 'MANAGE' }, shortcuts: 'Quick actions', resource_status: 'Resources', help_catalog: 'Contents', filter_scope: 'Reporting scope' },
-  ja: { navigation: { monitor: '概要', workspace: 'ワークスペース', manage: '管理・設定' }, shortcuts: 'よく使う操作', resource_status: 'リソース', help_catalog: 'ドキュメント一覧', filter_scope: '集計範囲' },
+  'zh-Hans': { navigation: { monitor: '总览', workspace: '骰子工作区', manage: '管理与设置' }, help_catalog: '文档目录', filter_scope: '统计范围' },
+  'zh-Hant': { navigation: { monitor: '總覽', workspace: '骰子工作區', manage: '管理與設定' }, help_catalog: '文件目錄', filter_scope: '統計範圍' },
+  en: { navigation: { monitor: 'OVERVIEW', workspace: 'WORKSPACE', manage: 'MANAGE' }, help_catalog: 'Contents', filter_scope: 'Reporting scope' },
+  ja: { navigation: { monitor: '概要', workspace: 'ワークスペース', manage: '管理・設定' }, help_catalog: 'ドキュメント一覧', filter_scope: '集計範囲' },
 };
 export const v2Copy = {
   'zh-Hans': { ...coreCopy['zh-Hans'], ...workspaceCopy['zh-Hans'] },

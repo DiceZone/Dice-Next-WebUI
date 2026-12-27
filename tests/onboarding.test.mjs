@@ -9,8 +9,6 @@ import {
   hasCompletedTour,
   readTourMode,
   readTourProgress,
-  resetTourMode,
-  resetTourProgress,
   setTourMode,
 } from '../.test-dist/lib/onboarding.js';
 import { PAGE_TOURS, getPageTourProfile } from '../.test-dist/lib/page-tours.js';
@@ -48,12 +46,11 @@ test('legacy permission URL shares progress with the current URL', () => {
   assert.equal(hasCompletedTour('/permissions', 1, storage), true);
 });
 
-test('malformed storage is ignored and progress can be reset', () => {
+test('malformed storage is ignored and replaced by the next completed tour', () => {
   const storage = memoryStorage({ [ONBOARDING_STORAGE_KEY]: '{broken' });
   assert.deepEqual(readTourProgress(storage), {});
   completeTour('/', 1, storage, 1234);
-  assert.equal(resetTourProgress(storage), true);
-  assert.deepEqual(readTourProgress(storage), {});
+  assert.equal(hasCompletedTour('/', 1, storage), true);
 });
 
 test('every application route has a tour tied to real controls', () => {
@@ -138,8 +135,6 @@ test('the welcome question is answered once and remembered', () => {
   assert.equal(storage.getItem(TOUR_MODE_STORAGE_KEY), 'new');
   assert.equal(setTourMode('veteran', storage), true);
   assert.equal(readTourMode(storage), 'veteran');
-  assert.equal(resetTourMode(storage), true);
-  assert.equal(readTourMode(storage), null);
 });
 
 test('an unrecognised stored answer is treated as unanswered', () => {
@@ -151,6 +146,5 @@ test('the answer is kept apart from per-page progress', () => {
   const storage = memoryStorage();
   setTourMode('veteran', storage);
   completeTour('/settings', 4, storage, 1234);
-  resetTourProgress(storage);
-  assert.equal(readTourMode(storage), 'veteran', 'clearing progress must not clear the answer');
+  assert.equal(readTourMode(storage), 'veteran', 'finishing a tour must not change the answer');
 });

@@ -8,14 +8,6 @@ export interface HelpEntry {
   locale?: string; contentLocale?: string; format?: 'plain' | 'markdown';
   editable: boolean; customized?: boolean; shadowed?: boolean;
 }
-export function helpSourceKind(source: string): HelpKind {
-  if (source === 'builtin') return 'builtin';
-  if (source === 'custom' || source.startsWith('file:')) return 'custom';
-  if (source === 'plugin' || source.startsWith('plugin:') || source.startsWith('lua:')) return 'plugin';
-  if (source.startsWith('rule:')) return 'rule';
-  if (source.startsWith('helpdoc:')) return 'helpdoc';
-  return 'other';
-}
 export const isHelpTemplateKey = (key: string) => key.startsWith('help.topic.') && key.length > 11;
 export const canEditHelp = (entry: HelpEntry) => entry.editable && (entry.source.startsWith('file:')
   || (['builtin', 'custom'].includes(entry.source) && !!entry.i18nKey && isHelpTemplateKey(entry.i18nKey)));

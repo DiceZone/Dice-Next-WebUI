@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { channelTitle, channelKey, emptyNoticeRule, eventIsSelected, setEvent, noticePageCorrection,
+import { channelTitle, channelKey, emptyNoticeRule, eventIsSelected, noticePageCorrection,
   emptyNoticeWindow, emptyNoticeSubscription, unifiedSenders, noticeWindowError, parseWebhookDraft, webhookPreset, webhookPreview } from '../.test-dist/lib/notice-rules.js';
 import { noticeManagerCopy } from '../.test-dist/i18n/notice-manager.js';
 
@@ -18,12 +18,6 @@ test('editing an imported level-based subscription starts from its real effectiv
   assert.equal(eventIsSelected(old, catalog[0]), false);
   assert.equal(eventIsSelected(old, catalog[1]), true);
   assert.equal(eventIsSelected(old, catalog[2]), true);
-  const edited = setEvent(old, 'friend_add', catalog);
-  assert.equal(edited.subscription, 'events');
-  assert.deepEqual(edited.events, ['error']);
-  const empty = setEvent(edited, 'error', catalog);
-  assert.deepEqual(empty.events, []);
-  assert.equal(eventIsSelected(empty, catalog[1]), false);
 });
 test('destination identity distinguishes user/group and platform without coupling sources to senders', () => {
   const user = { kind: 'chat', platform: 'onebot_v11', chat_id: '123', is_group: false };
@@ -103,8 +97,4 @@ test('severity subscriptions leave out events the server marks as opt-in only', 
   const schedule = { op: 'schedule', area: 2, default: false }, invite = { op: 'group_invite', area: 2, default: true };
   assert.equal(eventIsSelected(rule, invite), true);
   assert.equal(eventIsSelected(rule, schedule), false);
-  // Switching to per-event keeps what the severity subscription really delivered.
-  const picked = setEvent(rule, 'schedule', [invite, schedule]);
-  assert.deepEqual(picked.events.sort(), ['group_invite', 'schedule']);
-  assert.equal(eventIsSelected(picked, schedule), true);
 });
