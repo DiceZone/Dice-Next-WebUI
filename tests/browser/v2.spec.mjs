@@ -1616,6 +1616,8 @@ test('the login card opens between two housings and the artwork stays inside it'
   await page.addInitScript(() => { localStorage.setItem('dice-lang', 'zh-Hans'); localStorage.setItem('dice-next:tour-mode', 'veteran'); });
   await page.goto('/#/webui-settings');
   await page.locator('[data-setting-anchor="webui-skin"]').getByRole('radio', { name: /^潮酷/ }).click();
+  // 皮肤编译完成后才会保存，套用后再刷新。
+  await expect(page.locator('#dn-skin')).toHaveCount(1);
   await page.route('**/api/auth/status', (route) => route.fulfill({ json: { code: 0, data: { required: true, authed: false } } }));
   await page.reload();
   const card = page.locator('[data-skin="login.card"]'), title = card.getByRole('heading', { name: '登录 D.N', exact: true });
