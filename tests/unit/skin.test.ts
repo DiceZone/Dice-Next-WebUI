@@ -204,11 +204,18 @@ describe('skin stylesheet', () => {
 
   it('lets arbitrary skins style navigation independently and drops unsafe typefaces', () => {
     const skin = skinOf({
-      brand: { text: '#AABBCC', accent: '$primary', iconSize: 36, iconColor: '#887766', font: { size: 20, face: 'serif' } },
+      brand: {
+        text: '#AABBCC',
+        accent: '$primary',
+        iconSize: 36,
+        iconColor: '#887766',
+        font: { size: 20, face: 'serif' },
+      },
       breadcrumb: { text: '#123456', accent: '#00CCFF', font: { size: 15, face: 'mono' } },
     });
     const css = compileSkin(skin);
-    const brand = rulesFor(css, 'data-skin="brand"'), breadcrumb = rulesFor(css, 'data-skin="breadcrumb"');
+    const brand = rulesFor(css, 'data-skin="brand"'),
+      breadcrumb = rulesFor(css, 'data-skin="breadcrumb"');
     expect(brand).toContain('color:#AABBCCFF');
     expect(brand).toContain('--skin-logo-size:36px');
     expect(brand).toContain('--skin-logo-tint:#887766FF');
