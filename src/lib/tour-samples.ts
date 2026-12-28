@@ -110,7 +110,7 @@ export const tourSamples = {
     commandList: ['灵感', '传闻'], superseded: false, supersededBy: '', commands: 2, enabled: true, configs: [] }],
   rulePacks: [{ name: 'demo-coc', fullName: 'CoC 7版 · 示例规则', version: '1.0', file: 'demo-coc.json', author: '教程示例', diceSides: 100, setKeys: ['coc'],
     aliasGroups: 8, computedCount: 3, manualCount: 1, helpCount: 2, customCmds: ['ra'], cmdAlias: [], disableCmds: [], builtin: true, enabled: true }],
-  ruleBundles: [{ name: '冒险入门 · 示例规则包', folder: 'demo-adventure', version: '1.0', author: '教程示例', description: '规则、帮助与插件可以一起打包管理。', enabled: true, setKeys: ['demo'],
+  ruleBundles: [{ name: '冒险入门 · 示例规则包', folder: 'demo-adventure', version: '1.0', author: '教程示例', description: '规则、牌堆、帮助与插件可以一起打包。', enabled: true, setKeys: ['demo'],
     ruleFiles: 1, cmdCount: 2, helpdocEntries: 1, luaMods: 0, jsPlugins: 0, ruleNames: ['冒险入门'], helpdocFiles: ['demo.md'], luaNames: [], jsNames: [] }],
   gameLogs: [{ id: 1, groupId, groupName, gmId: userId, name: '雾港来信 · 第一幕', status: 0, createdAt: date, lastAt: date, count: 128, storageBytes: 32768, imageBytes: 0, gameCode: 'demo-game', gameName: '雾港来信 · 示例' }],
   sessions: [{ code: 'demo-game', name: '雾港来信 · 示例', groups: [groupId], groupNames: { [groupId]: groupName }, gms: [userId], players: players.map(p => p.userId), createdAt: date, logCount: 1, activeLogs: 1, pausedLogs: 0, endedLogs: 0, active: true }],

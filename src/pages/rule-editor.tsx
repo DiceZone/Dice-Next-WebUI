@@ -1,222 +1,246 @@
-import { VariableInput, tokens } from '@/components/reply/variable-picker';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Dices, FlaskConical, Loader2 } from 'lucide-react';
+import { VariableTextarea, tokens } from '@/components/reply/variable-picker';
+import { RuleAttributes } from '@/components/rules/rule-attributes';
+import { RuleCheck } from '@/components/rules/rule-check';
+import { describedTokens, Field, PairList, RowList, TextField } from '@/components/rules/rule-fields';
+import { RuleProblems } from '@/components/rules/rule-summary';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { FeatureHelp } from '@/components/ui/feature-help';
 import { HelpLabel } from '@/components/ui/help-label';
-import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
-} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
-import { Plus, Trash2, FlaskConical } from 'lucide-react';
-
-import { COC7R_OPTIONS, emptyForm, jsonToForm, formToJson, type KV, type PackForm } from '@/lib/rule-pack-form';
 import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { useFormLeaveGuard } from '@/hooks/use-form-leave-guard';
+import { useToast } from '@/hooks/use-toast';
+import { ruleApi, type RuleChoice, type RuleInspection, type RuleTestResult } from '@/lib/rule-api';
+import {
+  COC7R_OPTIONS, emptyCommand, formToJson, jsonToForm, parseTestAttributes, sampleCommands, STARTERS, type PackForm,
+} from '@/lib/rule-pack-form';
 
-interface Props { file: string | null; onClose: () => void; onSaved: () => void; }
+interface Props { file: string; folder?: string; choices: RuleChoice[]; onClose: () => void; onSaved: () => void; }
+const AUTO = '__auto__';
+const TABS = ['basic', 'attributes', 'check', 'commands', 'content', 'advanced', 'source'] as const;
+type Tab = typeof TABS[number];
 
-export const RuleEditor: React.FC<Props> = ({ file, onClose, onSaved }) => {
-  const { t } = useTranslation();
+export const RuleEditor: React.FC<Props> = ({ file, folder, choices, onClose, onSaved }) => {
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const isNew = file === '';
-  const [form, setForm] = useState<PackForm>(emptyForm);
-  const [raw, setRaw] = useState('');        // 源文件模式内容
-  const [mode, setMode] = useState<'form' | 'raw'>('form');
+  const [form, setForm] = useState<PackForm | null>(null);
+  const [starters, setStarters] = useState<{ kind: string; content: string }[]>([]);
+  const [saved, setSaved] = useState('');
+  const [tab, setTab] = useState<Tab>('basic');
+  const [source, setSource] = useState('');
   const [saving, setSaving] = useState(false);
-  // 实时测试（C#12 可视化生成器）：对当前未保存的表单内容求值一条指令。
-  const [testCmd, setTestCmd] = useState('');
-  const [testAttrs, setTestAttrs] = useState('');
-  const [testOut, setTestOut] = useState<{ reply: string; matched: boolean; status: string } | null>(null);
+  const [report, setReport] = useState<RuleInspection | null>(null);
+  const [command, setCommand] = useState('');
+  const [attributes, setAttributes] = useState('');
+  const [result, setResult] = useState<(RuleTestResult & { command: string }) | null>(null);
   const [testing, setTesting] = useState(false);
+  const patch = useCallback((value: Partial<PackForm>) => setForm((old) => old && { ...old, ...value }), []);
+  const fail = useCallback((error: unknown) => toast({ title: (error as Error).message, variant: 'destructive' }), [toast]);
 
-  const load = useCallback(async () => {
-    if (isNew) { setForm(emptyForm()); return; }
-    try {
-      const r = await fetch(`/api/rules/file?file=${encodeURIComponent(file!)}`); const j = await r.json();
-      if (j.code === 0) { setRaw(j.data.content); setForm(jsonToForm(JSON.parse(j.data.content))); }
-    } catch (e) { toast({ title: (e as Error).message, variant: 'destructive' }); }
-  }, [file, isNew, toast]);
-  useEffect(() => { void load(); }, [load]);
+  const open = useCallback((content: string) => {
+    const next = jsonToForm(JSON.parse(content));
+    setForm(next);
+    setSaved(JSON.stringify(formToJson(next)));
+  }, []);
+  useEffect(() => {
+    const load = isNew
+      ? ruleApi<{ starters: { kind: string; content: string }[] }>('GET', `/rules/starters?lang=${encodeURIComponent(i18n.language)}`).then((data) => setStarters(data.starters))
+      : ruleApi<{ content: string }>('GET', `/rules/file?file=${encodeURIComponent(file)}&folder=${encodeURIComponent(folder ?? '')}`).then((data) => open(data.content));
+    load.catch((error) => { fail(error); if (!isNew) onClose(); });
+    // 打开编辑器时读取一次。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file, folder]);
 
+  /** 目前内容；源码页写错时返回 null。 */
+  const content = useMemo(() => {
+    if (!form) return null;
+    if (tab !== 'source') return JSON.stringify(formToJson(form), null, 2);
+    try { const value = JSON.parse(source); return value && typeof value === 'object' && !Array.isArray(value) ? source : null; } catch { return null; }
+  }, [form, source, tab]);
+  const dirty = !!form && (content === null || JSON.stringify(JSON.parse(content)) !== saved);
+  const guard = useFormLeaveGuard(dirty, saving);
+  const close = async () => { if (!saving && (!dirty || await guard.confirmDiscard())) onClose(); };
+
+  // 停止输入后检查一次。
+  const named = !!form?.name.trim();
+  useEffect(() => {
+    if (!content || (!named && tab !== 'source')) { setReport(null); return; }
+    let active = true;
+    const timer = setTimeout(() => ruleApi<RuleInspection>('POST', '/rules/inspect', { text: content }).then((data) => { if (active) setReport(data); }).catch(() => { if (active) setReport(null); }), 600);
+    return () => { active = false; clearTimeout(timer); };
+  }, [content, named, tab]);
+
+  const changeTab = (next: Tab) => {
+    if (tab === 'source') {
+      if (!content) { toast({ title: t('ruleed.bad_json'), variant: 'destructive' }); return; }
+      setForm(jsonToForm(JSON.parse(content)));
+    } else if (next === 'source' && form) setSource(JSON.stringify(formToJson(form), null, 2));
+    setTab(next);
+  };
   const save = async () => {
-    let content: string;
-    if (mode === 'raw') {
-      try { JSON.parse(raw); } catch { toast({ title: t('ruleed.bad_json'), variant: 'destructive' }); return; }
-      content = raw;
-    } else {
-      if (!form.name.trim()) { toast({ title: t('ruleed.need_name'), variant: 'destructive' }); return; }
-      content = JSON.stringify(formToJson(form), null, 2);
-    }
+    if (!content) { toast({ title: t('ruleed.bad_json'), variant: 'destructive' }); return; }
+    const pack = JSON.parse(content) as { name?: string };
+    if (!pack.name?.trim()) { toast({ title: t('ruleed.need_name'), variant: 'destructive' }); if (tab !== 'source') setTab('basic'); return; }
     setSaving(true);
     try {
-      const fname = isNew ? (form.name.trim() || 'rule') + '.json' : file!;
-      if (isNew) await fetch('/api/rules/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: fname, content }) }).then((r) => r.json()).then((j) => { if (j.code !== 0) throw new Error(j.message); });
-      else await fetch('/api/rules/save', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: fname, content }) }).then((r) => r.json()).then((j) => { if (j.code !== 0) throw new Error(j.message); });
-      toast({ title: t('common.save_success') }); onSaved();
-    } catch (e) { toast({ title: (e as Error).message, variant: 'destructive' }); }
+      if (!isNew) await ruleApi('PUT', '/rules/save', { file, folder: folder ?? '', content });
+      else {
+        const found = await ruleApi<RuleInspection>('POST', '/rules/inspect', { text: content });
+        if (found.exists) throw new Error(t('ruleed.name_used', { name: pack.name }));
+        await ruleApi('POST', '/rules/upload', { filename: found.file, content, overwrite: false });
+      }
+      toast({ title: t('common.save_success') });
+      onSaved();
+    } catch (error) { fail(error); }
     finally { setSaving(false); }
   };
-
-  // 切到源文件模式时，把当前表单序列化出来给用户看/改。
-  const toRaw = () => { setRaw(JSON.stringify(formToJson(form), null, 2)); setMode('raw'); };
-  const toForm = () => { try { setForm(jsonToForm(JSON.parse(raw))); setMode('form'); } catch { toast({ title: t('ruleed.bad_json'), variant: 'destructive' }); } };
-
-  // 实时测试：以当前表单(form 模式)或源文件(raw 模式)为规则包，对一条指令求值。
-  // 测试属性默认取表单「默认值」，可在测试框里用 "力量=50, 敏捷=60" 覆盖。
-  const runTest = async () => {
-    setTesting(true); setTestOut(null);
-    try {
-      const attrs: Record<string, number> = {};
-      for (const d of form.defaults) { const n = parseInt(d.v, 10); if (d.k.trim() && !isNaN(n)) attrs[d.k.trim()] = n; }
-      for (const part of testAttrs.split(/[,，]/)) {
-        const m = part.split(/[=＝:：]/); const n = parseInt((m[1] || '').trim(), 10);
-        if (m.length >= 2 && m[0].trim() && !isNaN(n)) attrs[m[0].trim()] = n;
-      }
-      const content = mode === 'raw' ? raw : JSON.stringify(formToJson(form));
-      const r = await fetch('/api/rules/test', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content, command: testCmd, attrs, nick: t('ruleed.test_nick') }),
-      });
-      const j = await r.json(); if (j.code !== 0) throw new Error(j.message);
-      setTestOut(j.data);
-    } catch (e) { toast({ title: (e as Error).message, variant: 'destructive' }); }
+  const run = async (text: string) => {
+    if (!content || !text.trim()) { if (!content) toast({ title: t('ruleed.bad_json'), variant: 'destructive' }); return; }
+    setCommand(text); setTesting(true);
+    try { setResult({ ...await ruleApi<RuleTestResult>('POST', '/rules/test', { content, command: text, attrs: parseTestAttributes(attributes), nick: t('ruleed.test_nick'), lang: i18n.language }), command: text }); }
+    catch (error) { fail(error); }
     finally { setTesting(false); }
   };
 
-  const testPanel = (
-    <div className="rounded-md border border-dashed p-3 space-y-2">
-      <div className="flex items-center gap-1.5"><FlaskConical className="h-3.5 w-3.5" /><HelpLabel title={t('ruleed.test_title')} description={<p>{t('ruleed.test_hint')}</p>} labelClassName="text-xs font-medium" /></div>
-      <div className="flex gap-1">
-        <Input className="h-8 text-sm flex-1 font-mono" placeholder={t('ruleed.test_cmd_ph')} value={testCmd}
-          onChange={(e) => setTestCmd(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && testCmd.trim()) runTest(); }} />
-        <Button size="sm" className="h-8 shrink-0" onClick={runTest} disabled={testing || !testCmd.trim()}>{t('common.test')}</Button>
+  const title = isNew ? t('ruleed.new') : t('ruleed.edit', { file: form?.fullName || form?.name || file });
+  const header = <DialogHeader className="shrink-0 border-b px-5 py-5 text-left sm:px-6">
+    <DialogTitle className="flex items-center gap-1.5 pr-8">{title}<FeatureHelp title={t('rules.title')} description={<p className="whitespace-pre-line">{t('page_help.rule_editor')}</p>} /></DialogTitle>
+    <DialogDescription className={form ? 'break-all' : ''}>{form ? (isNew ? t('ruleed.new_desc') : file) : t('ruleed.starter_desc')}</DialogDescription>
+  </DialogHeader>;
+
+  if (!form) return <Dialog open onOpenChange={(value) => { if (!value) onClose(); }}>
+    <DialogContent layout="editor" className="max-w-3xl gap-0 p-0">{header}
+      <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+        {isNew && starters.length ? <div className="grid gap-3 sm:grid-cols-2">
+          {STARTERS.filter((kind) => starters.some((starter) => starter.kind === kind)).map((kind) => <button key={kind} type="button" onClick={() => open(starters.find((starter) => starter.kind === kind)!.content)}
+            className="flex items-start gap-3 rounded-lg border p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Dices className="h-5 w-5" /></span>
+            <span className="min-w-0"><span className="block font-medium">{t(`ruleed.starter_${kind}`)}</span><span className="mt-0.5 block text-xs text-muted-foreground">{t(`ruleed.starter_${kind}_desc`)}</span></span>
+          </button>)}
+        </div> : <p className="py-8 text-center text-sm text-muted-foreground">{t('common.loading')}</p>}
       </div>
-      <Input className="h-8 text-xs font-mono" placeholder={t('ruleed.test_attrs_ph')} value={testAttrs} onChange={(e) => setTestAttrs(e.target.value)} />
-      {testOut && (
-        <div className="rounded bg-muted px-2 py-1.5 text-sm">
-          {testOut.status === 'render_fail' ? <span className="text-destructive">{t('ruleed.test_render_fail')}</span>
-            : testOut.status === 'disabled' ? <span className="text-amber-600">{t('ruleed.test_disabled')}</span>
-              : !testOut.matched ? <span className="text-muted-foreground">{t('ruleed.test_nomatch')}</span>
-                : <span className="whitespace-pre-wrap break-all font-mono">{testOut.reply}</span>}
+    </DialogContent>
+  </Dialog>;
+
+  const field = (key: 'name' | 'fullName' | 'version' | 'author' | 'setKeys' | 'diceSides' | 'tip', label: string, help?: string, placeholder?: string) =>
+    <TextField label={label} help={help} placeholder={placeholder} value={form[key]} onChange={(value) => patch({ [key]: value })} />;
+  const base = form.base || AUTO;
+  const commandVariables = [...describedTokens(t('ruleed.command_variables')), ...tokens(form.attributes.map((row) => row.name.trim()).filter(Boolean))];
+
+  const panels: Record<Tab, React.ReactNode> = {
+    basic: <div className="space-y-4">
+      {form.mechanics === 'keeper-companion-2026' && <section className="space-y-3 rounded-lg border p-4" aria-label={t('coc7r_ui.title')}>
+        <HelpLabel title={t('coc7r_ui.title')} description={<p className="whitespace-pre-line">{t('coc7r_ui.help')}</p>} />
+        <p className="text-sm text-muted-foreground">{t('coc7r_ui.scope')}</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {COC7R_OPTIONS.map(([key, fallback]) => <label key={key} className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
+            <span>{t('coc7r_ui.' + key)}</span>
+            <Switch checked={form.options[key] ?? fallback} onCheckedChange={(checked) => patch({ options: { ...form.options, [key]: checked } })} />
+          </label>)}
         </div>
-      )}
-    </div>
-  );
-
-  // 一个 {k,v} 列表编辑器。
-  const kvEditor = (label: string, kLabel: string, vLabel: string, rows: KV[], set: (r: KV[]) => void) => (
-    <div className="space-y-1">
-      <Label className="text-xs font-medium">{label}</Label>
-      <div className="space-y-1">
-        {rows.map((r, i) => (
-          <div key={i} className="flex gap-1">
-            <Input className="w-32 h-8 text-xs" placeholder={kLabel} value={r.k} onChange={(e) => set(rows.map((x, j) => j === i ? { ...x, k: e.target.value } : x))} />
-            <Input className="flex-1 h-8 text-xs" placeholder={vLabel} value={r.v} onChange={(e) => set(rows.map((x, j) => j === i ? { ...x, v: e.target.value } : x))} />
-            <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive shrink-0" onClick={() => set(rows.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
-          </div>
-        ))}
-        <Button size="sm" variant="outline" className="h-7" onClick={() => set([...rows, { k: '', v: '' }])}><Plus className="mr-1 h-3 w-3" />{t('common.add')}</Button>
+      </section>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {field('fullName', t('common.display_name'), undefined, t('ruleed.full_name_ph'))}
+        {field('name', t('common.name'), t('ruleed.name_help'), 'my-rule')}
+        {field('setKeys', t('ruleed.set_keys'), t('ruleed.set_keys_help'), 'myrule')}
+        {field('diceSides', t('ruleed.dice_sides'), t('ruleed.dice_sides_help'))}
+        {field('version', t('ruleed.version'))}
+        {field('author', t('ruleed.author'))}
+        <Field label={t('ruleed.base')} help={t('ruleed.base_help')}>
+          <Select value={base} onValueChange={(value) => patch({ base: value === AUTO ? '' : value })}>
+            <SelectTrigger className="h-9" aria-label={t('ruleed.base')}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={AUTO}>{t(form.check.custom ? 'ruleed.base_auto_none' : 'ruleed.base_auto_coc')}</SelectItem>
+              <SelectItem value="none">{t('ruleed.base_none')}</SelectItem>
+              {[...choices.filter((choice) => choice.key !== form.name), ...(form.base && form.base !== 'none' && !choices.some((choice) => choice.key === form.base) ? [{ key: form.base, name: form.base }] : [])]
+                .map((choice) => <SelectItem key={choice.key} value={choice.key}>{choice.name}（{choice.key}）</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        {field('tip', t('ruleed.tip'), t('ruleed.tip_help'))}
       </div>
-    </div>
-  );
-
-  // 自定义指令编辑器：指令名 + 输出模板 + 帮助文字（写入 add 的 {output,help} 对象）。
-  const customCmdEditor = (rows: KV[], set: (r: KV[]) => void) => (
-    <div className="space-y-1">
-      <HelpLabel title={t('ruleed.custom')} description={<p>{t('ruleed.custom_hint')}</p>} labelClassName="text-xs font-medium" />
+      <Field label={t('common.description')}><Textarea rows={3} aria-label={t('common.description')} className="text-sm" value={form.description} onChange={(event) => patch({ description: event.target.value })} /></Field>
+    </div>,
+    attributes: <RuleAttributes rows={form.attributes} onChange={(rows) => patch({ attributes: rows })} />,
+    check: <RuleCheck check={form.check} onChange={(check) => patch({ check })} />,
+    commands: <div className="space-y-5">
       <div className="space-y-2">
-        {rows.map((r, i) => (
-          <div key={i} className="flex gap-1 items-start rounded-md border border-input p-1.5">
-            <div className="flex-1 space-y-1">
-              <div className="flex gap-1">
-                <Input className="w-32 h-8 text-xs" placeholder={t('ruleed.cmd_name')} value={r.k} onChange={(e) => set(rows.map((x, j) => j === i ? { ...x, k: e.target.value } : x))} />
-                <div className="min-w-0 flex-1"><VariableInput className="h-8 text-xs" options={tokens(['nick', 'user', 'group', 'self', 'date', 'time', 'arg', '1d100',
-                  ...form.alias.map(row => row.k), ...form.defaults.map(row => row.k)].filter(Boolean))} placeholder={t('ruleed.cmd_tmpl')} value={r.v}
-                  onValueChange={v => set(rows.map((x, j) => j === i ? { ...x, v } : x))} /></div>
-              </div>
-              <Input className="h-8 text-xs" placeholder={t('ruleed.cmd_help')} value={r.h ?? ''} onChange={(e) => set(rows.map((x, j) => j === i ? { ...x, h: e.target.value } : x))} />
+        <HelpLabel title={t('ruleed.custom')} description={<p className="whitespace-pre-line">{t('ruleed.custom_hint')}</p>} labelClassName="text-sm font-medium" />
+        <RowList rows={form.commands} onChange={(commands) => patch({ commands })} create={emptyCommand}>
+          {(row, update) => <>
+            <div className="grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <Input className="h-9 text-sm" placeholder={t('ruleed.cmd_name')} aria-label={t('ruleed.cmd_name')} value={row.name} onChange={(event) => update({ name: event.target.value })} />
+              <Input className="h-9 text-sm" placeholder={t('ruleed.cmd_help')} aria-label={t('ruleed.cmd_help')} value={row.help} onChange={(event) => update({ help: event.target.value })} />
             </div>
-            <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive shrink-0" onClick={() => set(rows.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
-          </div>
-        ))}
-        <Button size="sm" variant="outline" className="h-7" onClick={() => set([...rows, { k: '', v: '', h: '' }])}><Plus className="mr-1 h-3 w-3" />{t('common.add')}</Button>
+            <VariableTextarea rows={3} className="font-mono text-sm" options={commandVariables} aria-label={t('ruleed.cmd_tmpl')} placeholder={t('ruleed.cmd_tmpl_ph')} value={row.text} onValueChange={(text) => update({ text })}
+              extraTools={row.legacy && <span className="flex items-center gap-1"><Badge variant="outline" className="text-[11px]">{t('ruleed.legacy')}</Badge>
+                <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => update({ legacy: false })}>{t('ruleed.legacy_convert')}</Button></span>} />
+          </>}
+        </RowList>
       </div>
-    </div>
-  );
+      <PairList label={t('ruleed.cmd_alias')} help={t('ruleed.cmd_alias_help')} rows={form.cmdAlias} onChange={(cmdAlias) => patch({ cmdAlias })} name={t('ruleed.cmd_in')} value={t('ruleed.cmd_target')} />
+      <TextField label={t('ruleed.disable')} help={t('ruleed.disable_help')} value={form.disableCmds} onChange={(disableCmds) => patch({ disableCmds })} placeholder="jrrp, tarot" />
+    </div>,
+    content: <div className="space-y-5">
+      <PairList multiline label={t('ruleed.entries')} help={t('ruleed.entries_help')} rows={form.entries} onChange={(entries) => patch({ entries })} name={t('ruleed.term')} value={t('ruleed.explain')} />
+      <PairList multiline label={t('ruleed.help')} help={t('ruleed.help_help')} rows={form.help} onChange={(help) => patch({ help })} name={t('ruleed.term')} value={t('ruleed.explain')} />
+      <PairList multiline label={t('ruleed.decks')} help={t('ruleed.decks_help')} rows={form.decks} onChange={(decks) => patch({ decks })} name={t('ruleed.deck_name')} value={t('ruleed.deck_cards')} />
+    </div>,
+    advanced: <div className="space-y-5">
+      <PairList label={t('ruleed.name_cards')} help={t('ruleed.name_cards_help')} rows={form.nameCards} onChange={(nameCards) => patch({ nameCards })} name={t('ruleed.name_card_name')} value={t('ruleed.name_card_text')} />
+      <PairList multiline label={t('ruleed.texts')} help={t('ruleed.texts_help')} rows={form.texts} onChange={(texts) => patch({ texts })} name={t('ruleed.text_key')} value={t('ruleed.text_value')} />
+      <Field label={t('ruleed.script')} help={t('ruleed.script_help')}><Textarea rows={8} spellCheck={false} aria-label={t('ruleed.script')} className="font-mono text-sm" placeholder={t('ruleed.script_ph')} value={form.script} onChange={(event) => patch({ script: event.target.value })} /></Field>
+    </div>,
+    source: <Textarea aria-label={t('ruleed.tab_source')} spellCheck={false} className="min-h-[50dvh] font-mono text-xs" value={source} onChange={(event) => setSource(event.target.value)} />,
+  };
 
-  return (
-    <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
-      <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <span>{isNew ? t('ruleed.new') : t('ruleed.edit', { file })}</span>
-              <FeatureHelp title={t('rules.title')} description={<p className="whitespace-pre-line">{t('page_help.rule_editor')}</p>} />
-            </span>
-            <Button size="sm" variant="ghost" onClick={mode === 'form' ? toRaw : toForm}>
-              {mode === 'form' ? t('ruleed.raw_mode') : t('ruleed.form_mode')}
-            </Button>
-          </DialogTitle>
-        </DialogHeader>
+  const owners = report?.keyOwners ?? [];
+  const testPanel = <aside className="max-h-[42%] shrink-0 space-y-3 overflow-y-auto border-t bg-muted/20 p-4 lg:max-h-none lg:w-80 lg:border-l lg:border-t-0">
+    <div className="flex items-center gap-1.5"><FlaskConical className="h-4 w-4 text-primary" /><HelpLabel title={t('ruleed.test_title')} description={<p>{t('ruleed.test_hint')}</p>} labelClassName="text-sm font-medium" /></div>
+    <form className="flex gap-1.5" onSubmit={(event) => { event.preventDefault(); void run(command); }}>
+      <Input className="h-9 min-w-0 flex-1 font-mono text-sm" placeholder={t('ruleed.test_cmd_ph')} aria-label={t('ruleed.test_cmd_ph')} value={command} onChange={(event) => setCommand(event.target.value)} />
+      <Button size="sm" className="h-9 shrink-0" type="submit" disabled={testing || !command.trim()}>{t('ruleed.test_run')}</Button>
+    </form>
+    <div className="flex flex-wrap gap-1">{sampleCommands(form).map((text) => <Button key={text} type="button" size="sm" variant="outline" disabled={testing} className="h-7 max-w-full px-2 font-mono text-xs" onClick={() => void run(text)}><span className="truncate">{text}</span></Button>)}</div>
+    <Input className="h-9 text-sm" placeholder={t('ruleed.test_attrs_ph')} aria-label={t('ruleed.test_attrs_ph')} value={attributes} onChange={(event) => setAttributes(event.target.value)} />
+    {result && <div className="space-y-1.5 rounded-md border bg-background p-3 text-sm" aria-live="polite">
+      <p className="font-mono text-xs text-muted-foreground">{result.command}</p>
+      {result.reply && <p className="whitespace-pre-wrap break-words">{result.reply}</p>}
+      {result.status === 'disabled' ? <p className="text-amber-700 dark:text-amber-400">{t('ruleed.test_disabled')}</p>
+        : !result.matched ? <p className="text-muted-foreground">{t('ruleed.test_nomatch')}</p> : null}
+      {result.error && <p className="break-words text-xs text-destructive">{result.error}</p>}
+      {Object.keys(result.changes ?? {}).length > 0 && <p className="text-xs text-muted-foreground">{t('ruleed.test_changes', { list: Object.entries(result.changes).map(([name, value]) => `${name}=${value}`).join(' ') })}</p>}
+    </div>}
+    <RuleProblems problems={report?.problems ?? []} />
+    {owners.map((owner) => <p key={owner.key} className="text-xs text-amber-700 dark:text-amber-400">{t('rules.key_used', { key: owner.key, owner: owner.owner })}</p>)}
+  </aside>;
 
-        {mode === 'raw' ? (
-          <Textarea className="font-mono text-xs h-[60vh]" value={raw} onChange={(e) => setRaw(e.target.value)} spellCheck={false} />
-        ) : (
-          <div className="space-y-4 py-1">
-            {form.mechanics === 'keeper-companion-2026' && (
-              <section className="space-y-3 rounded-lg border p-4" aria-label={t('coc7r_ui.title')}>
-                <HelpLabel title={t('coc7r_ui.title')} description={<p className="whitespace-pre-line">{t('coc7r_ui.help')}</p>} />
-                <p className="text-sm text-muted-foreground">{t('coc7r_ui.scope')}</p>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {COC7R_OPTIONS.map(([key, fallback]) => (
-                    <label key={key} className="flex items-center justify-between gap-3 rounded-md border p-3 text-sm">
-                      <span>{t('coc7r_ui.' + key)}</span>
-                      <Switch checked={form.options[key] ?? fallback} onCheckedChange={checked => setForm(f => ({ ...f, options: { ...f.options, [key]: checked } }))} />
-                    </label>
-                  ))}
-                </div>
-                <p className="text-xs text-muted-foreground">{t('coc7r_ui.test_hint')}</p>
-              </section>
-            )}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <div><Label className="text-xs">{t('ruleed.name')}</Label><Input className="h-8 text-sm" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="coc7" /></div>
-              <div><Label className="text-xs">{t('common.display_name')}</Label><Input className="h-8 text-sm" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></div>
-              <div><Label className="text-xs">{t('ruleed.version')}</Label><Input className="h-8 text-sm" value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} /></div>
-              <div><Label className="text-xs">{t('ruleed.author')}</Label><Input className="h-8 text-sm" value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} /></div>
-              <div><Label className="text-xs">{t('ruleed.dice_sides')}</Label><Input className="h-8 text-sm" value={form.diceSides} onChange={(e) => setForm({ ...form, diceSides: e.target.value })} /></div>
-              <div><Label className="text-xs">{t('ruleed.set_keys')}</Label><Input className="h-8 text-sm" value={form.setKeys} onChange={(e) => setForm({ ...form, setKeys: e.target.value })} placeholder="coc7, coc" /></div>
-              <div><Label className="text-xs">{t('ruleed.success')}</Label>
-                <Select value={form.successBuiltin || '__none__'} onValueChange={(v) => setForm({ ...form, successBuiltin: v === '__none__' ? '' : v })}>
-                  <SelectTrigger className="h-8"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="coc7">COC7 ({t('ruleed.success_builtin')})</SelectItem>
-                    <SelectItem value="__none__">{t('ruleed.success_none')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            {kvEditor(t('ruleed.alias'), t('ruleed.canon'), t('ruleed.alias_list'), form.alias, (r) => setForm({ ...form, alias: r }))}
-            {kvEditor(t('ruleed.computed'), t('ruleed.attr'), t('ruleed.formula'), form.computed, (r) => setForm({ ...form, computed: r }))}
-            {kvEditor(t('ruleed.defaults'), t('ruleed.attr'), t('ruleed.value'), form.defaults, (r) => setForm({ ...form, defaults: r }))}
-            {kvEditor(t('ruleed.entries'), t('ruleed.term'), t('ruleed.explain'), form.entries, (r) => setForm({ ...form, entries: r }))}
-            {kvEditor(t('ruleed.cmd_alias'), t('ruleed.cmd_in'), t('ruleed.cmd_target'), form.cmdAlias, (r) => setForm({ ...form, cmdAlias: r }))}
-            {customCmdEditor(form.customCmds, (r) => setForm({ ...form, customCmds: r }))}
-            <div><Label className="text-xs">{t('ruleed.disable')}</Label><Input className="h-8 text-sm" value={form.disableCmds} onChange={(e) => setForm({ ...form, disableCmds: e.target.value })} placeholder="jrrp, gugu" /></div>
+  return <>
+    <Dialog open onOpenChange={(value) => { if (!value) void close(); }}>
+      <DialogContent layout="editor" className="max-w-6xl gap-0 p-0" onInteractOutside={(event) => event.preventDefault()}>
+        {header}
+        <Tabs value={tab} onValueChange={(value) => changeTab(value as Tab)} className="flex min-h-0 flex-1 flex-col">
+          <div className="shrink-0 border-b bg-muted/20 px-5 py-3"><TabsList>{TABS.map((name) => <TabsTrigger key={name} value={name} disabled={saving}>{t(`ruleed.tab_${name}`)}</TabsTrigger>)}</TabsList></div>
+          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <TabsContent value={tab} className="mt-0 min-h-0 min-w-0 flex-1 overflow-y-auto p-5 [scrollbar-gutter:stable]">{panels[tab]}</TabsContent>
+            {testPanel}
           </div>
-        )}
-
-        {testPanel}
-
-        <DialogFooter className="gap-2">
-          <Button variant="ghost" size="sm" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button size="sm" onClick={save} disabled={saving}>{t('common.save')}</Button>
-        </DialogFooter>
+        </Tabs>
+        <div className="flex shrink-0 justify-end gap-2 border-t bg-background px-5 py-4">
+          <Button variant="outline" onClick={() => void close()} disabled={saving}>{t('common.cancel')}</Button>
+          <Button onClick={() => void save()} disabled={saving || (!isNew && !dirty)}>{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t('common.save')}</Button>
+        </div>
       </DialogContent>
     </Dialog>
-  );
+    {guard.node}
+  </>;
 };

@@ -374,7 +374,7 @@ export const SETTINGS_SEARCH_ENTRIES: SettingsSearchEntry[] = [
   e('visual-template-editor', '/commands', 'nav.commands', 'visual_editor.components', '插入变量 插入變數 变量说明 變數說明 variable descriptions 高级视觉 高階視覺 文案 预设 預設 载入预设 載入預設 按钮 按鈕 公式 公式预设 公式預設 方框普通掷骰 技能检定 擲骰 技能檢定 插入表格 挿入 表格 table skill check roll TeX 哥特体 理智变化 数学 數學 状态条 狀態條 粗体 粗體 斜体 斜體 引用 列表 格式工具栏 格式工具列 TeX latex visual buttons template preset markdown toolbar bold', 'visual_editor.preset_hint', true),
   e('commands-convert-markdown', '/commands', 'nav.commands', 'visual_editor.convert_all', '转为 Markdown 轉為 Markdown 纯文本 純文字 迁移 遷移 旧文案 舊文案 一键 一鍵 批量 批次 格式 convert plain markdown migrate', 'commands.format_hint', true),
   e('page-modules', '/modules', 'nav.modules', 'modules.title', '插件 plugin js javascript lua module extension config', 'modules.subtitle'),
-  e('page-rules', '/rules', 'nav.rules', 'rules.title', '规则 規則 rule coc dnd dice system bundle', 'rules.desc'),
+  e('page-rules', '/rules', 'nav.rules', 'rules.title', '规则 規則 rule coc dnd dice system bundle 分享码 分享碼 share code 默认规则 預設規則 房规 房規', 'rules.desc'),
   e('rules-coc7r', '/rules', 'nav.rules', 'coc7r_ui.title', 'coc7r Keeper Companion CHA23197-H 安抚 安撫 震惊 理智 SAN Changed 专长 專長', 'coc7r_ui.help'),
   e('dice-random-source', '/settings', 'nav.settings', 'dice.random_title', '随机数 隨機數 真随机 真隨機 随机源 硬件 硬體 RDSEED 安全 掷骰 擲骰 RNG CSPRNG entropy system OpenSSL hardware', 'dice.random_help'),
   e('commands-status-bar', '/commands', 'nav.commands', 'commands.insert_status_bar', 'sn 状态条 狀態條 HP SAN 血条 血條 人物卡 群名片 插入 擲骰文本 status bar character', 'commands.status_bar_help'),

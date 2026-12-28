@@ -13,7 +13,7 @@ const en = {
   commands: 'Browse built-in commands, help text, response templates and variables. Filters and search narrow the catalog; the template editor provides variable insertion and a preview.\n\nResponse templates support weighted alternatives and nested sample syntax. Persona selection can alter the effective text. A preview is an example rendering, not a promise that a random choice will repeat in chat.',
   help_docs: 'Browse built-in, custom and file-based help topics, inspect their sources, and edit or import writable content. Download a topic when you need a local copy.\n\nRead-only sources, empty topics and higher-priority topics with the same name are identified on the page. Saving a lower-priority document does not necessarily change what the help command returns.',
   modules: 'Manage installed JavaScript and Lua plugins, inspect their commands and configuration, and upload, enable, disable or reload them. A plugin can provide commands that are not part of the built-in catalog.\n\nPlugin configuration descriptions come from the plugin author. Review permissions, signature checks and upload warnings before installation. Reading help does not run a plugin or save its configuration.',
-  rules: 'Manage game-system rule files and bundles, including attribute aliases, defaults, computed attributes, check rules and custom commands. Use the form editor or original JSON as appropriate.\n\nAfter saving, use the rule test area to check your changes. Parsing failures, unsupported fields and test results should be reviewed before relying on the rule in a game.',
+  rules: 'Manage game rules. A rule bundles attributes, checks, commands, reference entries and character generation. Group administrators switch with .set and a keyword; in private chat the choice only affects that user.\n\nImport accepts files, links and share codes and shows the contents before installing. Sharing gives a code that others can import here or in a chat with .setrule import. A rule pack (ZIP) can also carry decks, help documents, character templates and plugins; exporting it includes all of them.',
   permissions: 'Manage privileged users, trusted or blocked identities, group permissions and related anti-loop settings. The selected platform and account determine which identity is affected.\n\nTrust, master permissions, whitelist exemptions and blacklist restrictions have different effects. Review the active scope and confirmations before granting privileges or blocking a user or group.',
   settings: 'Configure basic behavior, group services, reply presentation, media storage, security and network/system options. Source badges identify inherited values and overrides.\n\nAccount overrides take priority over adapter-type overrides and global settings where supported. Server-level options stay global. Clearing an override restores inheritance; saving changes the live configuration. On the phone app, OEM keep-alive switches are under Network and system, below the Windows tray tooltip.',
   cloud: 'Generate a Dice Between API Key for each adapter in Account Center. Enter the key here or in the adapter settings. You can also manage cloud character cards, cloud blacklists, heartbeat reporting and log uploads here.\n\nKeep-or-clear instructions, personal authorization and public-sharing choices remain visible beside their controls. Cloud synchronization and uploads use external services; image hosting is configured separately in basic settings.',
@@ -31,7 +31,7 @@ const en = {
   logs: 'Browse game logs and sessions, inspect stored files, download or upload supported exports, and manage session state. Filter and sort to find the intended record before an operation.\n\nEnding a session and deleting a session or file are different actions. Read the confirmation carefully. Uploading can send log content to the configured external log service.',
   log_viewer: 'View a log as a colored transcript or as a chat, without uploading it. New messages are added while the log is being recorded; turn off Auto-scroll to stay at the current position.\n\nUse Edit to change the text directly. It also accepts logs exported by other programs, through paste or Import file. Changes stay on this page: use Export text to keep them.',
   statistics: 'Compare command activity, rolls, active users/groups, availability and dice-face distributions over the selected period. Platform and adapter filters change the scope of the charts and rankings.\n\nThe online timeline has adjustable granularity; fine-grained options are limited for long periods. Scope-specific data starts when it is collected, so missing history is not necessarily zero activity.',
-  rule_editor: 'Edit a game rule using structured fields or the original JSON. Attribute aliases, defaults, computed fields, term entries and custom commands are separate parts of the rule.\n\nUse the test area to inspect the current draft. Review invalid JSON and test failures before saving. Opening this guide does not modify or test the draft.',
+  rule_editor: 'Edit one rule. Attributes, checks, commands and reference entries have their own tabs, and the source tab shows the complete JSON. Fields without a control are kept when saving.\n\nThe test panel runs commands with the current draft without saving or changing any card, and lists problems it finds. Saving takes effect at once in every group using the rule.',
 };
 
 type PageHelpLabels = typeof en;
@@ -49,7 +49,7 @@ const ja: PageHelpLabels = {
   commands: '内蔵コマンド、ヘルプ、応答テンプレート、変数を閲覧します。検索や絞り込みで対象を探し、テンプレート編集では変数の挿入とプレビューを利用できます。\n\n重み付きの複数応答と sample の入れ子に対応し、人格も実際の応答に影響します。プレビューは一例であり、チャットで同じランダム結果になるとは限りません。',
   help_docs: '内蔵・カスタム・ファイル形式のヘルプを参照し、出典を確認します。書き込み可能な内容は編集やインポートができ、ローカル保存用にダウンロードもできます。\n\n読み取り専用、空の項目、同名の優先度が高い項目は表示で区別されます。優先度の低い文書を保存しても、ヘルプコマンドの応答が変わるとは限りません。',
   modules: 'JavaScript・Lua プラグインのコマンドや設定を確認し、アップロード、有効化、無効化、再読み込みを行います。プラグインのコマンドは内蔵一覧に含まれない場合があります。\n\n設定項目の説明はプラグイン作者が提供します。導入前に権限、署名、警告を確認してください。説明を見るだけでは実行や設定の保存は行われません。',
-  rules: 'ゲームシステムのルールファイルやパックを管理します。属性の別名、初期値、派生属性、判定、カスタムコマンドをフォームまたは元の JSON で編集できます。\n\n保存後はルールのテストで結果を確認してください。解析エラー、未対応の項目、テスト結果を確認してから実際のゲームに利用します。',
+  rules: 'ゲームルールを管理します。1 つのルールには能力値、判定、コマンド、用語、キャラクター作成をまとめられます。グループでは管理者が .set にキーワードを付けて切り替え、個人チャットでは本人だけに適用されます。\n\nインポートはファイル、リンク、共有コードに対応し、内容を確認してからインストールします。共有で得たコードは、このページまたはチャットの .setrule import で使用できます。ルールパック（ZIP）にはデッキ、ヘルプ文書、作成テンプレート、プラグインも含められ、エクスポートするとすべて含まれます。',
   permissions: '権限ユーザー、信頼・拒否対象、グループ権限、ボット間ループ防止を管理します。選択したプラットフォームとアカウントが対象範囲を決めます。\n\n信頼、管理者権限、ホワイトリストの例外、ブラックリストの制限は異なります。権限付与や拒否の前に範囲と確認内容を読んでください。',
   settings: '基本動作、グループサービス、応答表示、メディア保存、セキュリティ、ネットワーク、システム項目を設定します。出典の表示で継承値と上書きを区別できます。\n\n対応する項目はアカウント、アダプター種類、全体設定の順で優先されます。サーバー項目は全体に適用され、上書きの解除で継承に戻ります。保存は実際の設定を変更します。スマートフォンアプリでは、メーカーのキープアライブスイッチは「ネットワークとシステム」の Windows トレイ設定の下にあります。',
   cloud: 'アカウントセンターでアダプターごとに骰子之間 API Key を発行し、ここかアダプターの設定画面で入力します。クラウドキャラクターシート、ブラックリスト、ハートビート、ログアップロードも管理できます。\n\nキーの保持・消去、本人の認可、公開共有の説明は操作項目の横にも残ります。同期とアップロードは外部サービスを使い、画像ホスティングは基本設定で別途設定します。',
@@ -67,7 +67,7 @@ const ja: PageHelpLabels = {
   logs: 'ゲームのログとセッションを閲覧し、保存ファイル、対応するエクスポートの取得・アップロード、セッション状態を管理します。絞り込みや並べ替えで対象を確認してください。\n\nセッションの終了とセッション・ファイルの削除は別の操作です。確認内容を読み、アップロード時には外部の設定済みログサービスへ内容を送る点に注意してください。',
   log_viewer: 'ログをアップロードせずに、色分けした記録またはチャット形式で表示します。記録中のログには新しいメッセージが追加されます。現在の位置に留まるには「自動スクロール」をオフにしてください。\n\n「編集」ではテキストを直接変更できます。他のプログラムが書き出したログも、貼り付けまたは「ファイルを読み込む」で表示できます。変更はこのページだけに適用されます。残すには「テキストを書き出す」を使用してください。',
   statistics: '期間内のコマンド、ロール、活動ユーザー・グループ、稼働状況、出目分布を比較します。プラットフォームとアダプターの選択でグラフや順位の対象が変わります。\n\nオンライン履歴は粒度を変更でき、長い期間では細かい粒度が制限されます。範囲別の履歴は収集開始後に記録されるため、未収集の履歴は活動ゼロとは限りません。',
-  rule_editor: '構造化フォームまたは元の JSON でルールを編集します。属性の別名、初期値、派生項目、用語、カスタムコマンドはそれぞれ別の構成要素です。\n\nテストは現在の下書きを確認します。保存前に無効な JSON やテストエラーを解決してください。説明を開いても下書きの変更やテスト実行は行いません。',
+  rule_editor: '1 つのルールを編集します。能力値、判定、コマンド、用語はそれぞれのタブで設定し、ソースのタブで JSON 全体を確認できます。画面に項目がない内容も保存時に保持します。\n\n試し実行では、保存せずに現在の内容でコマンドを実行でき、見つかった問題も表示します。シートは変更しません。保存すると、このルールを使用中のすべてのグループにすぐ反映されます。',
 };
 
 const zhHant: PageHelpLabels = {
@@ -83,7 +83,7 @@ const zhHant: PageHelpLabels = {
   commands: '瀏覽內建指令、說明文字、回覆範本和變數，透過篩選與搜尋縮小範圍。範本編輯器支援插入變數並預覽結果。\n\n回覆文字支援多條加權候選和巢狀 sample，人格選擇也會影響實際文字。預覽只是一次示例，聊天中的隨機結果不保證與預覽相同。',
   help_docs: '瀏覽內建、自訂及檔案型說明主題，查看來源，編輯或匯入可寫內容，也可下載主題儲存到本機。\n\n頁面會提示唯讀來源、空主題和同名高優先級主題。儲存低優先級文件，不一定會改變說明指令實際回傳的內容。',
   modules: '管理 JavaScript 與 Lua 插件，查看指令和設定，上傳、啟用、停用或重載插件。插件指令不一定收錄於內建指令目錄。\n\n插件設定說明由插件作者提供。安裝前請檢查權限、簽名及上傳警告；查看說明不會執行插件或儲存其設定。',
-  rules: '管理遊戲系統規則檔案和規則包，包括屬性別名、預設值、衍生屬性、檢定規則及自訂指令，可使用表單或原始 JSON 編輯。\n\n儲存後可透過規則測試檢查效果。正式使用前請檢查解析錯誤、不支援的欄位及測試結果。',
+  rules: '管理遊戲規則。一套規則包含屬性、檢定、指令、速查內容與人物卡產生方式。群管理員用 .set 加關鍵字切換；在私聊中切換只影響自己。\n\n匯入支援檔案、連結與分享碼，並在安裝前顯示內容。分享得到的分享碼可以在此頁匯入，也可以在聊天中用 .setrule import 匯入。規則包（ZIP）還可以帶有牌堆、說明文件、車卡模板與插件，匯出時會全部包含。',
   permissions: '管理高權限使用者、可信或封鎖身分、群組權限及防互骰設定。所選平台與帳號決定操作影響的身分範圍。\n\n信任、骰主權限、白名單豁免與黑名單限制的作用不同。授予權限或封鎖使用者、群組前，請檢查目前範圍和確認提示。',
   settings: '設定基礎行為、群組服務、回覆樣式、媒體儲存、安全、網路與系統選項。來源標記會說明目前值是繼承還是覆蓋。\n\n支援覆蓋的項目按帳號、適配器類型、全域的順序取值；伺服器級選項始終全域生效。清除覆蓋會恢復繼承，儲存會修改實際設定。手機應用可在「網路與系統」裡 Windows 托盤設定下方打開廠商保活開關。',
   cloud: '在帳號中心為每個適配器產生骰子之間 API Key，可在這裡或平台連線中填寫。此處也可管理雲人物卡、雲黑名單、心跳回報和日誌上傳服務。\n\n保留或清除金鑰、個人授權和公開共享等提示仍在對應控制項旁顯示。同步與上傳會存取外部服務；圖床單獨在基礎設定中配置。',
@@ -101,7 +101,7 @@ const zhHant: PageHelpLabels = {
   logs: '瀏覽跑團日誌和跨群團務，查看儲存檔案，下載或上傳支援的匯出內容，並管理跨群團務狀態。操作前可透過篩選、排序找到目標記錄。\n\n結束跨群團務與刪除跨群團務、檔案是不同操作，請核對確認提示。上傳可能將日誌內容傳送到已設定的外部日誌服務。',
   log_viewer: '不必上傳，就能以染色文字或聊天的形式查看日誌。記錄中的日誌會持續加入新訊息；關閉「自動捲動」可停留在目前位置。\n\n「編輯」可以直接修改文字，也可以貼上或匯入其他程式匯出的日誌。修改只在此頁有效，需要保留時請使用「匯出文字」。',
   statistics: '按所選時間段比較指令活動、擲骰、活躍使用者與群組、在線情況和骰點分佈。平台、適配器篩選會改變圖表和排行的統計範圍。\n\n在線時間線支援修改粒度，較長時間段會限制細粒度選項。分範圍資料從採集時開始記錄，缺少歷史資料不一定代表活動為零。',
-  rule_editor: '透過結構化表單或原始 JSON 編輯遊戲規則。屬性別名、預設值、衍生欄位、詞條和自訂指令是規則的不同組成部分。\n\n測試區會檢查目前草稿。儲存前請處理無效 JSON 和測試錯誤，查看說明不會修改或測試草稿。',
+  rule_editor: '編輯一套規則。屬性、檢定、指令與資料分別在各自的分頁設定，原始碼分頁顯示完整的 JSON。沒有對應欄位的內容在儲存時會保留。\n\n試運行區按目前的草稿執行指令，不需要儲存，也不會改動人物卡，並會列出發現的問題。儲存後立即對使用這套規則的所有群生效。',
 };
 
 const zhHans: PageHelpLabels = {
@@ -117,7 +117,7 @@ const zhHans: PageHelpLabels = {
   commands: '浏览内置指令、帮助文字、回复模板和变量，通过筛选与搜索缩小范围。模板编辑器支持插入变量并预览结果。\n\n回复文本支持多条加权候选和嵌套 sample，人格选择也会影响实际文本。预览只是一次示例，聊天中的随机结果不保证与预览相同。',
   help_docs: '浏览内置、自定义及文件型帮助主题，查看来源，编辑或导入可写内容，也可下载主题保存到本地。\n\n页面会提示只读来源、空主题和同名高优先级主题。保存低优先级文档，不一定会改变帮助指令实际返回的内容。',
   modules: '管理 JavaScript 与 Lua 插件，查看指令和配置，上传、启用、停用或重载插件。插件指令不一定收录于内置指令目录。\n\n插件配置说明由插件作者提供。安装前请检查权限、签名及上传警告；查看说明不会执行插件或保存其配置。',
-  rules: '管理游戏系统规则文件和规则包，包括属性别名、默认值、派生属性、检定规则及自定义指令，可使用表单或原始 JSON 编辑。\n\n保存后可通过规则测试检查效果。正式使用前请检查解析错误、不支持的字段及测试结果。',
+  rules: '管理游戏规则。一套规则包含属性、检定、指令、速查内容与人物卡生成方式。群管理员用 .set 加关键字切换；在私聊中切换只影响自己。\n\n导入支持文件、链接与分享码，并在安装前显示内容。分享得到的分享码可以在此页导入，也可以在聊天中用 .setrule import 导入。规则包（ZIP）还可以带有牌堆、帮助文档、车卡模板与插件，导出时会全部包含。',
   permissions: '管理高权限用户、可信或屏蔽身份、群组权限及防互骰设置。所选平台与账号决定操作影响的身份范围。\n\n信任、骰主权限、白名单豁免与黑名单限制的作用不同。授予权限或屏蔽用户、群组前，请检查当前范围和确认提示。',
   settings: '配置基础行为、群组服务、回复样式、媒体存储、安全、网络与系统选项。来源标记会说明当前值是继承还是覆盖。\n\n支持覆盖的项目按账号、适配器类型、全局的顺序取值；服务器级选项始终全局生效。清除覆盖会恢复继承，保存会修改实际配置。手机应用可在「网络与系统」里 Windows 托盘设置下方打开厂商保活开关。',
   cloud: '在账号中心为每个适配器生成骰子之间 API Key，可在这里或平台连接中填写。此处也可管理云人物卡、云黑名单、心跳上报和日志上传服务。\n\n保留或清除密钥、个人授权和公开共享等提示仍在对应控件旁显示。同步与上传会访问外部服务；图床单独在基础设置中配置。',
@@ -135,7 +135,7 @@ const zhHans: PageHelpLabels = {
   logs: '浏览跑团日志和跨群团务，查看存储文件，下载或上传支持的导出内容，并管理跨群团务状态。操作前可通过筛选、排序找到目标记录。\n\n结束跨群团务与删除跨群团务、文件是不同操作，请核对确认提示。上传可能将日志内容发送到已配置的外部日志服务。',
   log_viewer: '不必上传，就能以染色文字或聊天的形式查看日志。记录中的日志会持续加入新消息；关闭“自动滚动”可停留在当前位置。\n\n“编辑”可以直接修改文字，也可以粘贴或导入其他程序导出的日志。修改只在此页有效，需要保留时请使用“导出文本”。',
   statistics: '按所选时间段比较指令活动、掷骰、活跃用户与群组、在线情况和骰点分布。平台、适配器筛选会改变图表和排行的统计范围。\n\n在线时间线支持修改粒度，较长时间段会限制细粒度选项。分范围数据从采集时开始记录，缺少历史数据不一定代表活动为零。',
-  rule_editor: '通过结构化表单或原始 JSON 编辑游戏规则。属性别名、默认值、派生字段、词条和自定义指令是规则的不同组成部分。\n\n测试区会检查当前草稿。保存前请处理无效 JSON 和测试错误，查看说明不会修改或测试草稿。',
+  rule_editor: '编辑一套规则。属性、检定、指令与资料分别在各自的标签页设置，源码页显示完整的 JSON。没有对应栏位的内容在保存时会保留。\n\n试运行区按当前的草稿执行指令，不需要保存，也不会改动人物卡，并会列出发现的问题。保存后立即对使用这套规则的所有群生效。',
 };
 
 export const pageHelp = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja };

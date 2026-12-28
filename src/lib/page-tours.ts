@@ -136,9 +136,9 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
   ]),
   '/rules': profile('rules.title', [
     step(heading, 'rules.title', 'overview', 'rules.desc'),
-    step('[data-tour="rules-actions"]', 'rules.import_bundle', 'create', 'rules.bundles_hint'),
-    step(['[data-tour="rules-bundles"]', '[data-tour="rules-list"]'], 'rules.toggle', 'immediate', 'rules.desc'),
-    step('[data-tour="rules-list"]', 'rules.edit', 'manage'),
+    step('[data-tour="rules-actions"]', 'rules.import', 'create', 'rules.import_help'),
+    step('[data-tour="rules-list"]', 'rules.toggle', 'immediate', 'rules.desc'),
+    step('[data-tour="rules-list"]', 'common.edit', 'manage'),
   ]),
   '/permissions': profile('banlist.title', [
     step(heading, 'banlist.title', 'overview', 'banlist.desc'),
