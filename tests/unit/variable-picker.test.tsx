@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   VariableTextarea,
   replyVariables,
+  sealVariables,
   captureVariables,
 } from '../../src/components/reply/variable-picker';
 import { describedVariables, variableDescription } from '../../src/lib/variable-description';
@@ -42,6 +43,7 @@ describe('Variable help', () => {
       const unknown = t('visual_editor.variables.unknown');
       const options = [
         ...replyVariables,
+        ...sealVariables,
         ...captureVariables([{ type: 'regex', content: '(a)(b)' }]),
         ...['hp', 'hpmax', 'mp', 'mpmax', 'san', 'sanmax', 'dex'].map((name) => ({
           token: '{' + name + '}',

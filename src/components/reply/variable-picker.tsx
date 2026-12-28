@@ -20,6 +20,13 @@ export const templateVariables = tokens([...globalNames, ...contextNames, 'strSe
 export const replyVariables = tokens([...globalNames, ...contextNames, 'strSelfName', 'strSelfCall', 'strSelfNick', ...templateMacros,
   'a|b|c', 'roll:1d100', 'draw:牌堆名', 'deck:牌堆名', 'help:词条', 'api:URL']);
 
+/** What a reply evaluated as a SealDice template can use. */
+export const sealVariables: Variable[] = ([['$t玩家', 'sealPlayer'], ['$t玩家_RAW', 'sealPlayerRaw'], ['$t帐号昵称', 'sealNick'], ['$t帐号ID_RAW', 'uid'],
+  ['$t群号_RAW', 'gid'], ['$t群名', 'group_name'], ['$t骰子昵称', 'selfName'], ['$t人品', 'sealLuck'], ['$t0', 'capture0'], ['$t1', 'capture'],
+  ['$m变量名', 'sealPersonal'], ['$g变量名', 'sealGroup'], ['1d100', 'roll']] as const)
+  .map(([name, descriptionKey]) => ({ token: '{' + name + '}', descriptionKey } as Variable))
+  .concat({ token: '#{DRAW-牌堆名}', descriptionKey: 'deck' });
+
 export const finalTextVariables = tokens([...globalNames.filter(n => n !== 'FormFeed'), 'strSelfCall', 'strSelfName', 'strSelfNick']);
 
 export function captureVariables(conditions: { type: string; content?: string }[]) {

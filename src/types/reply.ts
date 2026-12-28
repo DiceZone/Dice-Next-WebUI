@@ -42,6 +42,7 @@ export interface ReplyRule {
   dayLimitNotice?: string;   // 达到日限回这句（空=沉默）
   scopeUsersMode?: ReplyScopeMode;
   scopeUsers?: string;       // 逗号分隔用户ID
+  sealTemplate?: boolean;    // 内容按海豹模板求值
   createdAt: string;
   updatedAt: string;
   /** API-only hint: this save reused or merged an identical rule. */
@@ -67,6 +68,7 @@ export interface ReplyFormData {
   dayLimitNotice?: string;
   scopeUsersMode?: ReplyScopeMode;
   scopeUsers?: string;
+  sealTemplate?: boolean;
   // legacy single fields kept for back-compat with any old callers
   matchType?: MatchType;
   matchContent?: string;
