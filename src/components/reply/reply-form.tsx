@@ -26,11 +26,11 @@ import { Plus, X } from 'lucide-react';
 import { PresentationTemplateEditor } from './presentation-template-editor';
 import { presentationIssues } from '@/lib/presentation-template';
 import type { ReplyRule, ReplyFormData, MatchType, ReplyLogic, ReplyCondition, ReplyScopeMode } from '@/types/reply';
-import { DEFAULT_REPLY_PRIORITY } from '@/types/reply';
+import { DEFAULT_REPLY_PRIORITY, MATCH_TYPES } from '@/types/reply';
+import { isRestriction, validLength } from '@/lib/reply-conditions';
 
 // 下拉顺序按「日常最常用」排：包含 → 完全等于 → 前缀 → 正则。
 // （keyword 的语义是整条消息完全相等，别再叫它「关键词」误导人。）
-const MATCH_TYPES: MatchType[] = ['search', 'keyword', 'prefix', 'regex'];
 
 interface ReplyFormProps {
   open: boolean;
@@ -119,6 +119,7 @@ export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubm
         const re = regexError(c.content);
         if (re) { setError(t('replies.err_bad_regex', { err: re })); return; }
       }
+      if (c.type === 'length' && !validLength(c.content)) { setError(t('replies.length_invalid')); return; }
     }
     if (scopeMode && !scopeIds.trim()) { setRevealAdvanced((n) => n + 1); setError(t('replies.err_need_scope_ids')); return; }
     if (scopeUsersMode && !scopeUsers.trim()) { setRevealAdvanced((n) => n + 1); setError(t('replies.err_need_scope_users')); return; }
@@ -165,7 +166,9 @@ export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubm
             <div className="flex items-center justify-between">
               {conditions.some(c => c.type === 'regex')
                 ? <HelpLabel title={t('replies.cond_label')} description={t('replies.regex_hint')} />
-                : <Label>{t('replies.cond_label')}</Label>}
+                : conditions.some(c => isRestriction(c.type))
+                  ? <HelpLabel title={t('replies.cond_label')} description={t('replies.restriction_hint')} />
+                  : <Label>{t('replies.cond_label')}</Label>}
               {conditions.length > 1 && (
                 <div className="flex items-center gap-1 text-xs">
                   <button type="button" onClick={() => setLogic('and')}
@@ -194,6 +197,9 @@ export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubm
                 </div>
                 {c.type === 'regex' && c.content.trim() && regexError(c.content) && (
                   <p className="text-xs text-destructive pl-28 ml-1.5">{t('replies.regex_invalid')}</p>
+                )}
+                {c.type === 'length' && c.content.trim() && !validLength(c.content) && (
+                  <p className="text-xs text-destructive pl-28 ml-1.5">{t('replies.length_invalid')}</p>
                 )}
               </div>
             ))}

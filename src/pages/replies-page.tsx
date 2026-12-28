@@ -20,6 +20,7 @@ import { useDialogs } from '@/hooks/use-dialogs';
 import { MessageSquareReply, Plus, Search } from 'lucide-react';
 import { apiClient } from '@/lib/api-client';
 import type { ReplyRule, ReplyFormData, MatchType } from '@/types/reply';
+import { MATCH_TYPES } from '@/types/reply';
 import type { CausalRule } from '@/types/causal';
 import { emptyCausalRule } from '@/types/causal';
 import { PageHeader } from '@/components/ui/page-header';
@@ -201,10 +202,7 @@ export const RepliesPage: React.FC = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t('replies.filter_type_all')}</SelectItem>
-                <SelectItem value="keyword">{t('replies.mt_keyword')}</SelectItem>
-                <SelectItem value="prefix">{t('replies.mt_prefix')}</SelectItem>
-                <SelectItem value="search">{t('replies.mt_search')}</SelectItem>
-                <SelectItem value="regex">{t('replies.mt_regex')}</SelectItem>
+                {MATCH_TYPES.map((type) => <SelectItem key={type} value={type}>{t(`replies.mt_${type}`)}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as StatusFilter)}>

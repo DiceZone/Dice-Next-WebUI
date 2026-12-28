@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseDeckDocument, editableEntries, replaceDeckEntries, addDeckGroup, deckFileKey, isReadonlyDeck, canCopyDeckGroup, deckCopyFilename } from '../.test-dist/lib/deck-document.js';
+import { parseDeckDocument, editableEntries, replaceDeckEntries, addDeckGroup, deckFileKey, isReadonlyDeck, canCopyDeckGroup, deckCopyFilename, convertedByServer } from '../.test-dist/lib/deck-document.js';
 import { readFile } from 'node:fs/promises';
 
 test('same-named built-in and user decks have distinct selection and content identities', () => {
@@ -92,4 +92,12 @@ test('special property names remain own data fields', () => {
   const result = parseDeckDocument(addDeckGroup('{}', '__proto__'));
   assert.equal(Object.hasOwn(result, '__proto__'), true);
   assert.deepEqual(result.__proto__, []);
+});
+
+test('files the server converts skip the JSON check', () => {
+  for (const name of ['天气.yaml', '天气.YML', '遗物.toml', '注释.jsonc']) assert.equal(convertedByServer(name, ''), true);
+  assert.equal(convertedByServer('注释.json', '{ // 说明\n "颜色": ["红"] }'), true);
+  assert.equal(convertedByServer('逗号.json', '{ "颜色": ["红", ] }'), true);
+  assert.equal(convertedByServer('普通.json', '{ "链接": ["https://example.com/a"], "颜色": ["红"] }'), false);
+  assert.equal(convertedByServer('普通.json', '{ "颜色": [ }'), false);
 });

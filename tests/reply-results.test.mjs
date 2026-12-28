@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { replyResults, resultProbabilities, validResultWeights } from '../.test-dist/lib/reply-results.js';
+import { isRestriction, validLength } from '../.test-dist/lib/reply-conditions.js';
 import { pokeReplyRule, POKE_KEYS } from '../.test-dist/lib/poke-reply.js';
 
 test('old numeric markers become editable structured weights', () => {
@@ -58,4 +59,10 @@ test('reply filtering, sorting and deduplication labels exist in every UI langua
     }
     for (const name of ['enabled', 'inactive']) assert.equal(typeof common[name], 'string', `${language}: ${name}`);
   }
+});
+
+test('length conditions accept a number, a range or a bound', () => {
+  for (const text of ['5', '5-20', '>=5', '<= 20', '5 - 5']) assert.equal(validLength(text), true, text);
+  for (const text of ['', '20-5', '>5', '-5', '5-', 'abc', '1234567']) assert.equal(validLength(text), false, text);
+  assert.deepEqual(['search', 'exclude', 'suffix', 'length'].filter(isRestriction), ['exclude', 'length']);
 });

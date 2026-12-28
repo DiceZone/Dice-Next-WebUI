@@ -1,5 +1,5 @@
 export type DeckDocument = Record<string, unknown>;
-export const DECK_METADATA = new Set(['_title', '_author', '_version', '_date', '_brief', '_meta']);
+export const DECK_METADATA = new Set(['_title', '_author', '_version', '_date', '_brief', '_meta', '_license', '_updateDate', '_export', '_exports', '_keys']);
 
 export interface DeckFileIdentity {
   filename: string;
@@ -31,6 +31,13 @@ export function parseDeckDocument(content: string, importing = false): DeckDocum
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('invalid_deck');
   if (importing && Object.values(value).some((entry) => !Array.isArray(entry))) throw new Error('invalid_deck');
   return value as DeckDocument;
+}
+
+/** YAML、TOML，以及带注释或多余逗号的 JSON，由服务端转换成 .json。 */
+export function convertedByServer(filename: string, content: string): boolean {
+  if (!/\.json$/i.test(filename)) return true;
+  const outsideStrings = content.replace(/"(?:\\.|[^"\\])*"/g, '""');
+  return /\/\/|\/\*|,\s*[\]}]/.test(outsideStrings);
 }
 
 export function editableEntries(value: unknown): value is string[] {

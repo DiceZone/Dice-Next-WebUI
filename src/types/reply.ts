@@ -4,7 +4,8 @@
  * Reply rules define keyword-triggered auto-responses for the bot.
  */
 
-export type MatchType = 'keyword' | 'prefix' | 'regex' | 'search';
+export const MATCH_TYPES = ['search', 'keyword', 'prefix', 'suffix', 'similar', 'regex', 'exclude', 'length'] as const;
+export type MatchType = (typeof MATCH_TYPES)[number];
 export type ReplyLogic = 'and' | 'or';
 
 export interface ReplyCondition {

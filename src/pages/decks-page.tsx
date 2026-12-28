@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DeckEditor } from '@/components/deck-editor';
 import { useToast } from '@/hooks/use-toast';
 import { useDialogs } from '@/hooks/use-dialogs';
-import { DECK_METADATA, deckFileKey, isReadonlyDeck, parseDeckDocument, canCopyDeckGroup, deckCopyFilename, type DeckFileIdentity } from '@/lib/deck-document';
+import { DECK_METADATA, convertedByServer, deckFileKey, isReadonlyDeck, parseDeckDocument, canCopyDeckGroup, deckCopyFilename, type DeckFileIdentity } from '@/lib/deck-document';
 import { sendDeckPackage, fetchDeckPackage } from '@/lib/deck-package';
 import { downloadHttpFile, saveDownload } from '@/lib/app-bridge';
 import { ApiError } from '@/lib/api-client';
@@ -106,7 +106,7 @@ export const DecksPage: React.FC = () => {
     setPending(null);
     if (!fileList?.length) return;
     const file = fileList[0];
-    if (fileList.length !== 1 || !/\.(json|deck)$/i.test(file.name)) { toast({ title: t('resource_transfer.deckTypes'), variant: 'destructive' }); return; }
+    if (fileList.length !== 1 || !/\.(jsonc?|ya?ml|toml|deck)$/i.test(file.name)) { toast({ title: t('resource_transfer.deckTypes'), variant: 'destructive' }); return; }
     if (file.size > 128 * 1024 * 1024) { toast({ title: t('resource_transfer.archiveLimit'), variant: 'destructive' }); return; }
     setBusy(true);
     try {
@@ -115,14 +115,14 @@ export const DecksPage: React.FC = () => {
         setPending({ filename: file.name, content: '', packageFile: file, packageFiles: info.files, images: info.images, warnings: info.warnings }); setTab('transfer'); return;
       }
       const value = await file.text();
-      parseDeckDocument(value, true);
+      if (!convertedByServer(file.name, value)) parseDeckDocument(value, true);
       setPending({ filename: file.name, content: value }); setTab('transfer');
     } catch (error) { toast({ title: t('ui_refresh.invalid_json'), description: (error as Error).message === 'invalid_deck' ? t('ui_refresh.invalid_deck') : (error as Error).message, variant: 'destructive' }); }
     finally { setBusy(false); if (fileInput.current) fileInput.current.value = ''; }
   };
   const importFile = async () => {
     if (!pending || busy) return;
-    const names = pending.packageFiles ?? [pending.filename];
+    const names = pending.packageFiles ?? [pending.filename.replace(/\.(jsonc|ya?ml|toml)$/i, '.json')];
     let overwrite = files.some((file) => !isReadonlyDeck(file) && names.includes(file.filename));
     if (overwrite && !(await dlg.confirm({ title: t('ui_refresh.overwrite'), description: t('ui_refresh.overwrite_hint', { name: names.join(', ') }), destructive: true }))) return;
     setBusy(true);
@@ -238,7 +238,7 @@ export const DecksPage: React.FC = () => {
           <div className={`flex flex-col items-center gap-4 rounded-xl border-2 border-dashed px-5 py-12 text-center transition-colors ${dragging ? 'border-primary bg-primary/10' : 'border-border bg-muted/20'}`}
             onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) void prepareImport(event.dataTransfer.files); }}>
             <span className="rounded-2xl border bg-card p-4 text-primary shadow-sm"><Upload className="h-7 w-7" /></span><p className="max-w-sm text-sm leading-relaxed text-muted-foreground">{t('resource_transfer.deckHint')}</p><Button variant="outline" disabled={busy} onClick={() => fileInput.current?.click()}>{t('ui_refresh.choose_file')}</Button>
-            <input ref={fileInput} type="file" accept=".json,.deck,application/json,application/zip" className="hidden" onChange={(event) => void prepareImport(event.target.files)} />
+            <input ref={fileInput} type="file" accept=".json,.jsonc,.yaml,.yml,.toml,.deck,application/json,application/zip" className="hidden" onChange={(event) => void prepareImport(event.target.files)} />
           </div>
           {pending && <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 p-4"><FileJson className="h-5 w-5 text-primary" /><div className="min-w-0 flex-1"><p className="break-all text-sm font-medium">{pending.filename}</p><p className="text-xs text-muted-foreground">{t('ui_refresh.import_ready')} · {pending.packageFile ? t('resource_transfer.deckSummary', { decks: pending.packageFiles?.length || 0, images: pending.images || 0 }) : `${(new Blob([pending.content]).size / 1024).toFixed(1)} KB`}</p>{pending.warnings?.map((warning,index) => <p key={index} className="mt-1 text-xs text-amber-600">{warning}</p>)}</div><Button onClick={() => void importFile()} disabled={busy}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{t('ui_refresh.import_confirm')}</Button><Button size="icon" variant="ghost" aria-label={t('common.cancel')} disabled={busy} onClick={() => setPending(null)}><X className="h-4 w-4" /></Button></div>}
         </Card>
