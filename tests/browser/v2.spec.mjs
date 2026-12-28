@@ -1454,13 +1454,15 @@ test('selected sidebar items and vertical tabs change color together without mov
     const { backgroundColor, scale, transform } = getComputedStyle(document.querySelector(selector));
     return { color: backgroundColor, still: scale === 'none' && transform === 'none' };
   }));
+  // 动画途中取色时，两处的舍入可能相差 1。
+  const apart = (a, b) => { const [x, y] = [a, b].map(({ color }) => color.match(/[\d.]+/g).map(Number)); return Math.max(...x.map((value, index) => Math.abs(value - y[index]))); };
   // 动画开始后的下一帧才校正到同一时钟。
-  await expect.poll(async () => { const [a, b] = await items(); return a.color === b.color; }).toBe(true);
+  await expect.poll(async () => apart(...await items())).toBeLessThanOrEqual(1);
   const seen = new Set();
   await expect.poll(async () => {
     const [a, b] = await items();
-    expect(a).toEqual(b);
-    expect(a.still).toBe(true);
+    expect(apart(a, b)).toBeLessThanOrEqual(1);
+    expect([a.still, b.still]).toEqual([true, true]);
     seen.add(a.color);
     return seen.size;
   }, { intervals: [90] }).toBeGreaterThan(3);
