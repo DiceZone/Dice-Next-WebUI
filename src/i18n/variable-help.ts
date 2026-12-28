@@ -56,6 +56,12 @@ const entries = {
   group_name: ['通知发生地的群名称；取决于平台提供及缓存的信息。', '通知發生地的群組名稱；取決於平台提供及快取的資訊。', 'Source group name, depending on available platform and cached data.', '通知元グループの名前。プラットフォームとキャッシュの情報に依存します。'],
   user_id: ['通知涉及的用户 ID；无用户信息时为空。', '通知涉及的使用者 ID；無使用者資訊時為空。', 'User ID associated with this event; empty if unavailable.', '通知に関係するユーザー ID。情報がなければ空です。'],
   user_name: ['通知涉及的用户名称；取决于平台提供及缓存的信息。', '通知涉及的使用者名稱；取決於平台提供及快取的資訊。', 'Associated user’s name, depending on available platform and cached data.', '通知に関係するユーザー名。プラットフォームとキャッシュの情報に依存します。'],
+  sealPlayer: ['玩家名称，带名称外框；没有设置昵称时使用人物卡名或群名片。', '玩家名稱，帶名稱外框；沒有設定暱稱時使用人物卡名或群名片。', 'Player name with the configured name frame; falls back to the card name or group nickname.', '枠付きのプレイヤー名。ニックネームが未設定の場合はキャラクター名またはグループ名を使用します。'],
+  sealPlayerRaw: ['玩家名称，不带名称外框。', '玩家名稱，不帶名稱外框。', 'Player name without the name frame.', '枠なしのプレイヤー名。'],
+  sealNick: ['发送者的平台昵称，带尖括号。', '傳送者的平台暱稱，帶尖括號。', 'Sender’s platform nickname in angle brackets.', '山括弧付きの、送信者のプラットフォーム上の名前。'],
+  sealLuck: ['发送者今日的人品值，1 至 100。', '傳送者今日的人品值，1 至 100。', 'Sender’s daily luck value, 1 to 100.', '送信者の今日の運勢（1～100）。'],
+  sealPersonal: ['个人变量，跟随发送者保存；可写成 $m金币 = $m金币 + 1 来修改。', '個人變數，跟隨傳送者儲存；可寫成 $m金币 = $m金币 + 1 來修改。', 'Personal variable stored per sender; assign with $mname = $mname + 1.', '送信者ごとに保存する変数。$m名前 = $m名前 + 1 のように変更できます。'],
+  sealGroup: ['群变量，跟随当前群保存；写法与个人变量相同。', '群變數，跟隨目前群組儲存；寫法與個人變數相同。', 'Group variable stored per group; same syntax as personal variables.', 'グループごとに保存する変数。書き方は個人用変数と同じです。'],
 } satisfies Record<string, [string, string, string, string]>;
 
 export type VariableHelpKey = keyof typeof entries;

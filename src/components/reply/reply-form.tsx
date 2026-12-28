@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { VariableInput, VariableTextarea, replyVariables, captureVariables, tokens } from './variable-picker';
+import { VariableInput, VariableTextarea, replyVariables, sealVariables, captureVariables, tokens } from './variable-picker';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { AdvancedOptions } from '@/components/ui/advanced-options';
@@ -63,6 +63,7 @@ export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubm
   const [dayLimitNotice, setDayLimitNotice] = React.useState<string>('');
   const [scopeUsersMode, setScopeUsersMode] = React.useState<ReplyScopeMode>('');
   const [scopeUsers, setScopeUsers] = React.useState<string>('');
+  const [sealTemplate, setSealTemplate] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState('');
   const [revealAdvanced, setRevealAdvanced] = React.useState(0);
@@ -89,6 +90,7 @@ export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubm
     setDayLimitNotice(reply?.dayLimitNotice ?? '');
     setScopeUsersMode((reply?.scopeUsersMode ?? '') as ReplyScopeMode);
     setScopeUsers(reply?.scopeUsers ?? '');
+    setSealTemplate(reply?.sealTemplate ?? false);
     setError('');
   }, [open, reply]);
 
@@ -100,7 +102,7 @@ export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubm
   const setResult = (i: number, v: string) => setResults((rs) => rs.map((r, idx) => (idx === i ? v : r)));
   const addResult = () => { setResults((rs) => [...rs, '']); setWeights((ws) => [...ws, 1]); };
   const delResult = (i: number) => { setResults((rs) => rs.filter((_, idx) => idx !== i)); setWeights((ws) => ws.filter((_, idx) => idx !== i)); };
-  const variables = [...replyVariables, ...(eventTrigger ? tokens(['at']) : captureVariables(conditions))];
+  const variables = sealTemplate ? sealVariables : [...replyVariables, ...(eventTrigger ? tokens(['at']) : captureVariables(conditions))];
   const probabilities = resultProbabilities(results, weights);
 
   const submit = async () => {
@@ -135,6 +137,7 @@ export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubm
         dayLimit: Math.max(0, dayLimit),
         dayLimitNotice: dayLimit > 0 ? dayLimitNotice : '',
         scopeUsersMode, scopeUsers: scopeUsersMode ? scopeUsers.trim() : '',
+        ...(eventTrigger ? {} : { sealTemplate }),
       });
       onOpenChange(false);
     } catch (e) { setError(String(e)); }
@@ -241,6 +244,10 @@ export const ReplyForm: React.FC<ReplyFormProps> = ({ open, onOpenChange, onSubm
             <Label htmlFor="reply-enabled">{t('common.enabled')}</Label>
             <Switch id="reply-enabled" checked={enabled} onCheckedChange={setEnabled} />
           </div>
+          {!eventTrigger && <div className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2">
+            <HelpLabel htmlFor="reply-seal-template" title={t('replies.seal_template')} description={<p>{t('replies.seal_template_hint')}</p>} />
+            <Switch id="reply-seal-template" checked={sealTemplate} onCheckedChange={setSealTemplate} />
+          </div>}
           {/* 触发限制（原版每条规则自带：概率 / 冷却 / 生效范围） */}
           <div className="space-y-3">
             <HelpLabel title={t('replies.limits_label')} description={<p>{t('replies.limits_hint')}</p>} />

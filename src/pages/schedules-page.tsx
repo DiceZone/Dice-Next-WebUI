@@ -34,6 +34,8 @@ interface Task {
   onceDate: string;
 }
 
+// 开关全局静默作用于整个账号，没有目标会话、内容与条件。
+const isSilence = (action: string) => action === 'silence' || action === 'unsilence';
 const blankForm = { name: '', adapterId: '', platform: 'onebot_v11', targetType: 'group', targetId: '', cronTime: '09:00', days: '', content: '', action: 'send', condition: '', triggerType: 'daily', intervalMin: 30, onceDate: '' };
 
 // 条件搭建器：把 condition 字符串拆成可视化选项（旧数据里非 inactive>=N 的串归入 custom 原样保留）。
@@ -137,14 +139,14 @@ export const SchedulesPage: React.FC = () => {
     if (!isLegacyEdit && !form.adapterId) {
       toast({ title: t('schedules.need_account'), variant: 'destructive' }); return;
     }
-    if (!form.targetId.trim() || (form.action !== 'leave' && !form.content.trim())) {
+    if (!isSilence(form.action) && (!form.targetId.trim() || (form.action !== 'leave' && !form.content.trim()))) {
       toast({ title: t('schedules.need_fields'), variant: 'destructive' }); return;
     }
     if (form.triggerType === 'once' && !form.onceDate) {
       toast({ title: t('schedules.need_once_date'), variant: 'destructive' }); return;
     }
     const days = form.triggerType === 'daily' ? [...daySet].sort().join(',') : '';
-    const condition = form.targetType === 'private' || condKind === 'none' ? ''
+    const condition = isSilence(form.action) || form.targetType === 'private' || condKind === 'none' ? ''
       : condKind === 'inactive' ? `inactive>=${Math.max(1, condN)}`
       : form.condition;
     operationLock.current = true; setSaving(true);
@@ -277,7 +279,7 @@ export const SchedulesPage: React.FC = () => {
                   ))}
                 </SelectContent>
               </Select></div>
-            <div className="space-y-1.5"><Label className="font-normal">{t('schedules.target_type')}</Label>
+            {!isSilence(form.action) && <><div className="space-y-1.5"><Label className="font-normal">{t('schedules.target_type')}</Label>
               <Select value={form.targetType} onValueChange={(v) => setForm({ ...form, targetType: v })}>
                 <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -286,7 +288,7 @@ export const SchedulesPage: React.FC = () => {
                 </SelectContent>
               </Select></div>
             <div className="space-y-1.5"><Label className="font-normal">{t('schedules.target_id')}</Label>
-              <Input value={form.targetId} onChange={(e) => setForm({ ...form, targetId: e.target.value })} placeholder={t('schedules.target_id_ph')} /></div>
+              <Input value={form.targetId} onChange={(e) => setForm({ ...form, targetId: e.target.value })} placeholder={t('schedules.target_id_ph')} /></div></>}
             <div className="space-y-1.5"><Label className="font-normal">{t('schedules.action')}</Label>
               <Select value={form.action} onValueChange={(v) => setForm({ ...form, action: v })}>
                 <SelectTrigger className="h-10"><SelectValue /></SelectTrigger>
@@ -294,9 +296,12 @@ export const SchedulesPage: React.FC = () => {
                   <SelectItem value="send">{t('common.send_message')}</SelectItem>
                   <SelectItem value="command">{t('schedules.action_command')}</SelectItem>
                   <SelectItem value="leave">{t('schedules.action_leave')}</SelectItem>
+                  <SelectItem value="silence">{t('schedules.action_silence')}</SelectItem>
+                  <SelectItem value="unsilence">{t('schedules.action_unsilence')}</SelectItem>
                 </SelectContent>
-              </Select></div>
-            {form.targetType === 'group' && (
+              </Select>
+              {isSilence(form.action) && <p className="text-xs text-muted-foreground">{t('schedules.silence_hint')}</p>}</div>
+            {form.targetType === 'group' && !isSilence(form.action) && (
               <div className="space-y-1.5"><HelpLabel title={t('schedules.condition')} description={<p>{t('schedules.condition_hint')}</p>} labelClassName="font-normal" />
                 <div className="flex items-center gap-2">
                   <Select value={condKind} onValueChange={(v) => setCondKind(v as CondKind)}>
@@ -328,14 +333,14 @@ export const SchedulesPage: React.FC = () => {
               </div>
             </div>
           )}
-          <div className="space-y-1.5">
+          {!isSilence(form.action) && <div className="space-y-1.5">
             <Label className="font-normal">{form.action === 'leave' ? t('schedules.farewell') : form.action === 'command' ? t('schedules.plugin_command') : t('schedules.content')}</Label>
             {form.action === 'command'
               ? <Textarea rows={2} value={form.content} onChange={e => setForm({ ...form, content: e.target.value })} placeholder={t('schedules.plugin_command_placeholder')} />
               : <VariableTextarea options={form.action === 'leave' ? finalTextVariables : replyVariables} rows={2} value={form.content}
                   onValueChange={content => setForm({ ...form, content })} placeholder={t('schedules.content_placeholder')} />}
             {form.action === 'command' && <p className="text-xs text-muted-foreground">{t('schedules.plugin_command_hint')}</p>}
-          </div>
+          </div>}
           <div data-dialog-footer className="flex justify-end gap-2">
             <Button onClick={save}>{editingId == null ? <><Plus className="mr-2 h-4 w-4" />{t('schedules.add')}</> : <><Save className="mr-2 h-4 w-4" />{t('common.save')}</>}</Button>
             <Button variant="outline" onClick={() => void closeEditor()}><X className="mr-2 h-4 w-4" />{t('common.cancel')}</Button>
@@ -389,7 +394,7 @@ export const SchedulesPage: React.FC = () => {
                     <tr key={tk.id} className="border-t align-top hover:bg-muted/30">
                       <td data-label={t('common.select')} className="rt-check p-2.5"><input type="checkbox" aria-label={t('common.select') + ' ' + (tk.name || tk.id)} disabled={busy} checked={selectedIds.has(tk.id)} onChange={(e) => setSelectedIds((ids) => { const next = new Set(ids); e.target.checked ? next.add(tk.id) : next.delete(tk.id); return next; })} /></td>
                       <td data-label={t('common.name')} className="rt-title p-2.5 font-medium whitespace-nowrap">{tk.name}</td>
-                      <td data-label={t('common.target')} className="p-2.5 whitespace-nowrap text-muted-foreground">{tk.action === 'lua' ? t('schedules.lua_internal_target') : <>{(tk.targetType === 'private' ? t('common.private_chat') : t('common.group'))} {tk.targetId === '*' ? t('common.all_groups') : tk.targetId}</>}</td>
+                      <td data-label={t('common.target')} className="p-2.5 whitespace-nowrap text-muted-foreground">{tk.action === 'lua' ? t('schedules.lua_internal_target') : isSilence(tk.action) ? t('schedules.silence_target') : <>{(tk.targetType === 'private' ? t('common.private_chat') : t('common.group'))} {tk.targetId === '*' ? t('common.all_groups') : tk.targetId}</>}</td>
                       <td data-label={t('schedules.time')} className="p-2.5 font-mono whitespace-nowrap">
                         {(tk.triggerType || 'daily') === 'interval' ? t('schedules.every_n_min', { n: tk.intervalMin })
                           : tk.triggerType === 'once' ? `${tk.onceDate} ${tk.cronTime}` : tk.cronTime}
@@ -400,6 +405,7 @@ export const SchedulesPage: React.FC = () => {
                       <td data-label={t('schedules.action')} className="p-2.5 whitespace-nowrap text-xs">
                         {tk.action === 'leave' ? <span className="text-destructive">{t('schedules.action_leave')}</span>
                           : tk.action === 'lua' ? t('schedules.action_lua')
+                          : isSilence(tk.action) ? t(`schedules.action_${tk.action}`)
                           : tk.action === 'command' ? t('schedules.action_command') : t('common.send_message')}
                         {tk.condition && <span className="block font-mono text-[11px] text-muted-foreground">{tk.condition}</span>}
                       </td>

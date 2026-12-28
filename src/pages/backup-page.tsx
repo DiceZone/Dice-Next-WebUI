@@ -207,7 +207,10 @@ export const BackupPage: React.FC = () => {
           ? Number((value as { success?: unknown }).success ?? 0)
           : 0);
       setImportResult(t('backup.legacy_result', { cards: d.cards, users: d.profiles, black: d.blacklist, replies: d.replies, help: d.help, msgs: d.msgs, masters: d.masters, censor: d.censorWords ?? 0 })
-        + '\n' + t('backup.legacy_result2', { mods: importedFiles(d.mods), decks: importedFiles(d.decks), groups: d.chatGroups ?? 0, settings: d.chatSettings ?? 0 }));
+        + '\n' + (d.source === 'seal'
+          ? t('backup.seal_result2', { plugins: importedFiles(d.plugins), images: importedFiles(d.images), rules: importedFiles(d.rules), decks: importedFiles(d.decks),
+            variables: d.variables ?? 0, shortcuts: d.shortcuts ?? 0, groups: d.chatGroups ?? 0, settings: d.chatSettings ?? 0 })
+          : t('backup.legacy_result2', { mods: importedFiles(d.mods), decks: importedFiles(d.decks), groups: d.chatGroups ?? 0, settings: d.chatSettings ?? 0 })));
       toast({ title: t('legacy_import.' + view.status), variant: view.status === 'failed' ? 'destructive' : undefined });
       await loadBackupState();
     } catch (e) { setImportResult(''); toast({ title: t('backup.legacy_fail'), description: String(e), variant: 'destructive' }); }
@@ -315,7 +318,7 @@ export const BackupPage: React.FC = () => {
             </div>
           </fieldset>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Input placeholder="C:\…\DiceData" disabled={importing} value={legacyDir} onChange={(e) => setLegacyDir(e.target.value)} />
+            <Input placeholder="C:\…\DiceData  /  C:\…\sealdice\data" disabled={importing} value={legacyDir} onChange={(e) => setLegacyDir(e.target.value)} />
             <Button onClick={runImport} disabled={importing || !legacyDir.trim()}>
               {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Database className="mr-2 h-4 w-4" />}{t('backup.legacy_import')}
             </Button>
