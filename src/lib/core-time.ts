@@ -50,6 +50,13 @@ export function formatCoreTime(
   return style === 'date' ? date : style === 'clock' ? clock : `${date} ${clock}`;
 }
 
+/** Minutes east of UTC used for core times; the browser's own until the core has answered. */
+export function useCoreOffset(): number {
+  const minutes = useSyncExternalStore(subscribe, () => timezoneMinutes, () => null);
+  useEffect(() => { if (timezoneMinutes === null) void loadCoreTimezone(); }, []);
+  return minutes ?? -new Date().getTimezoneOffset();
+}
+
 /** Every time from the core is shown in the time zone chosen in Settings, not the browser's. */
 export function useCoreTime(): (value: string | number | null | undefined, style?: CoreTimeStyle) => string {
   const minutes = useSyncExternalStore(subscribe, () => timezoneMinutes, () => null);

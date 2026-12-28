@@ -47,6 +47,8 @@ const compiled = await build({
       "import { mcpCopy } from './src/i18n/mcp';",
       "import { visualEditorCopy } from './src/i18n/visual-editor';",
       "export { skinEditorCopy } from './src/i18n/skin-editor';",
+      "import { logViewerCopy } from './src/i18n/log-viewer';",
+      "export { logViewerCopy };",
       "export { visualEditorCopy };",
       "export { mcpCopy };",
       "export { imageResourcesCopy, resourceTransferCopy, noticeManagerCopy };",
@@ -57,7 +59,7 @@ const compiled = await build({
       `const resources = { ${languages.map((language, index) => `'${language}': { translation: { ...locale${index}, ui_refresh: uiRefresh['${language}'], ui_audit: uiAudit['${language}'], weighted: weightedTemplates['${language}'], page_help: pageHelp['${language}'], feature_help: featureHelpCopy['${language}'], availability: availabilityCopy['${language}'], runtime_logs: runtimeLogsCopy['${language}'], network_info: networkInfoCopy['${language}'], outcome: outcomeReplies['${language}'], legacy_text: legacyTemplates['${language}'], shortcuts: shortcuts['${language}'], legacy_import: legacyImport['${language}'], qq_editor: qqOfficialEditorCopy['${language}'], group_management: groupManagementCopy['${language}'], bot_message: botMessageCopy['${language}'] } }`).join(', ')} };`,
       "for (const language of Object.keys(resources)) Object.assign(resources[language].translation, { image_resources: imageResourcesCopy[language], resource_transfer: resourceTransferCopy[language] });",
       "for (const language of Object.keys(resources)) Object.assign(resources[language].translation, { notice_manager: noticeManagerCopy[language] });",
-      "for (const language of Object.keys(resources)) Object.assign(resources[language].translation, { mcp: mcpCopy[language] });",
+      "for (const language of Object.keys(resources)) Object.assign(resources[language].translation, { mcp: mcpCopy[language], log_viewer: logViewerCopy[language] });",
       "const i18n = createInstance(); i18n.init({ lng: 'zh-Hans', initImmediate: false, resources, interpolation: { escapeValue: false } });",
       `const pages = { ${pageImports.map(({ component }) => component).join(', ')}, settings: SettingsPage, webui: WebuiSettingsPage, cloud: CloudSettingsPage, notice: NoticeSettingsPage, schedules: SchedulesPage, ai: AiPage };`,
       "export const render = (page, language, tour = false) => {",
@@ -102,6 +104,7 @@ for (const language of languages) {
   messages[language].mcp = module.exports.mcpCopy[language];
   messages[language].visual_editor = module.exports.visualEditorCopy[language];
   messages[language].skin_editor = module.exports.skinEditorCopy[language];
+  messages[language].log_viewer = module.exports.logViewerCopy[language];
 }
 
 function renderPage(page, hash, language = 'zh-Hans', tour = false) {

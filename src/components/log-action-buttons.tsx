@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Download, Loader2, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, Download, Eye, Loader2, Trash2, Upload } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,6 +12,7 @@ import {
 export type LogDownloadFormat = 'txt' | 'csv' | 'html';
 
 interface LogActionButtonsProps {
+  onPreview: () => void;
   onDownload: (format: LogDownloadFormat) => void;
   onUpload: () => void;
   onDelete: () => void;
@@ -22,6 +23,7 @@ interface LogActionButtonsProps {
 
 /** Compact actions shared by group logs, log management and game sessions. */
 export const LogActionButtons: React.FC<LogActionButtonsProps> = ({
+  onPreview,
   onDownload,
   onUpload,
   onDelete,
@@ -53,6 +55,10 @@ export const LogActionButtons: React.FC<LogActionButtonsProps> = ({
 
   return (
     <div className="flex flex-nowrap items-center justify-center gap-1 whitespace-nowrap">
+      <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={downloadDisabled} onClick={onPreview}>
+        <Eye className="mr-1 h-3.5 w-3.5" />
+        {t('common.preview')}
+      </Button>
       <DropdownMenu open={downloadOpen} onOpenChange={setDownloadOpen} modal={false}>
         <DropdownMenuTrigger asChild>
           <Button

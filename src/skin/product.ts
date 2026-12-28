@@ -15,7 +15,7 @@ export const PAGES: readonly string[] = SKIN_PAGES;
 export const PAGE_NAMES: Record<string, string> = {
   '/': 'OVERVIEW', '/statistics': 'STATISTICS', '/playground': 'PLAYGROUND', '/adapters': 'CONNECTIONS', '/replies': 'REPLIES',
   '/qq-official': 'TEMPLATES', '/commands': 'COMMANDS', '/help': 'HELP', '/modules': 'MODULES', '/rules': 'RULES', '/decks': 'DECKS',
-  '/files': 'FILES', '/groups': 'GROUPS', '/players': 'PLAYERS', '/logs': 'RECORDS', '/permissions': 'PERMISSIONS', '/banlist': 'PERMISSIONS',
+  '/files': 'FILES', '/groups': 'GROUPS', '/players': 'PLAYERS', '/logs': 'RECORDS', '/log-viewer': 'RECORDS', '/permissions': 'PERMISSIONS', '/banlist': 'PERMISSIONS',
   '/ai': 'MODELS', '/ai/chat': 'AI CHAT', '/ai/npc': 'NPC', '/ai/polish': 'POLISH', '/ai/translate': 'TRANSLATE', '/ai/knowledge': 'KNOWLEDGE',
   '/schedules': 'SCHEDULES', '/settings': 'SETTINGS', '/webui-settings': 'WEBUI', '/skin-editor': 'SKIN', '/notice-settings': 'NOTICES', '/cloud-services': 'CLOUD',
   '/mcp': 'MCP', '/performance': 'PERFORMANCE', '/feedback': 'FEEDBACK', '/backup': 'BACKUP', '/roadmap': 'ROADMAP', '/about': 'ABOUT',

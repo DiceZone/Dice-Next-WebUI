@@ -251,6 +251,7 @@ export const LogsPage: React.FC = () => {
     }
   };
   const LogActions: React.FC<{ log: GameLog }> = ({ log }) => <LogActionButtons
+    onPreview={() => { window.location.hash = `#/log-viewer?id=${log.id}`; }}
     onDownload={(format) => exportLog(log.id, format)}
     onUpload={() => void uploadLog(log)}
     onDelete={() => void deleteLog(log)}
@@ -349,6 +350,7 @@ export const LogsPage: React.FC = () => {
                     <span className="mr-1 text-xs text-muted-foreground">{session.active ? t('logs.session_active') : t('logs.session_ended')}</span>
                     {session.active && <Button size="sm" variant="outline" className="h-7 px-2 text-xs" disabled={endingSession === session.code} onClick={() => void endSession(session)}>{endingSession === session.code ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <CircleStop className="mr-1 h-3.5 w-3.5" />}{t('logs.end_session')}</Button>}
                     <LogActionButtons
+                      onPreview={() => { window.location.hash = `#/log-viewer?session=${encodeURIComponent(session.code)}`; }}
                       onDownload={(format) => void exportCross(session, format)}
                       onUpload={() => void uploadCross(session)}
                       onDelete={() => void deleteSession(session)}

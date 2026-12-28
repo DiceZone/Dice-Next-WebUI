@@ -67,11 +67,12 @@ const NAV: Node[] = [
 ];
 
 // 精确匹配（路由表均为精确键；/ai 与 /ai/polish 等前缀关系不能用 startsWith，否则串亮）。
-// 皮肤编辑器从 WebUI 设置进入，侧栏仍标示 WebUI 设置。
-const isActivePath = (path: string, current: string) => (current === '/skin-editor' ? '/webui-settings' : current) === path;
+// 皮肤编辑器从 WebUI 设置进入、日志预览从跑团日志进入，侧栏仍标示原来的页面。
+const isActivePath = (path: string, current: string) => (current === '/skin-editor' ? '/webui-settings' : current === '/log-viewer' ? '/logs' : current) === path;
 
 export function navigationTrail(path: string): string[] {
   if (path === '/skin-editor') return [...navigationTrail('/webui-settings'), 'skin_editor.title'];
+  if (path === '/log-viewer') return [...navigationTrail('/logs'), 'log_viewer.title'];
   for (const node of NAV) {
     if (isGroup(node)) {
       const child = node.children.find((item) => item.path === path);

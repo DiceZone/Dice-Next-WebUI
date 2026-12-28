@@ -29,6 +29,7 @@ const en = {
   about: 'Inspect the current version and update status, select an update source, and configure automatic checks, downloads and installation. Installation availability depends on the launch mode and environment.\n\nScheduled installation downloads and verifies first, then uses the server time for a proactive restart. An earlier restart can apply a prepared auto-install update. Containers must be updated by replacing their image.',
   backup: 'Import supported legacy data, create or download backups, configure scheduled backups and stage a restore. The selected data categories determine the archive contents.\n\nImages, media and logs can greatly increase archive size. Restoration replaces data on restart; review the selection and confirmation first. Automatic retention may remove old automatic backups.',
   logs: 'Browse game logs and sessions, inspect stored files, download or upload supported exports, and manage session state. Filter and sort to find the intended record before an operation.\n\nEnding a session and deleting a session or file are different actions. Read the confirmation carefully. Uploading can send log content to the configured external log service.',
+  log_viewer: 'View a log as a colored transcript or as a chat, without uploading it. New messages are added while the log is being recorded; turn off Auto-scroll to stay at the current position.\n\nUse Edit to change the text directly. It also accepts logs exported by other programs, through paste or Import file. Changes stay on this page: use Export text to keep them.',
   statistics: 'Compare command activity, rolls, active users/groups, availability and dice-face distributions over the selected period. Platform and adapter filters change the scope of the charts and rankings.\n\nThe online timeline has adjustable granularity; fine-grained options are limited for long periods. Scope-specific data starts when it is collected, so missing history is not necessarily zero activity.',
   rule_editor: 'Edit a game rule using structured fields or the original JSON. Attribute aliases, defaults, computed fields, term entries and custom commands are separate parts of the rule.\n\nUse the test area to inspect the current draft. Review invalid JSON and test failures before saving. Opening this guide does not modify or test the draft.',
 };
@@ -64,6 +65,7 @@ const ja: PageHelpLabels = {
   about: '現在のバージョンと更新状態を確認し、取得元、自動確認、ダウンロード、インストールを設定します。インストールの可否は起動方法と実行環境に依存します。\n\n予約インストールは先にダウンロードと検証を行い、サーバー時刻で再起動します。先に再起動した場合も準備済みの自動更新を適用できます。コンテナーはイメージの置き換えで更新してください。',
   backup: '対応する旧データのインポート、バックアップ作成・取得、自動バックアップ、復元の準備を行います。選択したデータ種別がアーカイブの内容を決めます。\n\n画像、メディア、ログはサイズを大きくします。復元は再起動時にデータを置き換えるため、対象と確認内容を読んでください。保存期間によって古い自動バックアップが削除される場合があります。',
   logs: 'ゲームのログとセッションを閲覧し、保存ファイル、対応するエクスポートの取得・アップロード、セッション状態を管理します。絞り込みや並べ替えで対象を確認してください。\n\nセッションの終了とセッション・ファイルの削除は別の操作です。確認内容を読み、アップロード時には外部の設定済みログサービスへ内容を送る点に注意してください。',
+  log_viewer: 'ログをアップロードせずに、色分けした記録またはチャット形式で表示します。記録中のログには新しいメッセージが追加されます。現在の位置に留まるには「自動スクロール」をオフにしてください。\n\n「編集」ではテキストを直接変更できます。他のプログラムが書き出したログも、貼り付けまたは「ファイルを読み込む」で表示できます。変更はこのページだけに適用されます。残すには「テキストを書き出す」を使用してください。',
   statistics: '期間内のコマンド、ロール、活動ユーザー・グループ、稼働状況、出目分布を比較します。プラットフォームとアダプターの選択でグラフや順位の対象が変わります。\n\nオンライン履歴は粒度を変更でき、長い期間では細かい粒度が制限されます。範囲別の履歴は収集開始後に記録されるため、未収集の履歴は活動ゼロとは限りません。',
   rule_editor: '構造化フォームまたは元の JSON でルールを編集します。属性の別名、初期値、派生項目、用語、カスタムコマンドはそれぞれ別の構成要素です。\n\nテストは現在の下書きを確認します。保存前に無効な JSON やテストエラーを解決してください。説明を開いても下書きの変更やテスト実行は行いません。',
 };
@@ -97,6 +99,7 @@ const zhHant: PageHelpLabels = {
   about: '查看版本和更新狀態，選擇更新來源，設定自動偵測、下載及安裝。是否可以安裝取決於啟動方式與運行環境。\n\n定時安裝會先下載並驗證，再按伺服器時間主動重新啟動；提前重新啟動也可安裝已準備好的自動更新。容器環境請透過替換映像更新。',
   backup: '匯入支援的舊版資料，建立或下載備份，設定自動備份並準備還原。選擇的資料類別決定備份包的內容。\n\n圖片、媒體及日誌會顯著增加體積。還原會在重新啟動時替換資料，請先檢查選擇與確認提示；自動保留策略可能刪除較舊的自動備份。',
   logs: '瀏覽跑團日誌和跨群團務，查看儲存檔案，下載或上傳支援的匯出內容，並管理跨群團務狀態。操作前可透過篩選、排序找到目標記錄。\n\n結束跨群團務與刪除跨群團務、檔案是不同操作，請核對確認提示。上傳可能將日誌內容傳送到已設定的外部日誌服務。',
+  log_viewer: '不必上傳，就能以染色文字或聊天的形式查看日誌。記錄中的日誌會持續加入新訊息；關閉「自動捲動」可停留在目前位置。\n\n「編輯」可以直接修改文字，也可以貼上或匯入其他程式匯出的日誌。修改只在此頁有效，需要保留時請使用「匯出文字」。',
   statistics: '按所選時間段比較指令活動、擲骰、活躍使用者與群組、在線情況和骰點分佈。平台、適配器篩選會改變圖表和排行的統計範圍。\n\n在線時間線支援修改粒度，較長時間段會限制細粒度選項。分範圍資料從採集時開始記錄，缺少歷史資料不一定代表活動為零。',
   rule_editor: '透過結構化表單或原始 JSON 編輯遊戲規則。屬性別名、預設值、衍生欄位、詞條和自訂指令是規則的不同組成部分。\n\n測試區會檢查目前草稿。儲存前請處理無效 JSON 和測試錯誤，查看說明不會修改或測試草稿。',
 };
@@ -130,6 +133,7 @@ const zhHans: PageHelpLabels = {
   about: '查看版本和更新状态，选择更新来源，配置自动检测、下载及安装。是否可以安装取决于启动方式与运行环境。\n\n定时安装会先下载并校验，再按服务器时间主动重启；提前重启也可安装已准备好的自动更新。容器环境请通过替换镜像更新。',
   backup: '导入支持的旧版数据，创建或下载备份，设置自动备份并准备恢复。选择的数据类别决定备份包的内容。\n\n图片、媒体及日志会显著增加体积。恢复会在重启时替换数据，请先检查选择与确认提示；自动保留策略可能删除较旧的自动备份。',
   logs: '浏览跑团日志和跨群团务，查看存储文件，下载或上传支持的导出内容，并管理跨群团务状态。操作前可通过筛选、排序找到目标记录。\n\n结束跨群团务与删除跨群团务、文件是不同操作，请核对确认提示。上传可能将日志内容发送到已配置的外部日志服务。',
+  log_viewer: '不必上传，就能以染色文字或聊天的形式查看日志。记录中的日志会持续加入新消息；关闭“自动滚动”可停留在当前位置。\n\n“编辑”可以直接修改文字，也可以粘贴或导入其他程序导出的日志。修改只在此页有效，需要保留时请使用“导出文本”。',
   statistics: '按所选时间段比较指令活动、掷骰、活跃用户与群组、在线情况和骰点分布。平台、适配器筛选会改变图表和排行的统计范围。\n\n在线时间线支持修改粒度，较长时间段会限制细粒度选项。分范围数据从采集时开始记录，缺少历史数据不一定代表活动为零。',
   rule_editor: '通过结构化表单或原始 JSON 编辑游戏规则。属性别名、默认值、派生字段、词条和自定义指令是规则的不同组成部分。\n\n测试区会检查当前草稿。保存前请处理无效 JSON 和测试错误，查看说明不会修改或测试草稿。',
 };

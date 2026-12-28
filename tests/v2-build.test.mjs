@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 
 test('vendored components retain full licenses in source and production builds', async () => {
-  for (const name of ['Tremor-LICENSE.txt', 'shadcn-LICENSE.txt']) {
+  for (const name of ['Tremor-LICENSE.txt', 'shadcn-LICENSE.txt', 'TRPG-LogColorizer-LICENSE.txt']) {
     const source = await readFile(new URL(`../THIRD_PARTY/${name}`, import.meta.url), 'utf8');
     assert.ok(source.includes('Copyright') || source.includes('copyright'));
     assert.ok(source.length > 1000);

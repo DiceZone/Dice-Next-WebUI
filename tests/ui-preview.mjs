@@ -12,6 +12,7 @@ import { statisticsPreview } from './statistics-preview-data.mjs';
 import { createQQOfficialPreview } from './qq-official-preview-data.mjs';
 import { createImageResourcesPreview } from './image-resources-preview.mjs';
 import { createNoticePreview } from './notice-preview.mjs';
+import { createLogViewerPreview } from './log-viewer-preview.mjs';
 const imageResourcesPreview = createImageResourcesPreview();
 const qqOfficialPreview = createQQOfficialPreview();
 const trayModule = await transform(await readFile(new URL('../src/lib/tray-settings.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'esm' });
@@ -210,6 +211,7 @@ const listDecks = () => [...deckFiles].map(([filename, content], index) => {
 
 export async function startUiPreview(port = Number(process.env.DICENEXT_UI_PREVIEW_PORT || 5173), { strictPort = true } = {}) {
 const mcpPreview = createMcpPreview();
+const logViewerPreview = createLogViewerPreview();
 const server = await createServer({
   configFile: false,
   resolve: { alias: { '@': fileURLToPath(new URL('../src', import.meta.url)) } },
@@ -261,6 +263,7 @@ const server = await createServer({
             const chunks = []; for await (const chunk of req) chunks.push(chunk);
             const text = Buffer.concat(chunks).toString(); body = text ? JSON.parse(text) : {};
           }
+          if (req.method === 'GET') { const logs = logViewerPreview(path, url); if (logs !== undefined) return reply(logs); }
           if (path === '/system/mcp' || path.startsWith('/system/mcp/')) return reply(mcpPreview(req.method, path, url, body, req.headers['x-dice-mcp-operation-id']));
           if (path === '/statistics/overview' && req.method === 'GET') return reply(statisticsPreview(tourSamples.statistics, url.searchParams));
           if (path === '/system/sysinfo' && req.method === 'GET') return reply(sysinfoPreview(url.searchParams));

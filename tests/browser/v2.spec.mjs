@@ -1994,3 +1994,68 @@ test('extra style sheets cannot request anything outside the skin', async ({ pag
   await page.evaluate((url) => fetch(url).catch(() => {}), `${at}/control`);
   expect(outside).toEqual([`${at}/control`]);
 });
+
+test('log preview shows, edits and imports logs without changing the saved one', async ({ page }) => {
+  const writes = [];
+  page.on('request', (request) => { if (request.method() !== 'GET' && request.url().includes('/api/')) writes.push(request.url()); });
+  await page.goto('/#/logs');
+  await page.locator('main').getByRole('button', { name: '预览', exact: true }).first().click();
+  await expect(page).toHaveURL(/#\/log-viewer\?id=1$/);
+  const main = page.locator('main'), log = page.getByRole('log');
+  await expect(page.getByRole('heading', { level: 1, name: '雾港来信 · 第一幕' })).toBeVisible();
+  await expect(log).toContainText('<希亚>：雾从港口漫上来');
+  await expect(log).not.toContainText('前排围观');
+  // 记录中的日志会自己加入新消息。
+  await expect(log).toContainText('新的消息来了。', { timeout: 8000 });
+  await main.getByRole('button', { name: '暂停更新' }).click();
+  await expect(main.getByRole('button', { name: '继续更新' })).toBeVisible();
+
+  await main.getByRole('button', { name: '显示选项' }).click();
+  await page.getByRole('dialog', { name: '显示选项' }).getByRole('switch', { name: '隐藏骰子指令' }).click();
+  await page.keyboard.press('Escape');
+  await expect(log).not.toContainText('.ra侦查');
+
+  await main.getByRole('tab', { name: '聊天' }).click();
+  // 玩家发的 HTML 只是文字。
+  await expect(log).toContainText('<img src=x onerror=alert(1)>');
+  await expect(log.locator('img[src="x"]')).toHaveCount(0);
+  await expect(log.locator('.katex').first()).toBeVisible();
+  await expect(log.getByRole('img', { name: '图片' })).toBeVisible();
+  await expect(log).toContainText('阿澈（换号）');
+  await main.getByRole('button', { name: '角色' }).click();
+  const characters = page.getByRole('dialog', { name: '角色' });
+  await characters.getByRole('button', { name: '关联相同账号' }).click();
+  // 改名先确认；确认框叠在角色弹窗之上，关掉后仍回到角色弹窗。
+  const name = characters.getByRole('textbox', { name: '角色名字' }).nth(3);
+  await expect(name).toHaveValue('小满');
+  await name.fill('小满（新）');
+  await name.press('Enter');
+  await page.getByRole('dialog', { name: '改名为' }).getByRole('button', { name: '确定' }).click();
+  await expect(name).toHaveValue('小满（新）');
+  // 隐藏后关掉弹窗再打开，仍能还原为原来的类型。
+  await characters.getByRole('button', { name: '骰娘：隐藏发言' }).click();
+  await page.keyboard.press('Escape');
+  await expect(log).not.toContainText('阿澈（换号）');
+  await expect(log).toContainText('小满（新）');
+  await expect(log.locator('.katex')).toHaveCount(0);
+  await main.getByRole('button', { name: '角色' }).click();
+  await characters.getByRole('button', { name: '骰娘：显示发言' }).click();
+  await expect(characters.getByRole('combobox', { name: '骰娘：类型' })).toHaveText('骰子');
+  await page.keyboard.press('Escape');
+
+  const bubble = log.locator('[data-index]').filter({ hasText: '第二天，雾散了。' });
+  await bubble.hover();
+  await bubble.getByRole('button', { name: '编辑消息' }).click();
+  await log.getByRole('textbox', { name: '编辑消息' }).fill('第二天，**雾**散了。');
+  await log.getByRole('button', { name: '保存' }).click();
+  await expect(log.locator('strong', { hasText: '雾' })).toBeVisible();
+
+  await main.getByRole('tab', { name: '编辑' }).click();
+  await expect(main.getByRole('textbox', { name: '日志文本' })).toHaveValue(/希亚\(QQ:demo-host\) 2026\/12\/29 00:00:00\n第二天，\*\*雾\*\*散了。/);
+  await page.getByTestId('log-import-file').setInputFiles({ name: '旧日志.txt', mimeType: 'text/plain',
+    buffer: Buffer.from('希亚(10001) 2026/12/27 20:00:00\n上一次的结尾\n\n骰娘(10002) 2026/12/27 20:00:05\n今日人品 88\n') });
+  await expect(page.getByRole('heading', { level: 1, name: '旧日志' })).toBeVisible();
+  await main.getByRole('tab', { name: '预览' }).click();
+  await expect(log).toContainText('今日人品 88');
+  expect(writes).toEqual([]);
+});

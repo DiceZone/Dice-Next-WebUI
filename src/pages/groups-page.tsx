@@ -1407,7 +1407,7 @@ const LogsTab: React.FC<any> = ({ group, t, toast, dlg }) => {
 
   return (
     <div className="rt-frame rounded-lg border overflow-x-auto">
-      <table className="rt rt-record w-full text-sm md:min-w-[800px] md:table-fixed">
+      <table className="rt rt-record w-full text-sm md:min-w-[920px] md:table-fixed">
         <thead className="bg-muted/50 text-muted-foreground">
           <tr>
             <th className="text-left font-medium p-2.5">{t('groups.log_name')}</th>
@@ -1415,7 +1415,7 @@ const LogsTab: React.FC<any> = ({ group, t, toast, dlg }) => {
             <th className="text-left font-medium px-1.5 py-2.5 whitespace-nowrap md:w-36">{t('groups.log_start')}</th>
             <th className="text-left font-medium px-1.5 py-2.5 whitespace-nowrap md:w-36">{t('groups.log_last')}</th>
             <th className="text-left font-medium p-2.5 md:w-16">{t('groups.log_count')}</th>
-            <th className="text-center font-medium p-2.5 md:w-56">{t('common.actions')}</th>
+            <th className="text-center font-medium p-2.5 md:w-[21rem]">{t('common.actions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -1426,8 +1426,9 @@ const LogsTab: React.FC<any> = ({ group, t, toast, dlg }) => {
               <td data-label={t('groups.log_start')} className="px-1.5 py-2.5 text-muted-foreground text-[11px] whitespace-nowrap">{coreTime(r.createdAt)}</td>
               <td data-label={t('groups.log_last')} className="px-1.5 py-2.5 text-muted-foreground text-[11px] whitespace-nowrap">{coreTime(r.lastAt)}</td>
               <td data-label={t('groups.log_count')} className="p-2.5">{r.count}</td>
-              <td data-label={t('common.actions')} className="rt-footer p-2.5 md:w-56">
+              <td data-label={t('common.actions')} className="rt-footer p-2.5 md:w-[21rem]">
                 <LogActionButtons
+                  onPreview={() => { window.location.hash = `#/log-viewer?id=${r.id}`; }}
                   onDownload={(format) => exportLog(r.id, format)}
                   onUpload={() => void upload(r)}
                   onDelete={() => void del(r)}

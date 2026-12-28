@@ -28,6 +28,7 @@ import { v2Copy } from './v2';
 import { mcpCopy } from './mcp';
 import { dashboardShortcutsCopy } from './dashboard-shortcuts';
 import { skinEditorCopy } from './skin-editor';
+import { logViewerCopy } from './log-viewer';
 import { visualEditorCopy } from './visual-editor';
 
 /**
@@ -65,6 +66,10 @@ for (const [language, bundle] of Object.entries(visualEditorCopy)) {
 for (const [language, bundle] of Object.entries(skinEditorCopy)) {
   const resource = ({ 'zh-Hans': zhHans, 'zh-Hant': zhHant, en, ja } as Record<string, object>)[language];
   Object.assign(resource, { skin_editor: bundle });
+}
+for (const [language, bundle] of Object.entries(logViewerCopy)) {
+  const resource = ({ 'zh-Hans': zhHans, 'zh-Hant': zhHant, en, ja } as Record<string, object>)[language];
+  Object.assign(resource, { log_viewer: bundle });
 }
 for (const [language, bundle] of Object.entries(dashboardShortcutsCopy)) {
   const resource = ({ 'zh-Hans': zhHans, 'zh-Hant': zhHant, en, ja } as Record<string, object>)[language];

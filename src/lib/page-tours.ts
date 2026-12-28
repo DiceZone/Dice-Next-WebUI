@@ -232,6 +232,13 @@ export const PAGE_TOURS: Readonly<Record<string, PageTourProfile>> = {
     step('[data-tour="backup-auto"]', 'onboarding.backup_auto_title', 'configure', 'onboarding.backup_auto_body'),
     step('[data-tour="backup-archives"]', 'onboarding.backup_archives_title', 'danger', 'onboarding.backup_archives_body'),
   ]),
+  '/log-viewer': profile('log_viewer.title', [
+    step(heading, 'log_viewer.title', 'overview', 'log_viewer.local_note'),
+    step('[data-tour="log-viewer-tabs"]', 'log_viewer.view_chat', 'switch'),
+    step('[data-tour="log-viewer-characters"]', 'log_viewer.characters', 'configure', 'log_viewer.characters_help'),
+    step('[data-tour="log-viewer-options"]', 'log_viewer.options', 'configure'),
+    step('[data-tour="log-viewer-actions"]', 'common.actions', 'manage'),
+  ]),
   '/logs': profile('logs.title', [
     step(heading, 'logs.title', 'overview', 'logs.subtitle'),
     step('[data-tour="logs-search"]', 'logs.search_ph', 'filter'),

@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), {
     name: 'third-party-notices',
     generateBundle() {
-      for (const file of ['Tremor-LICENSE.txt', 'shadcn-LICENSE.txt', 'README.md']) {
+      for (const file of ['Tremor-LICENSE.txt', 'shadcn-LICENSE.txt', 'TRPG-LogColorizer-LICENSE.txt', 'README.md']) {
         this.emitFile({ type: 'asset', fileName: `licenses/${file}`,
           source: readFileSync(new URL(`./THIRD_PARTY/${file}`, import.meta.url), 'utf8') });
       }
