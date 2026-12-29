@@ -69,8 +69,8 @@ const emptyCov = (roll = true, others = false): Cov => ({ roll, deck: others, fu
 const emptyParams = (): Params => ({ temperature: 0.7, top_p: 1, max_tokens: 1024, frequency_penalty: 0, presence_penalty: 0 });
 const emptyPolish = (): Polish => ({ enabled: false, mode: 'text', persona: '', prompt: '', cov: emptyCov(true, false) });
 const emptyTranslate = (): Translate => ({ enabled: false, prompt: '', cov: emptyCov(true, true), langs: [] });
-interface Chat { enabled: boolean; persona: string; prompt: string; at_bot: boolean; keywords: string[]; standby_prob: number; decision: boolean; context_rounds: number; max_chars: number; cooldown_sec: number; reply_at: boolean; no_emoji: boolean; reaction_enabled: boolean; filters: string[]; }
-const emptyChat = (): Chat => ({ enabled: false, persona: '', prompt: '', at_bot: true, keywords: [], standby_prob: 0, decision: false, context_rounds: 10, max_chars: 200, cooldown_sec: 5, reply_at: false, no_emoji: true, reaction_enabled: false, filters: [] });
+interface Chat { enabled: boolean; persona: string; prompt: string; at_bot: boolean; keywords: string[]; standby_prob: number; decision: boolean; context_rounds: number; max_chars: number; cooldown_sec: number; follow_seconds: number; follow_rounds: number; reply_at: boolean; no_emoji: boolean; reaction_enabled: boolean; filters: string[]; }
+const emptyChat = (): Chat => ({ enabled: false, persona: '', prompt: '', at_bot: true, keywords: [], standby_prob: 0, decision: false, context_rounds: 10, max_chars: 200, cooldown_sec: 5, follow_seconds: 90, follow_rounds: 4, reply_at: false, no_emoji: true, reaction_enabled: false, filters: [] });
 interface MemoryShort { enabled: boolean; rounds: number; max_chars: number; summary_prompt: string; }
 interface MemoryLong { enabled: boolean; top_k: number; min_similarity: number; max_facts: number; extract_prompt: string; }
 interface Memory { short: MemoryShort; long: MemoryLong; }
@@ -747,6 +747,12 @@ export const AiPage: React.FC = () => {
                         onChange={(keywords) => setChat((p) => ({ ...p, keywords }))} /></div>
                     <div className="space-y-1"><Label className="text-xs">{t('ai.chat_standby')}</Label>
                       <Input type="number" className="h-8 text-sm w-28" value={chat.standby_prob} onChange={(e) => setChat((p) => ({ ...p, standby_prob: num(e.target.value) }))} /></div>
+                    <div data-setting-anchor="ai-chat-follow" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="space-y-1"><Label htmlFor="ai-chat-follow-seconds" className="text-xs">{t('ai.chat_follow_seconds')}</Label>
+                        <Input id="ai-chat-follow-seconds" type="number" min={0} max={600} className="h-8 text-sm" value={chat.follow_seconds} onChange={(e) => setChat((p) => ({ ...p, follow_seconds: num(e.target.value) }))} /></div>
+                      <div className="space-y-1"><Label htmlFor="ai-chat-follow-rounds" className="text-xs">{t('ai.chat_follow_rounds')}</Label>
+                        <Input id="ai-chat-follow-rounds" type="number" min={0} max={20} className="h-8 text-sm" value={chat.follow_rounds} onChange={(e) => setChat((p) => ({ ...p, follow_rounds: num(e.target.value) }))} /></div>
+                    </div>
                     <div className="flex items-center gap-1.5">
                       <label className="flex items-center gap-1.5 text-xs cursor-pointer select-none">
                         <input type="checkbox" className="accent-primary" checked={chat.decision} onChange={(e) => { const checked = e.target.checked; void autoSave({ chat: { decision: checked } }, () => setChat((p) => ({ ...p, decision: checked }))) }} />
