@@ -2996,6 +2996,8 @@
     "sel_config_desc": "適配器、系統設定與服務設定。",
     "sel_coreDatabase": "核心資料庫",
     "sel_coreDatabase_desc": "群設定、使用者資料、自訂回覆等主要資料。",
+    "sel_openopq": "內建登入資料（OpenOPQ）",
+    "sel_openopq_desc": "包含裝置資料和登入憑證，請妥善保管備份。遷移時請同時勾選「核心資料庫」和「系統設定」。",
     "sel_characterCards": "角色卡資料庫",
     "sel_characterCards_desc": "獨立儲存的角色卡與屬性資料。",
     "sel_chatHistory": "模擬聊天記錄",

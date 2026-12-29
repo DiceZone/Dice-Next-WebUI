@@ -2996,6 +2996,8 @@
     "sel_config_desc": "アダプター、システム設定、サービス設定。",
     "sel_coreDatabase": "コアデータベース",
     "sel_coreDatabase_desc": "グループ設定、ユーザー情報、カスタム返信などの主要データ。",
+    "sel_openopq": "内蔵ログインデータ（OpenOPQ）",
+    "sel_openopq_desc": "端末情報とログイン認証情報を含みます。バックアップは厳重に保管し、移行時は「コアデータベース」と「システム設定」も選択してください。",
     "sel_characterCards": "キャラクターシートデータベース",
     "sel_characterCards_desc": "個別に保存されたキャラクターシートと能力値。",
     "sel_chatHistory": "チャット履歴（模擬チャット）",

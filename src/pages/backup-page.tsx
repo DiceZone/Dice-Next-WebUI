@@ -27,6 +27,7 @@ type ReplyReferenceReport = {
 type BackupSelection = {
   config: boolean;
   coreDatabase: boolean;
+  openopq: boolean;
   characterCards: boolean;
   chatHistory: boolean;
   gameLogs: boolean;
@@ -43,10 +44,11 @@ type BackupSelection = {
   gameLogImages: boolean;
   chatMedia: boolean;
 };
-type AutoBackupConfig = { enabled: boolean; schedule: 'interval' | 'daily'; intervalHours: number; dailyTime: string; keepDays: number; selection: BackupSelection; lastAutoAt: number };
+type AutoBackupConfig = { openopqAvailable?: boolean; enabled: boolean; schedule: 'interval' | 'daily'; intervalHours: number; dailyTime: string; keepDays: number; selection: BackupSelection; lastAutoAt: number };
 const autoSelectionDefaults: BackupSelection = {
   config: true,
   coreDatabase: true,
+  openopq: false,
   characterCards: true,
   chatHistory: true,
   gameLogs: true,
@@ -65,6 +67,7 @@ const autoSelectionDefaults: BackupSelection = {
 };
 const fullSelection: BackupSelection = {
   ...autoSelectionDefaults,
+  openopq: true,
   runtimeLogs: true,
   auditLogs: true,
   uploadedAssets: true,
@@ -85,7 +88,7 @@ type SelectionItem = { key: keyof BackupSelection; large?: boolean };
 // Labels come from backup.sel_<key> / backup.sel_<key>_desc so they follow the panel language.
 const selectionGroups: Array<{ title: string; items: SelectionItem[] }> = [
   { title: 'group_data', items: [
-    { key: 'config' }, { key: 'coreDatabase' }, { key: 'characterCards' }, { key: 'chatHistory' },
+    { key: 'config' }, { key: 'coreDatabase' }, { key: 'openopq' }, { key: 'characterCards' }, { key: 'chatHistory' },
   ] },
   { title: 'group_logs', items: [{ key: 'gameLogs' }, { key: 'runtimeLogs' }, { key: 'auditLogs' }] },
   { title: 'group_resources', items: [
@@ -99,15 +102,16 @@ const selectionGroups: Array<{ title: string; items: SelectionItem[] }> = [
 
 const SelectionOptions: React.FC<{
   value: BackupSelection;
+  openopqAvailable?: boolean;
   onChange: (value: BackupSelection) => void;
-}> = ({ value, onChange }) => {
+}> = ({ value, openopqAvailable, onChange }) => {
   const { t } = useTranslation();
   return <div className="space-y-4">
     {selectionGroups.map((group) => (
       <div key={group.title} className="space-y-2">
         <div className="text-xs font-medium text-muted-foreground">{t(`backup.${group.title}`)}</div>
         <div className="grid gap-2 sm:grid-cols-2">
-          {group.items.map((item) => (
+          {group.items.filter(item => item.key !== 'openopq' || openopqAvailable).map((item) => (
             <label key={item.key} className="flex cursor-pointer items-start gap-2 rounded border px-3 py-2.5 text-sm">
               <input className="mt-0.5" type="checkbox" checked={value[item.key]}
                 onChange={(e) => onChange({ ...value, [item.key]: e.target.checked })} />
@@ -408,7 +412,7 @@ export const BackupPage: React.FC = () => {
             </Button>
             <input ref={restoreFileRef} className="hidden" type="file" accept=".zip,application/zip" onChange={(e) => void stageRestore(e.target.files?.[0])} />
           </div>
-          <SelectionOptions value={selection} onChange={setSelection} />
+          <SelectionOptions openopqAvailable={autoConfig.openopqAvailable} value={selection} onChange={setSelection} />
           <p className="text-xs text-muted-foreground">{t('feature_help.backup_selection_note')}</p>
           <p className="text-xs text-amber-600 dark:text-amber-400">{t('backup.restore_warning')}</p>
         </CardContent>
@@ -433,7 +437,7 @@ export const BackupPage: React.FC = () => {
               : <label className="space-y-1 text-sm">{t('backup.ui_daily_time')}<TimePicker label={t('backup.ui_daily_time')} value={autoConfig.dailyTime} onValueChange={(value) => setAutoConfig({ ...autoConfig, dailyTime: value })} /></label>}
             <label className="space-y-1 text-sm">{t('backup.ui_keep_days')}<Input type="number" min={1} max={3650} value={autoConfig.keepDays} onChange={(e) => setAutoConfig({ ...autoConfig, keepDays: Number(e.target.value) })} /></label>
           </div>
-          <SelectionOptions value={autoConfig.selection}
+          <SelectionOptions openopqAvailable={autoConfig.openopqAvailable} value={autoConfig.selection}
             onChange={(next) => setAutoConfig({ ...autoConfig, selection: next })} />
           <p className="text-xs text-muted-foreground">{t('feature_help.backup_retention_note')}</p>
           <Button variant="outline" onClick={() => void saveAutoConfig()} disabled={savingAuto}>{savingAuto ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}{t('backup.ui_auto_save')}</Button>

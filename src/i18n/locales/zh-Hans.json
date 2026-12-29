@@ -2273,6 +2273,8 @@
     "sel_config_desc": "适配器、系统设置与服务配置。",
     "sel_coreDatabase": "核心数据库",
     "sel_coreDatabase_desc": "群设置、用户资料、自定义回复等主要数据。",
+    "sel_openopq": "内置登录数据（OpenOPQ）",
+    "sel_openopq_desc": "包含设备资料和登录凭据，请妥善保管备份。迁移时请同时勾选「核心数据库」和「系统配置」。",
     "sel_characterCards": "人物卡数据库",
     "sel_characterCards_desc": "独立保存的人物卡与属性数据。",
     "sel_chatHistory": "模拟聊天记录",

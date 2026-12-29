@@ -2061,3 +2061,38 @@ test('log preview shows, edits and imports logs without changing the saved one',
   await expect(log).toContainText('今日人品 88');
   expect(writes).toEqual([]);
 });
+
+test('OpenOPQ login data has independent manual and automatic backup controls', async ({ page }) => {
+  let available = true;
+  let saved;
+  let manual;
+  await page.route('**/api/backup/list', route => route.fulfill({ json: { code: 0, data: [] } }));
+  await page.route('**/api/backup/config', route => {
+    if (route.request().method() === 'POST') saved = route.request().postDataJSON().selection;
+    return route.fulfill({ json: { code: 0, data: {
+      openopqAvailable: available, enabled: true, schedule: 'interval', intervalHours: 24,
+      dailyTime: '04:00', keepDays: 7, selection: saved ?? { config: true },
+    } } });
+  });
+  await page.route('**/api/backup/create', route => {
+    manual = route.request().postDataJSON().selection;
+    return route.fulfill({ json: { code: 0, data: { name: 'backup.zip' } } });
+  });
+  await page.goto('/#/backup');
+  const boxes = page.getByRole('checkbox', { name: /内置登录数据/ });
+  await expect(boxes).toHaveCount(2);
+  await expect(boxes.first()).toBeChecked();
+  await expect(boxes.last()).not.toBeChecked();
+  await boxes.last().check();
+  await page.getByRole('button', { name: '保存自动备份设置' }).click();
+  await expect.poll(() => saved?.openopq).toBe(true);
+  await boxes.first().uncheck();
+  await page.getByRole('button', { name: '立即备份到服务器' }).click();
+  await expect.poll(() => manual?.openopq).toBe(false);
+  expect(manual.coreDatabase).toBe(true);
+  await expect(boxes.last()).toBeChecked();
+  available = false;
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: /核心数据库/ }).first()).toBeVisible();
+  await expect(boxes).toHaveCount(0);
+});

@@ -2996,6 +2996,8 @@
     "sel_config_desc": "Adapters, system settings and service configuration.",
     "sel_coreDatabase": "Core database",
     "sel_coreDatabase_desc": "Group settings, user profiles, custom replies and other primary data.",
+    "sel_openopq": "Built-in login data (OpenOPQ)",
+    "sel_openopq_desc": "Includes device profiles and sign-in credentials. Keep the backup private. When migrating, also select Core database and System configuration.",
     "sel_characterCards": "Character sheet database",
     "sel_characterCards_desc": "Separately stored character sheets and attributes.",
     "sel_chatHistory": "Chat simulator history",
