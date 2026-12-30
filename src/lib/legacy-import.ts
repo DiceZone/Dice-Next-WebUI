@@ -1,3 +1,28 @@
+export type LegacyArchive = { kind: 'dice' | 'seal'; file: File };
+
+/** The final JSON request carries only a one-use upload ID and the normal migration options. */
+export async function uploadLegacyArchive(file: Blob, progress: (percent: number) => void, unsupported: string) {
+  const chunk = 4 * 1024 * 1024;
+  let id = '';
+  for (let offset = 0; offset < file.size; offset += chunk) {
+    const end = Math.min(offset + chunk, file.size);
+    const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' };
+    if (id) headers['X-Upload-Id'] = id;
+    const response = await fetch(`/api/legacy/archive?size=${file.size}&offset=${offset}`, {
+      method: 'POST', headers, body: file.slice(offset, end),
+    });
+    if (response.status === 404 || response.status === 405) throw new Error(unsupported);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const result = await response.json();
+    const next = result.data?.upload_id;
+    if (result.code !== 0 || typeof next !== 'string' || !next || (id && id !== next))
+      throw new Error(result.message || unsupported);
+    id = next;
+    progress(Math.floor(end * 100 / file.size));
+  }
+  return id;
+}
+
 export type MigrationDetail = { stage: string; name: string; status: string; reason: string };
 export type SessionConfirmation = { key: string; file: string; name: string; candidates: { id: string; code: string; name: string }[] };
 export type MigrationView = {

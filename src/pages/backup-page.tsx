@@ -15,7 +15,7 @@ import { Archive, Clock3, Database, Download, Loader2, RotateCcw, Save, Trash2, 
 import { PageHeader } from '@/components/ui/page-header';
 import { LegacyTextReport } from '@/components/persona/legacy-text-report';
 import { readLegacyTextReport, type LegacyTextReport as TextReport } from '@/lib/legacy-templates';
-import { readMigrationView } from '@/lib/legacy-import';
+import { readMigrationView, uploadLegacyArchive, type LegacyArchive } from '@/lib/legacy-import';
 import { Switch } from '@/components/ui/switch';
 import { downloadHttpFile, saveDownload } from '@/lib/app-bridge';
 
@@ -154,7 +154,14 @@ export const BackupPage: React.FC = () => {
   const [autoConfig, setAutoConfig] = useTourState<AutoBackupConfig>({ enabled: true, schedule: 'interval', intervalHours: 24, dailyTime: '04:00', keepDays: 7, selection: autoSelectionDefaults, lastAutoAt: 0 }, { enabled: true, schedule: 'daily', intervalHours: 24, dailyTime: '04:00', keepDays: 7, selection: autoSelectionDefaults, lastAutoAt: tourSamples.archives[0].createdAt });
   const [savingAuto, setSavingAuto] = useState(false);
   const restoreFileRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { setSessionMappings({}); setImportReport(null); }, [legacyDir, targetAdapter]);
+  const archiveInput = useRef<HTMLInputElement>(null);
+  const archiveKind = useRef<LegacyArchive['kind']>('dice');
+  const sessionArchive = useRef<LegacyArchive | undefined>(undefined);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  useEffect(() => {
+    sessionArchive.current = undefined;
+    setSessionMappings({}); setImportReport(null); setImportResult(''); setTextReport(null); setReferenceReport(null);
+  }, [legacyDir, targetAdapter]);
 
   const loadBackupState = useCallback(async () => {
     try {
@@ -188,21 +195,36 @@ export const BackupPage: React.FC = () => {
     void saveDownload(blob, name);
   };
 
-  const runImport = async () => {
-    if (!legacyDir.trim()) return;
+  const runImport = async (archive?: LegacyArchive, applying = false) => {
+    if (importing || (!archive && !legacyDir.trim())) return;
+    if (archive && !applying) {
+      const { file, kind } = archive;
+      if (!file.size || file.size > 2 ** 31 || !/\.zip$/i.test(file.name)) {
+        toast({ title: t('legacy_import.archive_invalid'), variant: 'destructive' }); return;
+      }
+      if (!(await dlg.confirm({ title: t('legacy_import.archive_' + kind),
+        description: t('legacy_import.archive_confirm', { name: file.name }), confirmText: t('backup.legacy_import') }))) return;
+    }
     if (overwriteData && !(await dlg.confirm({ title: t('legacy_import.confirm_title'),
       description: t('legacy_import.confirm_desc'), destructive: true, confirmText: t('common.ok') }))) return;
     setImporting(true); setImportResult(''); setImportReport(null); setReferenceReport(null); setTextReport(null);
+    if (!applying) setSessionMappings({});
     try {
+      if (archive) setUploadProgress(0);
+      const source = archive
+        ? { archive_type: archive.kind, upload_id: await uploadLegacyArchive(archive.file, setUploadProgress, t('legacy_import.archive_update')) }
+        : { dir: legacyDir.trim() };
+      setUploadProgress(null);
       const r = await fetch('/api/legacy/import', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dir: legacyDir.trim(), overwrite: overwriteFiles, overwrite_data: overwriteData,
+        body: JSON.stringify({ ...source, overwrite: overwriteFiles, overwrite_data: overwriteData,
           target_adapter_id: targetAdapter === '__shared__' ? '' : targetAdapter,
-          session_mappings: sessionMappings }) });
+          session_mappings: applying ? sessionMappings : {} }) });
       const j = await r.json();
       if (j.code !== 0) throw new Error(j.message);
       const d = j.data;
       setImportReport(d);
       const view = readMigrationView(d);
+      sessionArchive.current = view.sessionConfirmations.length ? archive : undefined;
       setReferenceReport(d.replyReferences ?? null);
       setTextReport(readLegacyTextReport(d.customTextDetails));
       const importedFiles = (value: unknown) => typeof value === 'number'
@@ -218,7 +240,7 @@ export const BackupPage: React.FC = () => {
       toast({ title: t('legacy_import.' + view.status), variant: view.status === 'failed' ? 'destructive' : undefined });
       await loadBackupState();
     } catch (e) { setImportResult(''); toast({ title: t('backup.legacy_fail'), description: String(e), variant: 'destructive' }); }
-    finally { setImporting(false); }
+    finally { setImporting(false); setUploadProgress(null); }
   };
 
   const createStoredBackup = async () => {
@@ -298,7 +320,7 @@ export const BackupPage: React.FC = () => {
       <Card data-tour="backup-legacy">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2"><Database className="h-4 w-4" />{t('backup.legacy_title')}
-            <FeatureHelp title={t('backup.legacy_title')} description={<><p>{t('backup.legacy_desc')}</p><p>{t('backup.legacy_hint')}</p></>} />
+            <FeatureHelp title={t('backup.legacy_title')} description={<><p>{t('backup.legacy_desc')}</p><p>{t('legacy_import.archive_hint')}</p><p>{t('backup.legacy_hint')}</p></>} />
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -323,10 +345,27 @@ export const BackupPage: React.FC = () => {
           </fieldset>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Input placeholder="C:\…\DiceData  /  C:\…\sealdice\data" disabled={importing} value={legacyDir} onChange={(e) => setLegacyDir(e.target.value)} />
-            <Button onClick={runImport} disabled={importing || !legacyDir.trim()}>
+            <Button onClick={() => void runImport()} disabled={importing || !legacyDir.trim()}>
               {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Database className="mr-2 h-4 w-4" />}{t('backup.legacy_import')}
             </Button>
           </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {(['dice', 'seal'] as const).map(kind => (
+              <Button key={kind} variant="outline" disabled={importing} onClick={() => {
+                archiveKind.current = kind;
+                archiveInput.current?.click();
+              }}>
+                <Upload className="mr-2 h-4 w-4" />{t('legacy_import.archive_' + kind)}
+              </Button>
+            ))}
+            <input ref={archiveInput} type="file" accept=".zip,application/zip" hidden onChange={e => {
+              const file = e.currentTarget.files?.[0];
+              e.currentTarget.value = '';
+              if (file) void runImport({ file, kind: archiveKind.current });
+            }} />
+          </div>
+          <p className="text-xs text-muted-foreground" role="status">{uploadProgress === null
+            ? t('legacy_import.archive_hint') : t('legacy_import.archive_progress', { percent: uploadProgress })}</p>
           {importResult && <p className={'text-sm whitespace-pre-wrap ' + (migrationView?.status === 'complete'
             ? 'text-green-600 dark:text-green-400' : migrationView?.status === 'failed' ? 'text-destructive' : 'text-amber-600 dark:text-amber-400')}>{importResult}</p>}
           {migrationView && <div className="space-y-2 rounded-md border p-3 text-sm">
@@ -355,7 +394,7 @@ export const BackupPage: React.FC = () => {
                 </Select>
               </label>)}
               <Button size="sm" variant="outline" disabled={importing || !migrationView.sessionConfirmations.some(item => sessionMappings[item.key])}
-                onClick={async () => { if (await dlg.confirm({ title: t('legacy_import.confirm_sessions'), description: t('legacy_import.confirm_session_hint'), confirmText: t('common.ok') })) await runImport(); }}>
+                onClick={async () => { if (await dlg.confirm({ title: t('legacy_import.confirm_sessions'), description: t('legacy_import.confirm_session_hint'), confirmText: t('common.ok') })) await runImport(sessionArchive.current, true); }}>
                 {t('legacy_import.apply_session_mappings')}
               </Button>
             </div>}
