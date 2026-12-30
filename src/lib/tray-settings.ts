@@ -3,6 +3,8 @@ export interface TraySettings {
   port: number;
   tooltip: string;
   supported: boolean;
+  /** The Dice!Next App runs this core and has the only tray icon. */
+  managed?: boolean;
 }
 
 export const TRAY_TEXT_LIMIT = 10;

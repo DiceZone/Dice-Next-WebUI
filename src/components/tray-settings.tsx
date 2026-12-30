@@ -68,6 +68,7 @@ export function TraySettingsCard() {
     }
   };
 
+  if (settings?.managed) return null;
   return (
     <Card data-setting-anchor="settings-tray">
       <CardHeader>

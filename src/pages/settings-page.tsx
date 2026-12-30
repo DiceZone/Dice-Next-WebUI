@@ -829,6 +829,8 @@ export const SettingsPage: React.FC = () => {
   const [welcomeMinCooldown, setWelcomeMinCooldown, acceptWelcomeMinCooldown, welcomeMinCooldownDirty] = useSettingsDraft(0, 0);
   // — WebUI items (moved here) —
   const [autostart, setAutostart] = useTourState(false, false);
+  // The Dice!Next App runs this core, so it is the App that starts with Windows.
+  const [autostartByApp, setAutostartByApp] = useTourState(false, false);
   const [quoteReply, setQuoteReply] = useTourState(true, true);
   const [autoCard, setAutoCard] = useTourState(true, true);
   const [respondSelf, setRespondSelf] = useTourState(false, false);
@@ -939,7 +941,10 @@ export const SettingsPage: React.FC = () => {
     } catch (e) { if (current()) setScopeError(String(e)); }
   }, [settingsScope, settingsTarget, settingsPlatform, applyExpressionData]);
   const loadWebui = useCallback(async () => {
-    try { setAutostart(!!(await getJson('/system/autostart')).enabled); } catch { /* ignore */ }
+    try {
+      const d = await getJson('/system/autostart');
+      setAutostart(!!d.enabled); setAutostartByApp(!!d.managed);
+    } catch { /* ignore */ }
     try { setQuoteReply((await getJson('/system/quote-reply')).enabled !== false); } catch { /* ignore */ }
     try { setAutoCard((await getJson('/system/auto-card')).enabled !== false); } catch { /* ignore */ }
     try { setRespondSelf(!!(await getJson('/system/respond-self')).enabled); } catch { /* ignore */ }
@@ -1792,7 +1797,7 @@ export const SettingsPage: React.FC = () => {
       <TraySettingsCard />
       <KeepAliveSettingsCard />
       <SettingGroup searchId="settings-maintenance">
-        <SettingSwitch searchId="settings-autostart" title={t('settings.autostart')} desc={t('settings.autostart_desc')} note={t('settings.autostart_desc')} checked={autostart} onToggle={toggleAutostart} />
+        <SettingSwitch searchId="settings-autostart" title={t('settings.autostart')} desc={t(autostartByApp ? 'settings.autostart_app_desc' : 'settings.autostart_desc')} note={t(autostartByApp ? 'settings.autostart_app_desc' : 'settings.autostart_desc')} checked={autostart} onToggle={toggleAutostart} />
       </SettingGroup>
       </SettingsPanel>
       <SettingsPanel value="security">
